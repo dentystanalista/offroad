@@ -1,0 +1,30 @@
+{
+  "wersja": 1,
+  "czesci": [
+    "silnik_seria",
+    "silnik_hd",
+    "skrzynia_seria",
+    "sprzeglo_seria",
+    "sprzeglo_kevlar",
+    "sprezyna_przod_seria",
+    "sprezyna_przod_hd",
+    "sprezyna_tyl_seria",
+    "sprezyna_tyl_hd",
+    "amortyzator_przod_seria",
+    "amortyzator_przod_offroad",
+    "amortyzator_tyl_seria",
+    "amortyzator_tyl_offroad",
+    "opona_przod_seria",
+    "opona_przod_mt",
+    "opona_tyl_seria",
+    "opona_tyl_mt",
+    "hamulce_przod_seria",
+    "hamulce_przod_went",
+    "hamulce_tyl_seria",
+    "hamulce_tyl_hd",
+    "plyn_hamulcowy_hd",
+    "fotel_kubelkowy",
+	"opona_tyl_lodowa",
+	"opona_tyl_jodelka_blotna"
+  ]
+}

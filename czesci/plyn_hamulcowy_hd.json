@@ -1,0 +1,20 @@
+{
+  "id": "plyn_hamulcowy_hd",
+  "kod": "FLD-1",
+  "slot": "hamulecPlyn",
+  "nazwa": "Płyn hamulcowy wysokotemperaturowy",
+  "klasa": "sport",
+  "cena": 90,
+  "zlom": 0,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Wyższa temperatura wrzenia: dłużej znosi długie zjazdy z hamowaniem.",
+  "efekty": {
+    "wytrzymalosc": 1,
+    "ulepszenia": {
+      "odpornoscPlynu": 1.4
+    }
+  },
+  "grafika": "czesci/grafiki/plyn_hamulcowy_hd.png"
+}

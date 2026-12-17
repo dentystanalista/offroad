@@ -1,0 +1,17 @@
+{
+  "id": "silnik_seria",
+  "kod": "ENG-1",
+  "slot": "silnik",
+  "nazwa": "Silnik fabryczny (regenerowany)",
+  "klasa": "seria",
+  "cena": 900,
+  "zlom": 150,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Kompletny, odświeżony blok silnika przywraca fabryczną sprawność układu napędowego.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/silnik_seria.png"
+}

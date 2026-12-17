@@ -1,0 +1,17 @@
+{
+  "id": "hamulce_przod_seria",
+  "kod": "BRK-F1",
+  "slot": "hamulecPrzod",
+  "nazwa": "Zestaw hamulcowy przód seryjny",
+  "klasa": "seria",
+  "cena": 160,
+  "zlom": 20,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Tarcze i klocki w specyfikacji fabrycznej.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/hamulce_przod_seria.png"
+}

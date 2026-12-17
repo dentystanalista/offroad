@@ -1,0 +1,20 @@
+{
+  "id": "sprezyna_tyl_hd",
+  "kod": "SPR-R",
+  "slot": "sprezynaTyl",
+  "nazwa": "Sprężyna tylna HD",
+  "klasa": "hd",
+  "cena": 260,
+  "zlom": 35,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Wzmocniona sprężyna tylnego zawieszenia poprawiająca stabilność przy stromych podjazdach.",
+  "efekty": {
+    "wytrzymalosc": 1.25,
+    "parametry": {
+      "sztywnoscSprezyny": 1.15
+    }
+  },
+  "grafika": "czesci/grafiki/sprezyna_tyl_hd.png"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "hamulce_tyl_seria",
+  "kod": "BRK-R1",
+  "slot": "hamulecTyl",
+  "nazwa": "Zestaw hamulcowy tył seryjny",
+  "klasa": "seria",
+  "cena": 140,
+  "zlom": 20,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Szczęki i bębny w specyfikacji fabrycznej.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/hamulce_tyl_seria.png"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "sprezyna_tyl_seria",
+  "kod": "SPR-R1",
+  "slot": "sprezynaTyl",
+  "nazwa": "Sprężyna tylna seryjna",
+  "klasa": "seria",
+  "cena": 150,
+  "zlom": 20,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Sprężyna w specyfikacji fabrycznej.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/sprezyna_tyl_seria.png"
+}

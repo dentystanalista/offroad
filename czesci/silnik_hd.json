@@ -1,0 +1,17 @@
+{
+  "id": "silnik_hd",
+  "kod": "ENG-HD",
+  "slot": "silnik",
+  "nazwa": "Silnik wzmocniony HD",
+  "klasa": "hd",
+  "cena": 1650,
+  "zlom": 300,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Kute tłoki, wydajniejsza chłodnica oraz wzmocnione poduszki pod ciężkie przeprawy.",
+  "efekty": {
+    "wytrzymalosc": 1.35
+  },
+  "grafika": "czesci/grafiki/silnik_hd.png"
+}

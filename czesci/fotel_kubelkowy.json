@@ -1,0 +1,17 @@
+{
+  "id": "fotel_kubelkowy",
+  "kod": "SEAT-SP",
+  "slot": "kierowca",
+  "nazwa": "Fotel kubełkowy z pasami",
+  "klasa": "sport",
+  "cena": 380,
+  "zlom": 40,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Sztywny fotel i pasy czteropunktowe lepiej znoszą przeciążenia.",
+  "efekty": {
+    "wytrzymalosc": 1.5
+  },
+  "grafika": "czesci/grafiki/fotel_kubelkowy.png"
+}

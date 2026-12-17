@@ -1,0 +1,17 @@
+{
+  "id": "amortyzator_tyl_offroad",
+  "kod": "DMP-R",
+  "slot": "amortyzatorTyl",
+  "nazwa": "Amortyzator gazowy tył",
+  "klasa": "sport",
+  "cena": 340,
+  "zlom": 50,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Terenowy amortyzator o zwiększonej pojemności oleju do jazdy po nierównościach.",
+  "efekty": {
+    "wytrzymalosc": 1.3
+  },
+  "grafika": "czesci/grafiki/amortyzator_tyl_offroad.png"  
+}

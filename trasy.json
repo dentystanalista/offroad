@@ -1,0 +1,12 @@
+{
+  "wersja": 1,
+  "uwaga": "Kampania: kolejność tras do odblokowywania (pierwsza otwarta od początku, każda następna po ukończeniu poprzedniej). Ścieżki względem main.js. Trasy spoza listy (testowe) są zawsze dostępne. Meta trasy to opisTerenu.dlugoscM (metry) w pliku terenu; bez niej trasa nie ma mety.",
+  "kampania": [
+    "tereny/teren-lesnedrogi.js",
+    "tereny/piaszczyste_wydmy.js",
+    "tereny/blotyTeren.js",
+    "tereny/gorskiPodjazd1.js",
+	"tereny/obidowa_stare_wierchy.js",
+	"tereny/przelecz.js"
+  ]
+}

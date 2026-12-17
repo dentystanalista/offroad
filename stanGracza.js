@@ -1,0 +1,526 @@
+// stanGracza.js – stan gracza (monety, pojazdy, magazyn części, zamontowane części, zużycie) i katalog części.
+// Moduł logiki bez DOM (poza podlaczDoOkna, które dostaje obiekt okna z zewnątrz). UI niczego tu nie zmienia samo:
+// wysyła zamiar (zdarzenie 'gra:zadanie'), dostaje wynik ('gra:zadanie-wynik') i migawkę stanu ('gra:stan-gracza').
+// Zużycie części jest nieprzezroczystym blokiem { zdrowie: 0..1, dane: dowolny JSON } dostarczanym przez model zniszczeń.
+
+import { znormalizujCzynnikiOpony, pomnozCzynnikiOpony, nazwaNawierzchni } from './nawierzchnie.js';
+import { RODZAJE_PALIW, PALIWA_DOMYSLNE } from './paliwo.js';
+
+export const WERSJA_ZAPISU = 1;
+export const KLUCZ_ZAPISU = 'autko.stanGracza';
+export const POJAZD_STARTOWY = 'Fiat126p';
+
+// Sloty: klucze identyczne jak w daneUszkodzen (uszkodzenia.js). `parametry` = parametry, które część w danym slocie może mnożyć.
+export const SLOTY = Object.freeze([
+    { klucz: 'silnik',           etykieta: 'Silnik',            grupa: 'naped',       parametry: ['mocSilnika'] },
+    { klucz: 'skrzynia',         etykieta: 'Skrzynia',          grupa: 'naped',       parametry: [] },
+    { klucz: 'sprzeglo',         etykieta: 'Sprzęgło',          grupa: 'naped',       parametry: [] },
+    { klucz: 'sprezynaPrzod',    etykieta: 'Sprężyna przód',    grupa: 'zawieszenie', parametry: ['sztywnoscSprezyny'] },
+    { klucz: 'sprezynaTyl',      etykieta: 'Sprężyna tył',      grupa: 'zawieszenie', parametry: ['sztywnoscSprezyny'] },
+    { klucz: 'amortyzatorPrzod', etykieta: 'Amortyzator przód', grupa: 'zawieszenie', parametry: ['tlumienieAmortyzatora'] },
+    { klucz: 'amortyzatorTyl',   etykieta: 'Amortyzator tył',   grupa: 'zawieszenie', parametry: ['tlumienieAmortyzatora'] },
+    { klucz: 'oponaPrzod',       etykieta: 'Opona przód',       grupa: 'kola',        parametry: ['przyczepnosc', 'przyczepnoscSlizgowa', 'cisnienieOpony', 'oporToczeniaOpony'] },
+    { klucz: 'oponaTyl',         etykieta: 'Opona tył',         grupa: 'kola',        parametry: ['przyczepnosc', 'przyczepnoscSlizgowa', 'cisnienieOpony', 'oporToczeniaOpony'] },
+    { klucz: 'hamulecPrzod',     etykieta: 'Hamulce przód',     grupa: 'kola',        parametry: ['udzialHamowania'] },
+    { klucz: 'hamulecTyl',       etykieta: 'Hamulce tył',       grupa: 'kola',        parametry: ['udzialHamowania'] },
+    { klucz: 'hamulecPlyn',      etykieta: 'Płyn hamulcowy',    grupa: 'kola',        parametry: [] },
+    { klucz: 'kierowca',         etykieta: 'Fotel i pasy',      grupa: 'kabina',      parametry: [] }
+]);
+export const GRUPY = Object.freeze([
+    { klucz: 'naped', etykieta: 'Napęd' }, { klucz: 'zawieszenie', etykieta: 'Zawieszenie' },
+    { klucz: 'kola', etykieta: 'Opony i hamulce' }, { klucz: 'kabina', etykieta: 'Kabina' }
+]);
+export const KLASY = Object.freeze(['seria', 'sport', 'hd']);
+export const ULEPSZENIA_DOZWOLONE = Object.freeze(['trwaloscKlockow', 'odpornoscPlynu']);
+const NAZWY_PARAMETROW = {
+    mocSilnika: 'Moc silnika', sztywnoscSprezyny: 'Sztywność sprężyny', tlumienieAmortyzatora: 'Tłumienie amortyzatora',
+    przyczepnosc: 'Przyczepność', przyczepnoscSlizgowa: 'Przyczepność w poślizgu', cisnienieOpony: 'Sztywność opony',
+    oporToczeniaOpony: 'Opór toczenia', udzialHamowania: 'Siła hamowania osi', trwaloscKlockow: 'Trwałość klocków', odpornoscPlynu: 'Odporność płynu na przegrzanie'
+};
+
+const slotInfo = (klucz) => SLOTY.find((s) => s.klucz === klucz) || null;
+const jestLiczba = (x) => typeof x === 'number' && Number.isFinite(x);
+const procent = (m) => { const p = Math.round((m - 1) * 100); return (p >= 0 ? '+' : '') + p + '%'; };
+
+// ------------------------------------------------------------------ katalog części
+
+// Sprawdza jeden opis części (zawartość pliku czesci/<id>.json). Zwraca { typ, bledy, ostrzezenia }; typ = null przy błędach.
+export function walidujTypCzesci(o) {
+    const bledy = [], ostrzezenia = [];
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return { typ: null, bledy: ['opis części musi być obiektem'], ostrzezenia };
+    if (typeof o.id !== 'string' || !/^[a-z0-9_]+$/i.test(o.id)) bledy.push('id: tekst z liter, cyfr i _ (bez dwukropka i spacji)');
+    const slot = slotInfo(o.slot);
+    if (!slot) bledy.push(`slot: nieznany "${o.slot}" (dozwolone: ${SLOTY.map((s) => s.klucz).join(', ')})`);
+    if (typeof o.nazwa !== 'string' || !o.nazwa) bledy.push('nazwa: wymagany tekst');
+    const klasa = o.klasa === undefined ? 'seria' : o.klasa;
+    if (!KLASY.includes(klasa)) bledy.push(`klasa: dozwolone ${KLASY.join(', ')}`);
+    if (!jestLiczba(o.cena) || o.cena < 0) bledy.push('cena: liczba >= 0');
+    const zlom = o.zlom === undefined ? 0 : o.zlom;
+    if (!jestLiczba(zlom) || zlom < 0) bledy.push('zlom: liczba >= 0');
+    const pasuje = o.pasuje === undefined ? ['*'] : o.pasuje;
+    if (!Array.isArray(pasuje) || pasuje.length === 0 || !pasuje.every((p) => typeof p === 'string' && p)) bledy.push('pasuje: niepusta lista id pojazdów (nazwy folderów) albo ["*"]');
+    const ef = o.efekty === undefined ? {} : o.efekty;
+    if (!ef || typeof ef !== 'object' || Array.isArray(ef)) bledy.push('efekty: obiekt');
+    else {
+        for (const k of Object.keys(ef)) if (!['wytrzymalosc', 'parametry', 'ulepszenia', 'paliwo', 'nawierzchnie'].includes(k)) bledy.push(`efekty.${k}: nieznane pole`);
+        if (ef.wytrzymalosc !== undefined && (!jestLiczba(ef.wytrzymalosc) || ef.wytrzymalosc <= 0)) bledy.push('efekty.wytrzymalosc: liczba > 0 (1 = bazowo, 1.35 = o 35% dłużej)');
+        for (const [nazwa, sekcja, dozwolone] of [['parametry', ef.parametry, slot ? slot.parametry : []], ['ulepszenia', ef.ulepszenia, ULEPSZENIA_DOZWOLONE]]) {
+            if (sekcja === undefined) continue;
+            if (!sekcja || typeof sekcja !== 'object' || Array.isArray(sekcja)) { bledy.push(`efekty.${nazwa}: obiekt`); continue; }
+            for (const [k, v] of Object.entries(sekcja)) {
+                if (!jestLiczba(v) || v <= 0) bledy.push(`efekty.${nazwa}.${k}: liczba > 0 (mnożnik)`);
+                else if (!dozwolone.includes(k)) bledy.push(`efekty.${nazwa}.${k}: niedozwolone w tym slocie/sekcji (dozwolone: ${dozwolone.join(', ') || 'brak'})`);
+            }
+        }
+    }
+    if (ef && typeof ef === 'object' && !Array.isArray(ef) && ef.paliwo !== undefined) {
+        const p = ef.paliwo;
+        if (o.slot !== 'silnik') bledy.push('efekty.paliwo: tylko dla części w slocie "silnik"');
+        else if (!p || typeof p !== 'object' || Array.isArray(p)) bledy.push('efekty.paliwo: obiekt { rodzaj?, mnoznikZuzycia? }');
+        else {
+            for (const k of Object.keys(p)) if (!['rodzaj', 'mnoznikZuzycia'].includes(k)) bledy.push(`efekty.paliwo.${k}: nieznane pole (dozwolone: rodzaj, mnoznikZuzycia)`);
+            if (p.rodzaj !== undefined && !RODZAJE_PALIW.includes(p.rodzaj)) bledy.push(`efekty.paliwo.rodzaj: jedno z: ${RODZAJE_PALIW.join(', ')}`);
+            if (p.mnoznikZuzycia !== undefined && (!jestLiczba(p.mnoznikZuzycia) || p.mnoznikZuzycia <= 0)) bledy.push('efekty.paliwo.mnoznikZuzycia: liczba > 0 (mnożnik, 0.8 = pali 20% mniej)');
+        }
+    }
+    for (const pole of ['kod', 'opis', 'grafika']) if (o[pole] !== undefined && typeof o[pole] !== 'string') bledy.push(`${pole}: tekst`);
+    let czynnikiNaw = {};
+    if (ef && ef.nawierzchnie !== undefined) {
+        if (!slot || !['oponaPrzod', 'oponaTyl'].includes(slot.klucz)) bledy.push('efekty.nawierzchnie: tylko dla części w slocie opony (oponaPrzod, oponaTyl)');
+        else { const r = znormalizujCzynnikiOpony(ef.nawierzchnie, 'efekty.nawierzchnie'); bledy.push(...r.bledy); czynnikiNaw = r.czynniki; }
+    }
+    if (bledy.length) return { typ: null, bledy, ostrzezenia };
+    const typ = {
+        id: o.id, kod: o.kod || o.id.toUpperCase(), slot: o.slot, nazwa: o.nazwa, klasa, cena: o.cena, zlom, pasuje: [...pasuje],
+        opis: o.opis || '', grafika: o.grafika || null,
+        efekty: { nawierzchnie: czynnikiNaw, wytrzymalosc: ef.wytrzymalosc === undefined ? 1 : ef.wytrzymalosc, parametry: { ...(ef.parametry || {}) }, ulepszenia: { ...(ef.ulepszenia || {}) },
+            paliwo: { rodzaj: (ef.paliwo && ef.paliwo.rodzaj) || null, mnoznikZuzycia: (ef.paliwo && ef.paliwo.mnoznikZuzycia) || 1 } },
+        fabryczna: false
+    };
+    return { typ, bledy, ostrzezenia };
+}
+
+// Część fabryczna pojazdu (wirtualna, nie ma pliku): każdy pojazd startuje z kompletem takich części, a po wymianie trafiają do magazynu.
+export function typFabryczny(slot, pojazdId) {
+    const s = slotInfo(slot); if (!s) return null;
+    return { id: `fabryczna:${pojazdId}:${slot}`, kod: 'STD', slot, nazwa: `Fabryczna: ${s.etykieta.toLowerCase()}`, klasa: 'seria', cena: 0, zlom: 0, pasuje: [pojazdId],
+        opis: 'Część dostarczona z pojazdem.', grafika: null, efekty: { nawierzchnie: {}, wytrzymalosc: 1, parametry: {}, ulepszenia: {}, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } }, fabryczna: true };
+}
+
+// katalog = { typy: Map(id → typ), bledy: [] }
+export function utworzKatalog(lista) {
+    const katalog = { typy: new Map(), bledy: [] };
+    for (const o of lista || []) {
+        const w = walidujTypCzesci(o);
+        const id = o && o.id;
+        if (!w.typ) { katalog.bledy.push(`${id || '(bez id)'}: ${w.bledy.join('; ')}`); continue; }
+        if (katalog.typy.has(w.typ.id)) { katalog.bledy.push(`${w.typ.id}: zduplikowane id`); continue; }
+        katalog.typy.set(w.typ.id, w.typ);
+    }
+    return katalog;
+}
+
+// Wczytuje czesci/katalog.json ({ "wersja": 1, "czesci": ["id1", "id2", ...] }) i czesci/<id>.json. Uszkodzony plik nie blokuje reszty.
+export async function wczytajKatalog(fetchFn, baza = 'czesci/') {
+    const lista = [], bledy = [];
+    let idy = [];
+    try {
+        const r = await fetchFn(baza + 'katalog.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
+        const k = await r.json(); idy = Array.isArray(k.czesci) ? k.czesci : [];
+    } catch (e) { bledy.push('katalog.json: ' + e.message); }
+    await Promise.all(idy.map(async (id, i) => {
+        try { const r = await fetchFn(`${baza}${id}.json`); if (!r.ok) throw new Error('HTTP ' + r.status); lista[i] = await r.json(); }
+        catch (e) { bledy.push(`${id}.json: ${e.message}`); }
+    }));
+    const katalog = utworzKatalog(lista.filter(Boolean)); katalog.bledy.unshift(...bledy);
+    return katalog;
+}
+
+export function pobierzTyp(katalog, typId) {
+    if (katalog.typy.has(typId)) return katalog.typy.get(typId);
+    const m = /^fabryczna:([^:]+):(.+)$/.exec(typId || '');
+    return m ? typFabryczny(m[2], m[1]) : null;
+}
+export function zgodnaZPojazdem(typ, pojazdId) { return typ.pasuje.includes('*') || typ.pasuje.includes(pojazdId); }
+export function opisEfektow(typ) {
+    const w = [], e = typ.efekty;
+    if (e.wytrzymalosc !== 1) w.push(`Wytrzymałość ${Math.round(e.wytrzymalosc * 100)}%`);
+    for (const [k, v] of Object.entries(e.parametry)) w.push(`${NAZWY_PARAMETROW[k] || k} ${procent(v)}`);
+    for (const [k, v] of Object.entries(e.ulepszenia)) w.push(`${NAZWY_PARAMETROW[k] || k} ${procent(v)}`);
+    for (const [id, c] of Object.entries(e.nawierzchnie || {})) {   // np. "Błoto: przyczepność +40%, opór toczenia -10%"
+        const cz = [];
+        if (c.przyczepnoscStatyczna === c.przyczepnoscSlizgowa) { if (c.przyczepnoscStatyczna !== 1) cz.push(`przyczepność ${procent(c.przyczepnoscStatyczna)}`); }
+        else { if (c.przyczepnoscStatyczna !== 1) cz.push(`przyczepność ${procent(c.przyczepnoscStatyczna)}`); if (c.przyczepnoscSlizgowa !== 1) cz.push(`w poślizgu ${procent(c.przyczepnoscSlizgowa)}`); }
+        if (c.sztywnoscPoslizgu !== 1) cz.push(`sztywność poślizgu ${procent(c.sztywnoscPoslizgu)}`);
+        if (c.oporToczenia !== 1) cz.push(`opór toczenia ${procent(c.oporToczenia)}`);
+        if (cz.length) w.push(`${nazwaNawierzchni(id)}: ${cz.join(', ')}`);
+    }
+    if (e.paliwo && e.paliwo.rodzaj) w.push(`Paliwo: ${(PALIWA_DOMYSLNE[e.paliwo.rodzaj] || {}).nazwa || e.paliwo.rodzaj}`);
+    if (e.paliwo && e.paliwo.mnoznikZuzycia !== 1) w.push(`Zużycie paliwa ${procent(e.paliwo.mnoznikZuzycia)}`);
+    return w.length ? w : ['Parametry bazowe'];
+}
+export function wartoscZlomu(typ /*, instancja */) { return typ.zlom; }   // haczyk na przyszłą ekonomię (np. zależność od zdrowia)
+
+// ------------------------------------------------------------------ stan
+
+export function nowyStanGracza({ monety = 0, pojazdStartowy = POJAZD_STARTOWY } = {}) {
+    const stan = { wersja: WERSJA_ZAPISU, monety, aktywnyPojazd: null, nastepneId: 1, pojazdy: {}, instancje: {}, trasy: {} };
+    if (pojazdStartowy) { odblokujPojazd(stan, pojazdStartowy); stan.aktywnyPojazd = pojazdStartowy; }
+    return stan;
+}
+const blad = (tekst) => ({ ok: false, blad: tekst });
+function nowaInstancja(stan, typId) {
+    const id = 'i' + stan.nastepneId++;
+    const inst = { id, typId, zuzycie: null, zamontowanaW: null };
+    stan.instancje[id] = inst; return inst;
+}
+
+// Odblokowanie pojazdu (np. po zakupie): dostaje komplet części fabrycznych, wszystkie zamontowane.
+export function odblokujPojazd(stan, pojazdId) {
+    if (typeof pojazdId !== 'string' || !pojazdId) return blad('Nieprawidłowy pojazd.');
+    if (stan.pojazdy[pojazdId]) return blad('Pojazd jest już odblokowany.');
+    const zam = {};
+    for (const s of SLOTY) { const inst = nowaInstancja(stan, `fabryczna:${pojazdId}:${s.klucz}`); inst.zamontowanaW = pojazdId; zam[s.klucz] = inst.id; }
+    stan.pojazdy[pojazdId] = { zamontowane: zam, paliwo: { litry: null, rodzaj: null } };   // litry null = pełny bak (pojemność zna dopiero rdzeń z JSON-a pojazdu)
+    if (!stan.aktywnyPojazd) stan.aktywnyPojazd = pojazdId;
+    return { ok: true };
+}
+// Zakup pojazdu w menu wyboru: pobiera cenę i odblokowuje pojazd (komplet części fabrycznych). Cena >= 0.
+export function kupPojazd(stan, pojazdId, cena) {
+    if (typeof pojazdId !== 'string' || !pojazdId) return blad('Nieprawidłowy pojazd.');
+    if (!jestLiczba(cena) || cena < 0) return blad('Ten pojazd nie jest na sprzedaż.');
+    if (stan.pojazdy[pojazdId]) return blad('Ten pojazd już posiadasz.');
+    if (stan.monety < cena) return { ...blad('Za mało środków: brakuje ' + Math.ceil(cena - stan.monety).toLocaleString('pl-PL') + ' zł.'), brakuje: Math.ceil(cena - stan.monety) };
+    const w = odblokujPojazd(stan, pojazdId); if (!w.ok) return w;
+    stan.monety -= cena;
+    return { ok: true, pojazdId, cena };
+}
+export function ustawAktywnyPojazd(stan, pojazdId) {
+    if (!stan.pojazdy[pojazdId]) return blad('Pojazd nie jest odblokowany.');
+    stan.aktywnyPojazd = pojazdId; return { ok: true };
+}
+
+// ------------------------------------------------------------------ paliwo
+// Stan baku pojazdu: { litry: liczba | null (null = pełny), rodzaj: 'benzyna' | 'diesel' | null (null = rodzaj silnika) }.
+// Pojemność, rezerwę i rodzaj paliwa silnika zna rdzeń (JSON pojazdu + zamontowany silnik): dostarcza je funkcja opcje.paliwoPojazdu(pojazdId)
+// → { pojemnoscL, rezerwaL, rodzaj } albo null (pojazd bez modelu paliwa / nie jest aktywny).
+function wpisPaliwa(stan, pojazdId) {
+    const p = stan.pojazdy[pojazdId]; if (!p) return null;
+    if (!p.paliwo || typeof p.paliwo !== 'object') p.paliwo = { litry: null, rodzaj: null };
+    return p.paliwo;
+}
+export function zapiszPaliwo(stan, pojazdId, litry, rodzaj) {
+    const w = wpisPaliwa(stan, pojazdId); if (!w) return false;
+    w.litry = jestLiczba(litry) ? Math.max(0, litry) : null; w.rodzaj = rodzaj || null; return true;
+}
+export function litryPaliwa(stan, pojazdId, ctx) {
+    const w = wpisPaliwa(stan, pojazdId); if (!w || !ctx) return 0;
+    return jestLiczba(w.litry) ? Math.min(ctx.pojemnoscL, Math.max(0, w.litry)) : ctx.pojemnoscL;
+}
+// zad: { rodzaj, kwota: liczba monet | 'pelny' }. „Do pełna” kupuje tyle, na ile stać gracza.
+export function tankuj(stan, pojazdId, ctx, tabela, zad) {
+    if (!ctx) return blad('Ten pojazd nie ma baku.');
+    const rodzaj = zad && zad.rodzaj, pal = tabela && tabela[rodzaj];
+    if (!pal) return blad('Nieznany rodzaj paliwa.');
+    if (rodzaj !== ctx.rodzaj) return blad(`Silnik tego pojazdu nie pracuje na tym paliwie (${(tabela[ctx.rodzaj] || {}).nazwa || ctx.rodzaj}).`);
+    const cena = pal.cenaZaLitr, litry = litryPaliwa(stan, pojazdId, ctx), wolne = ctx.pojemnoscL - litry;
+    if (wolne <= 1e-9) return blad('Bak jest pełny.');
+    const pelny = zad.kwota === 'pelny';
+    if (!pelny && (!jestLiczba(zad.kwota) || zad.kwota <= 0)) return blad('Nieprawidłowa kwota.');
+    if (!pelny && zad.kwota > stan.monety) return blad('Za mało monet.');
+    const budzet = pelny ? stan.monety : zad.kwota;
+    const dolano = cena > 0 ? Math.min(wolne, budzet / cena) : wolne;
+    if (!(dolano > 1e-9)) return blad('Za mało monet na paliwo.');
+    const koszt = cena > 0 ? (dolano >= wolne - 1e-9 ? Math.min(budzet, Math.ceil(wolne * cena - 1e-9)) : budzet) : 0;
+    stan.monety -= koszt;
+    const nowe = dolano >= wolne - 1e-9 ? ctx.pojemnoscL : litry + dolano;
+    zapiszPaliwo(stan, pojazdId, nowe, rodzaj);
+    return { ok: true, dolanoL: nowe - litry, koszt, litry: nowe, pojemnoscL: ctx.pojemnoscL, rodzaj, pelny: nowe >= ctx.pojemnoscL - 1e-9 };
+}
+
+export function dodajMonety(stan, ile) {
+    if (!jestLiczba(ile)) return blad('Nieprawidłowa kwota.');
+    if (stan.monety + ile < 0) return blad('Za mało środków.');
+    stan.monety += ile; return { ok: true };
+}
+export function kup(stan, katalog, typId) {
+    const typ = katalog.typy.get(typId);
+    if (!typ) return blad('Nie ma takiej części w sklepie.');
+    if (stan.monety < typ.cena) return blad('Za mało środków na zakup tej części.');
+    stan.monety -= typ.cena;
+    const inst = nowaInstancja(stan, typId);
+    return { ok: true, instancjaId: inst.id };
+}
+// Zamontowanie części z magazynu: dotychczasowa część ze slotu wraca do magazynu razem ze swoim zużyciem.
+// Zużycie zamontowanych części trzeba wcześniej zapisać (zapiszZuzycie), robi to rdzeń przed każdą operacją garażu.
+export function zamontuj(stan, katalog, pojazdId, instancjaId) {
+    const poj = stan.pojazdy[pojazdId]; if (!poj) return blad('Pojazd nie jest odblokowany.');
+    const inst = stan.instancje[instancjaId]; if (!inst) return blad('Nie ma takiej części w magazynie.');
+    if (inst.zamontowanaW) return blad('Ta część jest już zamontowana.');
+    const typ = pobierzTyp(katalog, inst.typId); if (!typ) return blad('Nieznany typ części.');
+    if (!zgodnaZPojazdem(typ, pojazdId)) return blad('Ta część nie pasuje do tego pojazdu.');
+    const staraId = poj.zamontowane[typ.slot];
+    if (staraId) stan.instancje[staraId].zamontowanaW = null;
+    poj.zamontowane[typ.slot] = inst.id; inst.zamontowanaW = pojazdId;
+    return { ok: true, zdjetaInstancjaId: staraId || null, slot: typ.slot };
+}
+// Złomowanie części z magazynu (zamontowanej nie można). Przychód wg wartoscZlomu.
+export function zlomuj(stan, katalog, instancjaId) {
+    const inst = stan.instancje[instancjaId]; if (!inst) return blad('Nie ma takiej części.');
+    if (inst.zamontowanaW) return blad('Zamontowanej części nie można złomować.');
+    const typ = pobierzTyp(katalog, inst.typId);
+    const kwota = typ ? wartoscZlomu(typ, inst) : 0;
+    delete stan.instancje[instancjaId]; stan.monety += kwota;
+    return { ok: true, kwota };
+}
+// Zapis zużycia zamontowanych części po przejeździe (mapa slot → { zdrowie, dane } albo null = nowa).
+export function zapiszZuzycie(stan, pojazdId, mapa) {
+    const poj = stan.pojazdy[pojazdId]; if (!poj) return blad('Pojazd nie jest odblokowany.');
+    for (const [slot, blok] of Object.entries(mapa || {})) {
+        const id = poj.zamontowane[slot]; if (!id) continue;
+        if (blok === null) { stan.instancje[id].zuzycie = null; continue; }
+        if (!blok || !jestLiczba(blok.zdrowie) || blok.zdrowie < 0 || blok.zdrowie > 1) return blad(`Zużycie slotu ${slot}: wymagane { zdrowie: 0..1, dane }`);
+        stan.instancje[id].zuzycie = { zdrowie: blok.zdrowie, dane: blok.dane === undefined ? null : blok.dane };
+    }
+    return { ok: true };
+}
+export function zuzycieSlotu(stan, pojazdId, slot) {
+    const poj = stan.pojazdy[pojazdId]; const id = poj && poj.zamontowane[slot];
+    return id ? stan.instancje[id].zuzycie : null;
+}
+export function zdrowieInstancji(inst) { return inst.zuzycie ? inst.zuzycie.zdrowie : 1; }
+
+// ------------------------------------------------------------------ zatarcie silnika i druciarska naprawa (0.46)
+// Silnik zużyty w 100% jest zatarty (zdrowie 0): próba się kończy, a kolejna nie ruszy, dopóki silnik nie zostanie naprawiony awaryjnie
+// albo wymieniony (zatarty silnik zdjęty z pojazdu trafia do magazynu, gdzie można go zezłomować).
+// Druciarska naprawa podnosi zdrowie zatartego silnika do konf.zdrowie (domyślnie 20%). Jedna naprawa na silnik; wyjątek (siatka bezpieczeństwa,
+// żeby gracz bez grosza nie utknął): kto ma mniej monet niż cena, może naprawić ponownie. Płaci min(cena, monety), więc nie wchodzi na minus.
+// konf: { cena, zdrowie, dane?: (zdrowie) => blok "dane" zużycia w formacie modelu zniszczeń } – dostarcza rdzeń (ekonomia.json + uszkodzenia.js).
+export const NAPRAWA_SILNIKA_DOMYSLNA = Object.freeze({ cena: 100, zdrowie: 0.2 });
+export function czescZatarta(inst) { return !!inst && !!inst.zuzycie && inst.zuzycie.zdrowie <= 1e-9; }
+export function opisNaprawySilnika(stan, pojazdId, konf = NAPRAWA_SILNIKA_DOMYSLNA) {
+    const poj = stan.pojazdy[pojazdId]; const inst = poj && stan.instancje[poj.zamontowane.silnik];
+    if (!inst) return null;
+    const cena = konf.cena, zatarty = czescZatarta(inst), naprawy = inst.naprawy || 0, brakuje = stan.monety < cena;
+    const mozliwa = zatarty && (naprawy === 0 || brakuje);
+    const koszt = mozliwa ? Math.min(cena, Math.max(0, stan.monety)) : 0;
+    const powod = !zatarty ? 'Silnik nie jest zatarty.' : (mozliwa ? '' : 'Ten silnik był już naprawiany awaryjnie. Trzeba go wymienić.');
+    return { instancjaId: inst.id, zatarty, naprawy, mozliwa, cena, koszt, darmowa: mozliwa && koszt === 0, zdrowiePoNaprawie: konf.zdrowie, powod };
+}
+export function naprawSilnik(stan, pojazdId, konf = NAPRAWA_SILNIKA_DOMYSLNA) {
+    const o = opisNaprawySilnika(stan, pojazdId, konf); if (!o) return blad('Ten pojazd nie ma silnika.');
+    if (!o.mozliwa) return blad(o.powod);
+    const inst = stan.instancje[o.instancjaId];
+    stan.monety -= o.koszt;
+    inst.zuzycie = { zdrowie: konf.zdrowie, dane: konf.dane ? konf.dane(konf.zdrowie) : inst.zuzycie.dane };
+    inst.naprawy = o.naprawy + 1;
+    return { ok: true, instancjaId: inst.id, koszt: o.koszt, darmowa: o.koszt === 0, zdrowie: konf.zdrowie, zdrowieProcent: Math.round(konf.zdrowie * 100), naprawy: inst.naprawy };
+}
+
+// Efekty zamontowanych części pojazdu dla rdzenia: mnożniki wytrzymałości per slot, mnożniki parametrów per slot, ulepszenia hamulców.
+// ------------------------------------------------------------------ trasy (kampania i postęp)
+// Identyfikator trasy = nazwa pliku terenu bez katalogu i rozszerzenia: './tereny/blotyTeren.js' → 'blotyTeren'.
+export function idTrasy(sciezka) {
+    if (typeof sciezka !== 'string') return null;
+    const nazwa = sciezka.split(/[?#]/)[0].split('/').pop().replace(/\.js$/i, '');
+    return nazwa && /^[\w.-]+$/.test(nazwa) ? nazwa : null;
+}
+// trasy.json: { "kampania": ["tereny/a.js", "tereny/b.js", ...] }. Kolejność = kolejność odblokowywania (pierwsza trasa jest otwarta od początku,
+// każda następna po ukończeniu poprzedniej). Trasy spoza listy (testowe) są zawsze dostępne. Zwraca { ids, pliki: { id: plik }, bledy }.
+export function utworzKampanie(surowe) {
+    const ids = [], pliki = {}, bledy = [];
+    const lista = surowe && typeof surowe === 'object' ? surowe.kampania : undefined;
+    if (lista !== undefined && !Array.isArray(lista)) bledy.push('kampania: oczekiwano listy plików terenów, kampania wyłączona');
+    else for (const p of (lista || [])) {
+        const id = typeof p === 'string' && /^[\w./-]+\.js$/i.test(p) && !p.includes('..') ? idTrasy(p) : null;
+        if (!id) { bledy.push(`kampania: pominięto nieprawidłowy wpis ${JSON.stringify(p)}`); continue; }
+        if (pliki[id]) { bledy.push(`kampania: trasa ${id} występuje dwa razy, pominięto drugi wpis`); continue; }
+        ids.push(id); pliki[id] = p.replace(/^\.\//, '');
+    }
+    return { ids, pliki, bledy };
+}
+// Postęp trasy z zapisu: { ukonczona, najlepszyM (najdalszy przejechany odcinek w metrach), ukonczenia (ile razy dojechano do mety) }. Brak wpisu = zera.
+export function postepTrasy(stan, id) {
+    const t = stan && stan.trasy && typeof stan.trasy === 'object' ? stan.trasy[id] : null;
+    return {
+        ukonczona: !!(t && t.ukonczona),
+        najlepszyM: t && jestLiczba(t.najlepszyM) && t.najlepszyM > 0 ? t.najlepszyM : 0,
+        ukonczenia: t && Number.isInteger(t.ukonczenia) && t.ukonczenia > 0 ? t.ukonczenia : 0
+    };
+}
+export function trasaWymagana(ids, id) { const i = ids.indexOf(id); return i > 0 ? ids[i - 1] : null; }   // poprzednia trasa kampanii albo null (pierwsza lub trasa spoza kampanii)
+export function trasaOdblokowana(stan, ids, id, wszystkieOtwarte = false) {
+    if (wszystkieOtwarte) return true;
+    const w = trasaWymagana(ids, id);
+    return !w || postepTrasy(stan, w).ukonczona;
+}
+// Zapis wyniku próby na trasie z metą. Zwraca { pierwszeUkonczenie, nowyRekord }. Nic nie zmienia, gdy próba nie dała ani ukończenia, ani lepszego dystansu.
+export function zapiszWynikTrasy(stan, id, dystansM, ukonczona) {
+    const wynik = { pierwszeUkonczenie: false, nowyRekord: false };
+    if (!id) return wynik;
+    const p = postepTrasy(stan, id);
+    const d = jestLiczba(dystansM) && dystansM > 0 ? dystansM : 0;
+    wynik.nowyRekord = d > p.najlepszyM + 1e-9;
+    wynik.pierwszeUkonczenie = !!ukonczona && !p.ukonczona;
+    if (!ukonczona && !wynik.nowyRekord) return wynik;
+    if (!stan.trasy || typeof stan.trasy !== 'object' || Array.isArray(stan.trasy)) stan.trasy = {};
+    stan.trasy[id] = { ukonczona: p.ukonczona || !!ukonczona, najlepszyM: wynik.nowyRekord ? d : p.najlepszyM, ukonczenia: p.ukonczenia + (ukonczona ? 1 : 0) };
+    return wynik;
+}
+
+export function efekty(stan, katalog, pojazdId) {
+    const poj = stan.pojazdy[pojazdId]; if (!poj) return null;
+    const wynik = { nawierzchnie: {}, wytrzymalosc: {}, parametry: {}, ulepszenia: {}, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } };
+    for (const s of SLOTY) {
+        const id = poj.zamontowane[s.klucz]; const typ = id && pobierzTyp(katalog, stan.instancje[id].typId);
+        wynik.wytrzymalosc[s.klucz] = typ ? typ.efekty.wytrzymalosc : 1;
+        wynik.parametry[s.klucz] = typ ? { ...typ.efekty.parametry } : {};
+        wynik.nawierzchnie[s.klucz] = typ && typ.efekty.nawierzchnie ? typ.efekty.nawierzchnie : {};
+        if (typ) for (const [k, v] of Object.entries(typ.efekty.ulepszenia)) wynik.ulepszenia[k] = (wynik.ulepszenia[k] || 1) * v;
+        if (typ && s.klucz === 'silnik' && typ.efekty.paliwo) wynik.paliwo = { rodzaj: typ.efekty.paliwo.rodzaj, mnoznikZuzycia: typ.efekty.paliwo.mnoznikZuzycia };
+    }
+    return wynik;
+}
+
+// ------------------------------------------------------------------ migawka dla UI (czysty JSON, bez referencji do stanu)
+
+function widokTypu(typ, aktywny) {
+    const s = slotInfo(typ.slot);
+    return { id: typ.id, kod: typ.kod, nazwa: typ.nazwa, klasa: typ.klasa, cena: typ.cena, zlom: typ.zlom, opis: typ.opis, grafika: typ.grafika,
+        slot: typ.slot, slotEtykieta: s.etykieta, grupa: s.grupa, efektyOpis: opisEfektow(typ), pasuje: [...typ.pasuje], fabryczna: typ.fabryczna,
+        pasujeDoAktywnego: aktywny ? zgodnaZPojazdem(typ, aktywny) : false,
+        paliwoRodzaj: (typ.efekty.paliwo && typ.efekty.paliwo.rodzaj) || null };   // tylko silniki: rodzaj paliwa narzucany przez część (null = bez zmiany)
+}
+function widokInstancji(inst, typ, aktywny) {
+    const zdr = zdrowieInstancji(inst);
+    return { instancjaId: inst.id, ...widokTypu(typ, aktywny), zdrowie: zdr, zdrowieProcent: Math.round(zdr * 100), zamontowanaW: inst.zamontowanaW,
+        zatarta: typ.slot === 'silnik' && czescZatarta(inst), naprawy: inst.naprawy || 0 };
+}
+// opcje.nazwy: obiekt { idPojazdu: 'Nazwa' } albo funkcja (id) => nazwa (rdzeń zna nazwy z JSON-ów pojazdów); brak = nazwa równa id.
+export function migawka(stan, katalog, opcje = {}) {
+    const akt = stan.aktywnyPojazd;
+    const nazwaPojazdu = (id) => { const n = typeof opcje.nazwy === 'function' ? opcje.nazwy(id) : (opcje.nazwy || {})[id]; return typeof n === 'string' && n ? n : id; };
+    const widokPojazdu = (id) => ({ id, nazwa: nazwaPojazdu(id), aktywny: id === akt, czesci: SLOTY.map((s) => {
+        const iid = stan.pojazdy[id].zamontowane[s.klucz]; const inst = stan.instancje[iid]; const typ = pobierzTyp(katalog, inst.typId);
+        return { slot: s.klucz, slotEtykieta: s.etykieta, grupa: s.grupa, instancja: widokInstancji(inst, typ, id) };
+    }) });
+    const magazyn = Object.values(stan.instancje).filter((i) => !i.zamontowanaW).map((i) => ({ i, typ: pobierzTyp(katalog, i.typId) })).filter((x) => x.typ)
+        .map(({ i, typ }) => widokInstancji(i, typ, akt));
+    const ctxPal = akt && opcje.paliwoPojazdu ? opcje.paliwoPojazdu(akt) : null;
+    const tabelaPal = opcje.paliwa || PALIWA_DOMYSLNE;
+    let paliwo = null;
+    if (ctxPal) {
+        const litry = litryPaliwa(stan, akt, ctxPal);
+        paliwo = { rodzaj: ctxPal.rodzaj, nazwaRodzaju: (tabelaPal[ctxPal.rodzaj] || {}).nazwa || ctxPal.rodzaj, litry, pojemnoscL: ctxPal.pojemnoscL, wolneL: ctxPal.pojemnoscL - litry,
+            procent: litry / ctxPal.pojemnoscL, rezerwaL: ctxPal.rezerwaL, rezerwa: litry <= ctxPal.rezerwaL, pusty: litry <= 0 };
+    }
+    const kamp = opcje.kampania && Array.isArray(opcje.kampania.ids) ? opcje.kampania : { ids: [], wszystkieOtwarte: false };
+    const lista = {};
+    for (const id of new Set([...kamp.ids, ...Object.keys(stan.trasy && typeof stan.trasy === 'object' ? stan.trasy : {})])) {
+        const o = opcje.opisTras ? opcje.opisTras(id) : null; const wym = trasaWymagana(kamp.ids, id); const ow = wym && opcje.opisTras ? opcje.opisTras(wym) : null;
+        lista[id] = { id, wKampanii: kamp.ids.includes(id), kolejnosc: kamp.ids.indexOf(id) + 1 || null, odblokowana: trasaOdblokowana(stan, kamp.ids, id, !!kamp.wszystkieOtwarte),
+            wymagana: wym, wymaganaNazwa: ow && ow.nazwa ? ow.nazwa : wym, ...postepTrasy(stan, id), nazwa: o && o.nazwa ? o.nazwa : null, dlugoscM: o && o.dlugoscM > 0 ? o.dlugoscM : null };
+    }
+    const naprawa = akt ? opisNaprawySilnika(stan, akt, opcje.naprawaSilnika ? opcje.naprawaSilnika() : NAPRAWA_SILNIKA_DOMYSLNA) : null;   // null = brak pojazdu
+    return {
+        paliwo, naprawaSilnika: naprawa, trasy: { kampania: [...kamp.ids], wszystkieOtwarte: !!kamp.wszystkieOtwarte, lista },
+        paliwa: RODZAJE_PALIW.map((r) => ({ rodzaj: r, nazwa: (tabelaPal[r] || {}).nazwa || r, cenaZaLitr: (tabelaPal[r] || {}).cenaZaLitr || 0, pasujeDoSilnika: !!ctxPal && ctxPal.rodzaj === r })),
+        kwotyTankowania: Array.isArray(opcje.kwotyTankowania) ? [...opcje.kwotyTankowania] : [50, 100, 200],
+        salon: Object.keys(opcje.cenyPojazdow || {}).map((id) => ({ id, nazwa: nazwaPojazdu(id), cena: opcje.cenyPojazdow[id], kupiony: !!stan.pojazdy[id] })),
+        wersja: stan.wersja, monety: stan.monety, aktywnyPojazd: akt, sloty: SLOTY.map((s) => ({ ...s })), grupy: GRUPY.map((g) => ({ ...g })),
+        pojazdy: Object.keys(stan.pojazdy).map(widokPojazdu),
+        magazyn,
+        sklep: [...katalog.typy.values()].map((t) => widokTypu(t, akt)),
+        bledyKatalogu: [...katalog.bledy]
+    };
+}
+
+// ------------------------------------------------------------------ zamiary z UI
+
+// zad: { typ: 'kup', czescId } | { typ: 'zamontuj', instancjaId, pojazdId? } | { typ: 'zlomuj', instancjaId } | { typ: 'ustaw-pojazd', pojazdId } | { typ: 'kup-pojazd', pojazdId } | { typ: 'tankuj', rodzaj, kwota: monety | 'pelny' } | { typ: 'napraw-silnik', pojazdId? }
+// opcje.zablokowane(zad): zwraca tekst powodu, gdy operacja jest chwilowo niedozwolona (albo null).
+// opcje.przed(): wywoływane przed operacją (rdzeń zapisuje zużycie zamontowanych części); opcje.po(wynik): po udanej zmianie (rdzeń przelicza model).
+export function obsluzZadanie(stan, katalog, zad, opcje = {}) {
+    if (!zad || typeof zad.typ !== 'string') return { ...blad('Nieprawidłowe żądanie.'), typ: null };
+    if (opcje.zablokowane) { const powod = opcje.zablokowane(zad); if (powod) return { ...blad(String(powod)), typ: zad.typ }; }   // np. garaż zamknięty podczas jazdy
+    if (opcje.przed) opcje.przed();
+    let w;
+    switch (zad.typ) {
+        case 'kup': w = kup(stan, katalog, zad.czescId); break;
+        case 'zamontuj': {
+            const pid = zad.pojazdId || stan.aktywnyPojazd;
+            const przedPal = opcje.paliwoPojazdu ? opcje.paliwoPojazdu(pid) : null;
+            w = zamontuj(stan, katalog, pid, zad.instancjaId);
+            // wymiana silnika na inny rodzaj paliwa: bak jest spuszczany (paliwo przepada)
+            const poPal = w.ok && przedPal && opcje.paliwoPojazdu ? opcje.paliwoPojazdu(pid) : null;
+            if (poPal && poPal.rodzaj !== przedPal.rodzaj) {
+                const stare = litryPaliwa(stan, pid, przedPal);
+                zapiszPaliwo(stan, pid, 0, poPal.rodzaj);
+                w.spuszczonoL = stare; w.nowyRodzajPaliwa = poPal.rodzaj;
+            }
+            break;
+        }
+        case 'tankuj': w = tankuj(stan, stan.aktywnyPojazd, opcje.paliwoPojazdu ? opcje.paliwoPojazdu(stan.aktywnyPojazd) : null, opcje.paliwa || PALIWA_DOMYSLNE, zad); break;
+        case 'zlomuj': w = zlomuj(stan, katalog, zad.instancjaId); break;
+        case 'napraw-silnik': w = naprawSilnik(stan, zad.pojazdId || stan.aktywnyPojazd, opcje.naprawaSilnika ? opcje.naprawaSilnika() : NAPRAWA_SILNIKA_DOMYSLNA); break;
+        case 'ustaw-pojazd': w = ustawAktywnyPojazd(stan, zad.pojazdId); break;
+        case 'kup-pojazd': {
+            const ceny = opcje.cenyPojazdow || {};
+            w = Object.prototype.hasOwnProperty.call(ceny, zad.pojazdId) ? kupPojazd(stan, zad.pojazdId, ceny[zad.pojazdId]) : blad('Ten pojazd nie jest na sprzedaż.');
+            if (w.ok) { const n = typeof opcje.nazwy === 'function' ? opcje.nazwy(zad.pojazdId) : (opcje.nazwy || {})[zad.pojazdId]; w.nazwa = typeof n === 'string' && n ? n : zad.pojazdId; }
+            break;
+        }
+        default: w = blad('Nieznany typ żądania: ' + zad.typ);
+    }
+    w = { ...w, typ: zad.typ };
+    // Pola pomocnicze dla UI (komunikaty): co kupiono, co zdjęto z pojazdu.
+    const opisInst = (iid) => { const i = stan.instancje[iid]; const t = i && pobierzTyp(katalog, i.typId); return i && t ? { instancjaId: iid, czescId: t.id, nazwa: t.nazwa, zdrowie: zdrowieInstancji(i), zdrowieProcent: Math.round(zdrowieInstancji(i) * 100) } : null; };
+    if (w.ok && zad.typ === 'kup') { const o = opisInst(w.instancjaId); if (o) { w.czescId = o.czescId; w.nazwa = o.nazwa; } }
+    if (w.ok && zad.typ === 'zamontuj') {
+        const nowa = opisInst(zad.instancjaId); if (nowa) { w.czescId = nowa.czescId; w.nazwa = nowa.nazwa; }
+        w.zdjeta = w.zdjetaInstancjaId ? opisInst(w.zdjetaInstancjaId) : null; w.zdjetaCzesc = w.zdjeta;
+    }
+    if (w.ok && opcje.po) opcje.po(w);
+    return w;
+}
+
+// ------------------------------------------------------------------ zapis
+
+export function zapisz(stan, storage) {
+    try { storage.setItem(KLUCZ_ZAPISU, JSON.stringify(stan)); return true; } catch (e) { return false; }
+}
+function spojny(s) {
+    if (!s || typeof s !== 'object' || s.wersja !== WERSJA_ZAPISU || !jestLiczba(s.monety) || !jestLiczba(s.nastepneId)) return false;
+    if (!s.pojazdy || typeof s.pojazdy !== 'object' || !s.instancje || typeof s.instancje !== 'object') return false;
+    for (const [pid, p] of Object.entries(s.pojazdy)) {
+        if (!p || !p.zamontowane) return false;
+        for (const sl of SLOTY) { const iid = p.zamontowane[sl.klucz]; const i = s.instancje[iid]; if (!i || i.zamontowanaW !== pid) return false; }
+    }
+    for (const i of Object.values(s.instancje)) { if (typeof i.typId !== 'string') return false; if (i.zamontowanaW && !s.pojazdy[i.zamontowanaW]) return false; }
+    return !s.aktywnyPojazd || !!s.pojazdy[s.aktywnyPojazd];
+}
+export function wczytaj(storage) {
+    try {
+        const t = storage.getItem(KLUCZ_ZAPISU); if (!t) return null; const s = JSON.parse(t); if (!spojny(s)) return null;
+        if (!s.trasy || typeof s.trasy !== 'object' || Array.isArray(s.trasy)) s.trasy = {};   // zapisy sprzed 0.47 nie mają postępu tras
+        return s;
+    } catch (e) { return null; }
+}
+export function wczytajLubNowy(storage, opcje) { return wczytaj(storage) || nowyStanGracza(opcje); }
+
+// ------------------------------------------------------------------ zdarzenia okna
+// Zdarzenia: UI → 'gra:zadanie' {typ,...}; 'gra:pytanie-stan' (UI prosi o aktualną migawkę).
+// Rdzeń → 'gra:zadanie-wynik' {typ, ok, blad?, ...}; 'gra:stan-gracza' (migawka).
+export function podlaczDoOkna(stan, katalog, okno, opcje = {}) {
+    const wyslijStan = () => okno.dispatchEvent(new CustomEvent('gra:stan-gracza', { detail: migawka(stan, katalog, opcje) }));
+    const naPytanie = () => { if (opcje.przed) opcje.przed(); wyslijStan(); };   // świeże zużycie przed odpowiedzią (garaż pokazuje aktualne zdrowie)
+    const naZadanie = (e) => {
+        const wynik = obsluzZadanie(stan, katalog, e.detail, opcje);
+        if (wynik.ok && opcje.storage) zapisz(stan, opcje.storage);
+        okno.dispatchEvent(new CustomEvent('gra:zadanie-wynik', { detail: wynik }));
+        wyslijStan();
+    };
+    okno.addEventListener('gra:zadanie', naZadanie);
+    okno.addEventListener('gra:pytanie-stan', naPytanie);
+    return { wyslijStan, odlacz() { okno.removeEventListener('gra:zadanie', naZadanie); okno.removeEventListener('gra:pytanie-stan', naPytanie); } };
+}

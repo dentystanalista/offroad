@@ -1,0 +1,20 @@
+{
+  "id": "hamulce_przod_went",
+  "kod": "BRK-F",
+  "slot": "hamulecPrzod",
+  "nazwa": "Zestaw hamulcowy przód HD",
+  "klasa": "sport",
+  "cena": 290,
+  "zlom": 40,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Wentylowane tarcze oraz klocki o podwyższonej odporności temperaturowej.",
+  "efekty": {
+    "wytrzymalosc": 1.35,
+    "parametry": {
+      "udzialHamowania": 1.1
+    }
+  },
+  "grafika": "czesci/grafiki/hamulce_przod_went.png"
+}

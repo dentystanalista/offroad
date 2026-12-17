@@ -1,0 +1,17 @@
+{
+  "id": "sprzeglo_seria",
+  "kod": "CLT-1",
+  "slot": "sprzeglo",
+  "nazwa": "Sprzęgło seryjne",
+  "klasa": "seria",
+  "cena": 250,
+  "zlom": 40,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Nowa tarcza i docisk w specyfikacji fabrycznej.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/sprzeglo_seria.png"
+}

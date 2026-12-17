@@ -1,0 +1,22 @@
+{
+  "id": "unikalny_id_czesci",
+  "kod": "KOD-1",
+  "slot": "silnik",
+  "nazwa": "Nazwa wyświetlana w sklepie",
+  "klasa": "seria",
+  "cena": 900,
+  "zlom": 150,
+  "pasuje": [
+    "Fiat126p",
+    "samurai"
+  ],
+  "opis": "Krótki opis (flavor). Efekty NIE opisujemy tutaj: UI generuje je z liczb w polu efekty.",
+  "grafika": "czesci/grafiki/unikalny_id_czesci.png",
+  "efekty": {
+    "wytrzymalosc": 1.35,
+    "parametry": {
+      "mocSilnika": 1.05
+    },
+    "ulepszenia": {}
+  }
+}

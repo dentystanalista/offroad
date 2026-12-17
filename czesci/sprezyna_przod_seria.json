@@ -1,0 +1,17 @@
+{
+  "id": "sprezyna_przod_seria",
+  "kod": "SPR-F1",
+  "slot": "sprezynaPrzod",
+  "nazwa": "Sprężyna przednia seryjna",
+  "klasa": "seria",
+  "cena": 150,
+  "zlom": 20,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Sprężyna w specyfikacji fabrycznej.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/sprezyna_przod_seria.png"
+}

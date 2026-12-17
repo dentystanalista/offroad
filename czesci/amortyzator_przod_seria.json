@@ -1,0 +1,17 @@
+{
+  "id": "amortyzator_przod_seria",
+  "kod": "DMP-F1",
+  "slot": "amortyzatorPrzod",
+  "nazwa": "Amortyzator przedni seryjny",
+  "klasa": "seria",
+  "cena": 180,
+  "zlom": 25,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Amortyzator w specyfikacji fabrycznej.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/amortyzator_przod_seria.png"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "opona_tyl_mt",
+  "kod": "TIR-R",
+  "slot": "oponaTyl",
+  "nazwa": "Opona terenowa M/T tył",
+  "klasa": "hd",
+  "cena": 220,
+  "zlom": 25,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Opona o agresywnej kostce przystosowana do przenoszenia wysokiego momentu obrotowego.",
+  "efekty": {
+    "wytrzymalosc": 1.3
+  },
+  "grafika": "czesci/grafiki/opona_tyl_mt.png"
+}

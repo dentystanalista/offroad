@@ -1,0 +1,20 @@
+{
+  "id": "sprezyna_przod_hd",
+  "kod": "SPR-F",
+  "slot": "sprezynaPrzod",
+  "nazwa": "Sprężyna przednia HD",
+  "klasa": "hd",
+  "cena": 260,
+  "zlom": 35,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Grubszy zwój stalowy ograniczający dobijanie przedniej osi na głębokich uskokach.",
+  "efekty": {
+    "wytrzymalosc": 1.25,
+    "parametry": {
+      "sztywnoscSprezyny": 1.15
+    }
+  },
+  "grafika": "czesci/grafiki/sprezyna_przod_hd.png"
+}

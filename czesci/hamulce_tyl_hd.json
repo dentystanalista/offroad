@@ -1,0 +1,17 @@
+{
+  "id": "hamulce_tyl_hd",
+  "kod": "BRK-R",
+  "slot": "hamulecTyl",
+  "nazwa": "Zestaw hamulcowy tył HD",
+  "klasa": "seria",
+  "cena": 240,
+  "zlom": 35,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Wzmocnione szczęki i bębny odporne na błoto oraz wodę.",
+  "efekty": {
+    "wytrzymalosc": 1.2
+  },
+  "grafika": "czesci/grafiki/hamulce_tyl_hd.png"
+}

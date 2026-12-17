@@ -1,0 +1,30 @@
+{
+  "wersja": 1,
+  "uwaga": "Parametry ekonomii (wartości robocze, do strojenia po raporcie balansu). Kwoty w monetach. Brak pliku lub błędna wartość = domyślna z ekonomia.js.",
+  "premiaDystansu": {
+    "coMetrow": 100,
+    "kwota": 10,
+    "coWiekszyDystans": 1000,
+    "kwotaWiekszego": 50
+  },
+  "premiaWysokosci": {
+    "uwaga": "Naliczana tylko na terenach, które w opisTerenu mają premiaWysokosci: true. Liczy się najwyższy punkt względem startu (opadanie nie odejmuje).",
+    "coMetrow": 10,
+    "kwota": 5
+  },
+  "naprawaSilnika": {
+    "uwaga": "Druciarska naprawa zatartego silnika (garaż). cena: monety (kto ma mniej, płaci tyle ile ma). zdrowie: 0..1, do tylu podnosi się zdrowie silnika. Jedna naprawa na silnik; wyjątek: gracz z mniejszą kwotą niż cena może naprawić ponownie.",
+    "cena": 100,
+    "zdrowie": 0.2
+  },
+  "cenyPojazdow": {
+    "uwaga": "Cena pojazdu w menu Wybór pojazdu (monety). Pojazd bez wpisu nie jest do kupienia (Fiat 126p jest startowy). Klucz = nazwa folderu pojazdu.",
+    "UrsusC330": 8000,
+    "samurai": 12000
+  },
+  "ukonczenieTrasy": {
+    "uwaga": "Bonus za PIERWSZE ukończenie trasy z metą (opisTerenu.dlugoscM): bonus + bonusZaKm * długość w km. Kolejne ukończenia dają tylko zwykłe premie za dystans. Wartości robocze.",
+    "bonus": 200,
+    "bonusZaKm": 200
+  }
+}

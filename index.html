@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AUTKO // Warsztat &amp; Teren</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scena">
+    <canvas id="gra" width="800" height="600"></canvas>
+
+    <!-- MENU GŁÓWNE -->
+    <div id="menu-glowne" class="nakladka">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">SEKTOR BAZOWY // 2D OFF-ROAD</span>
+            <span class="szyld-tytul">AUTKO</span>
+            <span class="szyld-podtytul">Przeprawa terenowa &bull; Skala 50 px/m</span>
+        </div>
+
+        <div class="lista-pionowa">
+            <button id="btn-nowa-gra" type="button">Nowa gra</button>
+            <button id="btn-wybor-terenu" type="button">Wybór terenu</button>
+            <button id="btn-sklep" type="button">Sklep</button>
+            <button id="btn-wybor-auta" type="button">Wybór auta</button>
+            <button id="btn-garaz" type="button">Garaż</button>
+            <button id="btn-instrukcja" type="button">instrukcja</button>
+        </div>
+    </div>
+
+    <!-- WYBÓR TERENU -->
+    <div id="menu-terenow" class="nakladka ukryte">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">NAWIGACJA</span>
+            <span class="szyld-tytul">Wybór terenu</span>
+            <span class="szyld-podtytul">Wskaż trasę do przejazdu</span>
+        </div>
+
+        <div class="panel-kart">
+			
+            <div class="lista-kart-przewijana">
+				<div class="kontener-terenu">
+                    <button class="btn-teren" type="button" data-teren="./tereny/teren-lesnedrogi.js" data-obrazek="tereny/teren-lesnedrogi.jpg">
+                        <div class="karta-miniatura teren-grafika">
+                            <span class="karta-miniatura-fallback">TRASA 6</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Polne i leśne drogi</span>
+                            </div>
+                            <div class="karta-opis">Wiejskie drogi gruntowe, łagodne pagórki i coraz trudniejsze leśne odcinki.</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+				</div>
+                <div class="kontener-terenu">
+                    <button class="btn-teren" type="button" data-teren="./tereny/czarny_szlak_na_bukowine.js" data-obrazek="tereny/czarny_szlak_na_bukowine.jpg">
+                        <div class="karta-miniatura teren-grafika">
+                            <span class="karta-miniatura-fallback">TRASA 5</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Czarny Szlak na Bukowinę</span>
+                            </div>
+                            <div class="karta-opis">Leśny podjazd z Klikuszowej na szczyt Bukowiny, odwzorowany z GPS.</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+				<div class="kontener-terenu">
+                    <button class="btn-teren" type="button" data-teren="./tereny/piaszczyste_wydmy.js" data-obrazek="tereny/piaszczyste_wydmy.jpg">
+                        <div class="karta-miniatura teren-grafika">
+                            <span class="karta-miniatura-fallback">TRASA 6</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Piaszczyste bezdroża</span>
+                            </div>
+                            <div class="karta-opis">Piaszczyste drogi, łagodne wydmy i coraz trudniejsze podjazdy wymagające utrzymania rozpędu.</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+				<div class="kontener-terenu">
+                    <button class="btn-teren" type="button" data-teren="./tereny/blotyTeren.js" data-obrazek="tereny/blotyTeren.jpg">
+                        <div class="karta-miniatura teren-grafika">
+                            <span class="karta-miniatura-fallback">TRASA 6</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Błotnisty las</span>
+                            </div>
+                            <div class="karta-opis">Mokre leśne bezdroża, błotniste koleiny, korzenie i wymagające podjazdy.</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+				<div class="kontener-terenu">
+                    <button class="btn-teren" type="button" data-teren="./tereny/obidowa_stare_wierchy.js" data-obrazek="tereny/obidowa_stare_wierchy.jpg">
+                        <div class="karta-miniatura teren-grafika">
+                            <span class="karta-miniatura-fallback">TRASA 2</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Podjazd pod Stare Wierchy</span>
+                            </div>
+                            <div class="karta-opis">Rzeczywisty podjazd górski odtworzony na podstawie śladu GPX, z asfaltem, żwirem, błotem i piaskiem.</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+				<div class="kontener-terenu">
+                    <button class="btn-teren" type="button" data-teren="./tereny/gorskiPodjazd1.js" data-obrazek="tereny/gory.jpg">
+                        <div class="karta-miniatura teren-grafika">
+                            <span class="karta-miniatura-fallback">TRASA 6</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Kamieniste góry</span>
+                            </div>
+                            <div class="karta-opis">Wysokogórska wspinaczka po stromych żwirowych drogach i skalnych półkach.</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+				</div>
+				<div class="kontener-terenu">
+                    <button class="btn-teren" type="button" data-teren="./tereny/przelecz.js" data-obrazek="tereny/gory.jpg">
+                        <div class="karta-miniatura teren-grafika">
+                            <span class="karta-miniatura-fallback">TRASA 6</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Dzika Przełęcz</span>
+                            </div>
+                            <div class="karta-opis">Wymagająca górska trasa z długim podjazdem, skalistą koroną przełęczy i technicznym zjazdem.</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="komunikat-terenu"></div>
+            <button id="btn-wrot-z-terenow" type="button">Wstecz</button>
+        </div>
+    </div>
+
+    <!-- WYBÓR AUTA -->
+    <div id="menu-pojazdow" class="nakladka ukryte">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">GARAŻ</span>
+            <span class="szyld-tytul">Wybór auta</span>
+            <span class="szyld-podtytul">Wybierz maszynę z placu</span>
+        </div>
+
+        <div class="panel-kart">
+            <div class="lista-kart-przewijana">
+                <div class="kontener-terenu">
+                    <button class="btn-pojazd" type="button" data-pojazd="Fiat126p">
+                        <div class="karta-miniatura">
+                            <span class="karta-miniatura-fallback">AUTO</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">Fiat 126p</span>
+                            </div>
+                            <div class="karta-opis">Wczytywanie danych pojazdu...</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+
+                <div class="kontener-terenu">
+                    <button class="btn-pojazd" type="button" data-pojazd="UrsusC330">
+                        <div class="karta-miniatura">
+                            <span class="karta-miniatura-fallback">AUTO</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">URSUS C-330</span>
+                            </div>
+                            <div class="karta-opis">Wczytywanie danych pojazdu...</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+
+                <div class="kontener-terenu">
+                    <button class="btn-pojazd" type="button" data-pojazd="samurai">
+                        <div class="karta-miniatura">
+                            <span class="karta-miniatura-fallback">AUTO</span>
+                        </div>
+                        <div class="karta-tresc">
+                            <div class="karta-tytul-wiersz">
+                                <span class="karta-nazwa">SUZUKI SAMURAI</span>
+                            </div>
+                            <div class="karta-opis">Wczytywanie danych pojazdu...</div>
+                            <div class="karta-parametry"></div>
+                        </div>
+                        <span class="karta-status">Wybierz</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="pojazdy-saldo" class="pojazdy-saldo"></div>
+            <div id="komunikat-pojazdu"></div>
+            <button id="btn-wrot-z-pojazdow" type="button">Wstecz</button>
+        </div>
+    </div>
+
+    <!-- GARAŻ -->
+    <div id="menu-garazu" class="nakladka ukryte">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">STANOWISKO OBSŁUGI</span>
+            <span class="szyld-tytul">Garaż</span>
+            <span class="szyld-podtytul">Przegląd stanu i przygotowanie pojazdu</span>
+        </div>
+
+        <div class="panel-garazu">
+            <div class="garaz-siatka">
+                <div class="garaz-kolumna">
+                    <div class="garaz-sekcja-tytul">Statystyki zużycia</div>
+                    <div id="garaz-lista-zuzycia" class="garaz-lista-zuzycia">
+                        <div class="garaz-opis-czesci">Ładowanie…</div>
+                    </div>
+                </div>
+
+                <div class="garaz-kolumna">
+                    <div class="garaz-sekcja-tytul">Pojazd</div>
+                    <div id="garaz-podglad-auta" class="garaz-podglad-auta">
+                        <div class="garaz-placeholder-etykieta">Ładowanie…</div>
+                        <div id="garaz-aktywny-pojazd-nazwa" class="garaz-nazwa-aktywnego-auta"></div>
+                    </div>
+                    <div class="garaz-zmien-pojazd">
+                        <button id="btn-garaz-poprzedni-pojazd" type="button" aria-label="Poprzedni pojazd">&lt;</button>
+                        <div class="garaz-zmien-etykieta">Zmień pojazd</div>
+                        <button id="btn-garaz-nastepny-pojazd" type="button" aria-label="Następny pojazd">&gt;</button>
+                    </div>
+                </div>
+
+                <div class="garaz-kolumna">
+                    <div class="garaz-sekcja-tytul">Dostępne części</div>
+                    <div id="garaz-filtr-grup" class="garaz-filtr-grup"></div>
+                    <div id="garaz-siatka-czesci" class="garaz-siatka-czesci">
+                        <div class="garaz-opis-czesci">Ładowanie…</div>
+                    </div>
+                    <div class="garaz-akcje-czesci">
+                        <button id="btn-garaz-zamontuj" type="button" disabled>Zamontuj</button>
+                        <button id="btn-garaz-wyrzuc" type="button" disabled>Złomuj</button>
+                    </div>
+                    <div id="garaz-potwierdzenie-zlom" class="garaz-potwierdzenie ukryte">
+                        <span id="garaz-potwierdzenie-tekst">Zezłomować?</span>
+                        <div class="garaz-potwierdzenie-przyciski">
+                            <button id="btn-garaz-zlom-tak" type="button">Tak</button>
+                            <button id="btn-garaz-zlom-nie" type="button">Nie</button>
+                        </div>
+                    </div>
+                    <div id="garaz-naprawa" class="garaz-naprawa ukryte">
+                        <span id="garaz-naprawa-tekst">Silnik zatarty!</span>
+                        <button id="btn-garaz-napraw" type="button">Druciarska naprawa</button>
+                    </div>
+                    <div id="garaz-komunikat" class="garaz-komunikat"></div>
+                    <div id="garaz-opis-czesci" class="garaz-opis-czesci">
+                        Ładowanie…
+                    </div>
+                </div>
+            </div>
+
+            <div class="garaz-stopka">
+                <button id="btn-garaz-sklep" type="button">Sklep</button>
+                <button id="btn-garaz-stacja" type="button">Stacja paliw</button>
+                <button id="btn-garaz-powrot" type="button">Powrót</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STACJA PALIW -->
+    <div id="menu-stacji" class="nakladka ukryte">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">PUNKT ZAOPATRZENIA</span>
+            <span class="szyld-tytul">Stacja paliw</span>
+            <span class="szyld-podtytul">Uzupełnij bak przed wyjazdem</span>
+        </div>
+
+        <div class="panel-stacji">
+            <div class="stacja-gorny-pasek">
+                <div id="stacja-pojazd" class="stacja-pojazd">—</div>
+                <div class="sklep-saldo-box">
+                    <span>Budżet:</span>
+                    <span id="stacja-saldo-kwota" class="sklep-saldo-kwota">—</span>
+                </div>
+            </div>
+
+            <div class="stacja-siatka">
+                <div class="stacja-kolumna">
+                    <div class="garaz-sekcja-tytul">Bak</div>
+                    <div class="stacja-bak">
+                        <div class="stacja-bak-liczby">
+                            <span id="stacja-bak-litry">—</span>
+                            <span id="stacja-bak-rodzaj"></span>
+                        </div>
+                        <div class="stacja-pasek-tlo"><div id="stacja-pasek" class="stacja-pasek"></div></div>
+                        <div id="stacja-bak-status" class="stacja-bak-status"></div>
+                    </div>
+                    <div class="garaz-sekcja-tytul">Ceny paliw</div>
+                    <div id="stacja-ceny" class="stacja-ceny"></div>
+                </div>
+
+                <div class="stacja-kolumna">
+                    <div class="garaz-sekcja-tytul">Tankowanie</div>
+                    <div id="stacja-przyciski" class="stacja-przyciski"></div>
+                    <div id="stacja-komunikat" class="garaz-komunikat"></div>
+                </div>
+            </div>
+
+            <div class="stacja-stopka">
+                <button id="btn-stacja-powrot" type="button">Wróć do garażu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SKLEP Z CZĘŚCIAMI -->
+    <div id="menu-sklepu" class="nakladka ukryte">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">ZAPLECZE TECHNICZNE // CZĘŚCI ZAMIENNE</span>
+            <span class="szyld-tytul">Sklep</span>
+        </div>
+
+        <div class="panel-sklepu">
+            <div class="sklep-gorny-pasek">
+                <div id="sklep-kategorie" class="sklep-kategorie"></div>
+                <div class="sklep-saldo-box">
+                    <span>Budżet:</span>
+                    <span id="sklep-saldo-kwota" class="sklep-saldo-kwota">—</span>
+                </div>
+            </div>
+
+            <div class="sklep-siatka-glowna">
+                <div id="sklep-katalog" class="sklep-katalog">
+                    <div class="sklep-szczegoly-opis">Ładowanie…</div>
+                </div>
+
+                <div class="sklep-panel-szczegolow">
+                    <div id="sklep-szczegoly-podglad" class="sklep-szczegoly-podglad">
+                        <span id="sklep-szczegoly-kod">CZĘŚĆ</span>
+                        <span id="sklep-szczegoly-podglad-et" style="font-size: 10px; opacity: 0.7;">Grafika części</span>
+                    </div>
+                    <div id="sklep-szczegoly-nazwa" class="sklep-szczegoly-nazwa">Ładowanie…</div>
+                    <div id="sklep-szczegoly-opis" class="sklep-szczegoly-opis"></div>
+                    <div id="sklep-szczegoly-parametry" class="sklep-szczegoly-parametry"></div>
+                    <div id="sklep-komunikat" class="sklep-komunikat"></div>
+                    <button id="btn-sklep-kup" type="button" disabled>Kup</button>
+                </div>
+            </div>
+
+            <div class="sklep-stopka">
+                <button id="btn-sklep-garaz" type="button">Przejdź do garażu</button>
+                <button id="btn-wrot-ze-sklepu" type="button">Powrót do menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INSTRUKCJA I WYKAZ KLAWISZY -->
+    <div id="menu-instrukcji" class="nakladka ukryte">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">DOKUMENTACJA // STEROWANIE</span>
+            <span class="szyld-tytul">Instrukcja</span>
+            <span class="szyld-podtytul">Wykaz klawiszy i funkcji pojazdu</span>
+        </div>
+
+        <div class="karta-instrukcji">
+            <div class="instrukcja-przewijana">
+                <div>
+                    <div class="instrukcja-grupa-tytul">Jazda i hamowanie</div>
+                    <table class="tabela-klawiszy">
+                        <thead>
+                            <tr>
+                                <th style="width: 155px;">Klawisz</th>
+                                <th>Funkcja / działanie</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="klawisz-badge">Strzałka w prawo</span></td>
+                                <td>Gaz (przyspieszanie do przodu)</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">Strzałka w lewo</span></td>
+                                <td>Gaz na wstecznym</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">Spacja</span></td>
+                                <td>Hamulec</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">Strzałka w dół</span></td>
+                                <td>Hamulec</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">R / Enter</span></td>
+                                <td>Restart próby (Enter po zakończeniu próby)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div>
+                    <div class="instrukcja-grupa-tytul">Skrzynia biegów</div>
+                    <table class="tabela-klawiszy">
+                        <thead>
+                            <tr>
+                                <th style="width: 155px;">Klawisz</th>
+                                <th>Funkcja / działanie</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="klawisz-badge">Q</span></td>
+                                <td>Bieg niżej</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">E</span></td>
+                                <td>Bieg wyżej</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">X</span></td>
+                                <td>Neutral (luz)</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">T</span></td>
+                                <td>Zmiana trybu skrzyni z automatycznej na manual i odwrotnie</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">9 / 8</span></td>
+                                <td>Ogranicznik obrotów silnika na 90% / 80% (ponowne naciśnięcie lub 0 wyłącza)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div>
+                    <div class="instrukcja-grupa-tytul">Diagnostyka</div>
+                    <table class="tabela-klawiszy">
+                        <thead>
+                            <tr>
+                                <th style="width: 155px;">Klawisz</th>
+                                <th>Funkcja / działanie</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="klawisz-badge">F2 / F12</span></td>
+                                <td>Kolizja ze ścianą (wspinanie) wł./wył.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F3</span></td>
+                                <td>Panel diagnostyczny (zużycie części, opony, kierowca, ściana itd.)</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F4</span></td>
+                                <td>Pobranie logu rejestratora</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">Shift+F4</span></td>
+                                <td>Pobranie obciążeń na klatkę (CSV)</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F6</span></td>
+                                <td>Wygładzanie kontaktu wł./wył.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F7</span></td>
+                                <td>Wznowienie rejestratora po zamrożeniu</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F8</span></td>
+                                <td>Tryb dwóch styków wł./wył.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">Shift+F8</span></td>
+                                <td>Skutki uszkodzeń wł./wył.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F9</span></td>
+                                <td>Pokazywanie punktu styku wł./wył.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F10</span></td>
+                                <td>Dokładne narożniki wł./wył.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="klawisz-badge">F11</span></td>
+                                <td>Ogranicznik tarcia wł./wył.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <button id="btn-wrot-z-instrukcji" type="button">Wstecz</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { pokazEkran } from './ui/ekrany.js';
+    import { inicjalizujSklep } from './ui/sklep.js';
+    import { inicjalizujGaraz } from './ui/garaz.js';
+    import { inicjalizujStacje } from './ui/stacja.js';
+
+    function uruchomGre() {
+        pokazEkran(null);
+        window.dispatchEvent(new CustomEvent('gra:nowa'));
+    }
+
+    document.getElementById('btn-nowa-gra').addEventListener('click', (e) => { e.currentTarget.blur(); uruchomGre(); });
+    document.getElementById('btn-wybor-terenu').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('terenow'); });
+    document.getElementById('btn-wybor-auta').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('pojazdow'); });
+    document.getElementById('btn-wrot-z-pojazdow').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('glowne'); });
+    document.getElementById('btn-sklep').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('sklepu'); });
+    document.getElementById('btn-wrot-z-terenow').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('glowne'); });
+    document.getElementById('btn-wrot-ze-sklepu').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('glowne'); });
+    document.getElementById('btn-sklep-garaz').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('garazu'); });
+	document.getElementById('btn-garaz-sklep').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('sklepu'); });
+	document.getElementById('btn-garaz-powrot').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('glowne'); });
+	document.getElementById('btn-garaz').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('garazu'); });
+	document.getElementById('btn-stacja-powrot').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('garazu'); });
+    document.getElementById('btn-instrukcja').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('instrukcji'); });
+    document.getElementById('btn-wrot-z-instrukcji').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('glowne'); });
+
+    const NAZWY_MOTYWOW = {
+        gleba: 'Gleba',
+        piasek: 'Piasek',
+        skala: 'Skała',
+        zwir: 'Żwir',
+        blotko: 'Błotko',
+        snieg: 'Śnieg',
+        lod: 'Lód',
+        asfalt: 'Asfalt'
+    };
+
+    function dodajTag(kontener, tekst, akcent = false) {
+        if (!tekst) return;
+        const span = document.createElement('span');
+        span.className = akcent ? 'karta-tag akcent' : 'karta-tag';
+        span.textContent = tekst;
+        kontener.appendChild(span);
+    }
+
+    function ustawMiniaturke(kontener, sciezkaObrazka, tekstZastepczy) {
+        if (!kontener || !sciezkaObrazka) return;
+        const img = document.createElement('img');
+        img.alt = tekstZastepczy || '';
+        img.onload = () => {
+            kontener.innerHTML = '';
+            kontener.appendChild(img);
+        };
+        img.onerror = () => {
+            // Zostaje czytelny fallback tekstowy
+        };
+        img.src = sciezkaObrazka;
+    }
+
+    async function uzupelnijKartyPojazdow() {
+        const karty = document.querySelectorAll('.btn-pojazd');
+        for (const karta of karty) {
+            const folder = karta.dataset.pojazd;
+            if (!folder) continue;
+
+            const nazwaEl = karta.querySelector('.karta-nazwa');
+            const opisEl = karta.querySelector('.karta-opis');
+            const paramEl = karta.querySelector('.karta-parametry');
+            const miniEl = karta.querySelector('.karta-miniatura');
+
+            try {
+                const res = await fetch(`pojazdy/${encodeURIComponent(folder)}/pojazd.json`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const dane = await res.json();
+
+                if (dane.nazwa && nazwaEl) nazwaEl.textContent = dane.nazwa;
+                if (opisEl) opisEl.textContent = dane.opis || '';
+
+                const plikGrafiki = dane.grafika && (dane.grafika.podglad || dane.grafika.nadwozie);
+                if (plikGrafiki) {
+                    ustawMiniaturke(miniEl, `pojazdy/${folder}/${plikGrafiki}`, dane.nazwa || folder);
+                }
+
+                if (paramEl) {
+                    paramEl.innerHTML = '';
+                    if (dane.pojazd && typeof dane.pojazd.masa === 'number') {
+                        const masaKg = Math.round(dane.pojazd.masa * 171);
+                        dodajTag(paramEl, `${masaKg} kg`);
+                    }
+                    if (dane.naped) {
+                        const tyl = Number(dane.naped.rozdzialNapeduTyl) || 0;
+                        const przod = Number(dane.naped.rozdzialNapeduPrzod) || 0;
+                        let etykietaNapedu = '4×4';
+                        if (tyl > 0 && przod === 0) etykietaNapedu = 'Napęd: tył';
+                        else if (przod > 0 && tyl === 0) etykietaNapedu = 'Napęd: przód';
+                        dodajTag(paramEl, etykietaNapedu);
+                    }
+                    const biegi = (dane.skrzynia && Array.isArray(dane.skrzynia.przelozeniaBiegow))
+                        ? dane.skrzynia.przelozeniaBiegow.length
+                        : 1;
+                    dodajTag(paramEl, `${biegi} ${biegi === 1 ? 'bieg' : (biegi < 5 ? 'biegi' : 'biegów')}`);
+                    if (dane.skrzynia && dane.skrzynia.reduktor) {
+                        dodajTag(paramEl, 'Reduktor', true);
+                    }
+                    if (dane.momentSilnika && Array.isArray(dane.momentSilnika.punkty)) {
+                        let maxNm = 0;
+                        for (const p of dane.momentSilnika.punkty) {
+                            if (Array.isArray(p) && p[1] > maxNm) maxNm = p[1];
+                        }
+                        if (maxNm > 0) {
+                            const rpmInfo = dane.momentSilnika.obrotyMaxRpm ? ` @ ${dane.momentSilnika.obrotyMaxRpm} obr.` : '';
+                            dodajTag(paramEl, `${Math.round(maxNm)} Nm${rpmInfo}`);
+                        }
+                        if (dane.silnik && typeof dane.silnik.maxPredkoscObwoduKola === 'number') {
+                            const vmax = Math.round(dane.silnik.maxPredkoscObwoduKola * 4.32);
+                            dodajTag(paramEl, `Vmax ok. ${vmax} km/h`);
+                        }
+                    }
+                }
+            } catch (_) {
+                if (opisEl && opisEl.textContent === 'Wczytywanie danych pojazdu...') {
+                    opisEl.textContent = '';
+                }
+            }
+        }
+    }
+
+    function formatDystansu(m) {
+        return m >= 1000 ? `${(m / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} km` : `${Math.floor(m)} m`;
+    }
+
+    async function uzupelnijKartyTerenow() {
+        const karty = document.querySelectorAll('.btn-teren');
+        for (const karta of karty) {
+            const plik = karta.dataset.teren;
+            const obrazek = karta.dataset.obrazek;
+            const miniEl = karta.querySelector('.karta-miniatura');
+            const nazwaEl = karta.querySelector('.karta-nazwa');
+            const opisEl = karta.querySelector('.karta-opis');
+            const paramEl = karta.querySelector('.karta-parametry');
+
+            if (obrazek) {
+                ustawMiniaturke(miniEl, obrazek, nazwaEl ? nazwaEl.textContent : plik);
+            }
+
+            if (!plik) continue;
+            try {
+                const mod = await import(plik);
+                if (mod && mod.opisTerenu) {
+                    const info = mod.opisTerenu;
+                    if (info.nazwa && nazwaEl) nazwaEl.textContent = info.nazwa;
+                    if (info.opis && opisEl) opisEl.textContent = info.opis;
+                    if (info.motyw && paramEl) {
+                        paramEl.innerHTML = '';
+                        dodajTag(paramEl, `Podłoże: ${NAZWY_MOTYWOW[info.motyw] || info.motyw}`, true);
+                    }
+                    if (Number.isFinite(info.dlugoscM) && info.dlugoscM >= 100) {
+                        karta.dataset.dlugoscM = String(info.dlugoscM);
+                        if (paramEl) dodajTag(paramEl, `Trasa: ${formatDystansu(info.dlugoscM)}`);
+                    }
+                }
+            } catch (_) {
+                // Brak opisTerenu lub starszy moduł
+            }
+        }
+        odswiezKartyTerenow();   // długości tras są już znane
+    }
+
+    const komunikatTerenu = document.getElementById('komunikat-terenu');
+    const przyciskiTerenu = document.querySelectorAll('.btn-teren');
+    let ostatniDobryTeren = null;
+
+    function odswiezStatusyKart(przyciski, aktywnyBtn) {
+        przyciski.forEach((b) => {
+            b.classList.remove('wybrany', 'blad');
+            const st = b.querySelector('.karta-status');
+            if (st) st.textContent = 'Wybierz';
+        });
+        if (aktywnyBtn) {
+            aktywnyBtn.classList.add('wybrany');
+            const st = aktywnyBtn.querySelector('.karta-status');
+            if (st) st.textContent = 'Wybrano';
+        }
+    }
+
+    // Postęp tras kampanii: migawka.trasy z rdzenia (zdarzenie 'gra:stan-gracza'). Trasa spoza kampanii i bez wpisu w migawce jest zawsze dostępna.
+    let migawkaTras = null;
+    const idTrasy = (sciezka) => String(sciezka || '').split(/[?#]/)[0].split('/').pop().replace(/\.js$/i, '');
+    function odswiezKartyTerenow() {
+        const lista = (migawkaTras && migawkaTras.lista) || {};
+        przyciskiTerenu.forEach((b) => {
+            const t = lista[idTrasy(b.dataset.teren)];
+            const dl = Number(b.dataset.dlugoscM) || (t && t.dlugoscM) || 0;
+            const zablokowana = !!t && !t.odblokowana;
+            const ukonczona = !!t && t.ukonczona;
+            b.classList.toggle('zablokowany', zablokowana);
+            b.setAttribute('aria-disabled', zablokowana ? 'true' : 'false');
+            const st = b.querySelector('.karta-status');
+            if (st) {
+                st.classList.toggle('ukonczona', ukonczona && !b.classList.contains('wybrany'));
+                if (!b.classList.contains('wybrany')) st.textContent = zablokowana ? 'Zablokowana' : (ukonczona ? '✓ Ukończona' : 'Wybierz');
+            }
+            let pr = b.querySelector('.karta-postep');
+            if (!dl && !zablokowana) { if (pr) pr.remove(); return; }
+            if (!pr) {
+                pr = document.createElement('div');
+                pr.className = 'karta-postep';
+                pr.innerHTML = '<div class="karta-pasek-tlo"><div class="karta-pasek"></div></div><span class="karta-postep-tekst"></span>';
+                const tresc = b.querySelector('.karta-tresc');
+                if (tresc) tresc.appendChild(pr);
+            }
+            const pasek = pr.querySelector('.karta-pasek'), tekst = pr.querySelector('.karta-postep-tekst');
+            const najlepszy = t ? t.najlepszyM : 0;
+            const udzial = ukonczona ? 1 : (dl ? Math.min(1, najlepszy / dl) : 0);
+            pasek.style.width = `${Math.round(udzial * 100)}%`;
+            pasek.classList.toggle('pelny', ukonczona);
+            if (zablokowana) tekst.textContent = `Wymaga ukończenia: „${t.wymaganaNazwa}”`;
+            else if (ukonczona) tekst.textContent = `Ukończona${t.ukonczenia > 1 ? ` (${t.ukonczenia}×)` : ''} · ${formatDystansu(dl)}`;
+            else if (najlepszy > 0) tekst.textContent = `Najlepszy dystans: ${Math.floor(najlepszy)} m z ${Math.floor(dl)} m`;
+            else tekst.textContent = `Długość trasy: ${formatDystansu(dl)}`;
+        });
+    }
+    window.addEventListener('gra:stan-gracza', (e) => {
+        migawkaTras = (e.detail && e.detail.trasy) || null;
+        odswiezKartyTerenow();
+    });
+
+    przyciskiTerenu.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const sciezkaTerenu = btn.dataset.teren;
+            btn.blur();
+            komunikatTerenu.textContent = '';
+            const trasa = migawkaTras && migawkaTras.lista && migawkaTras.lista[idTrasy(sciezkaTerenu)];
+            if (trasa && !trasa.odblokowana) {   // blokadę pilnuje też rdzeń, tu tylko oszczędzamy zbędny round-trip i pokazujemy powód
+                komunikatTerenu.textContent = `Trasa zablokowana. Najpierw ukończ trasę „${trasa.wymaganaNazwa}”.`;
+                return;
+            }
+            window.wybranyPlikTerenu = sciezkaTerenu;
+            window.dispatchEvent(new CustomEvent('gra:wybierz-teren', { detail: { plik: sciezkaTerenu } }));
+        });
+    });
+
+    window.addEventListener('gra:teren-status', (e) => {
+        const { plik, ok } = e.detail;
+        const btn = [...przyciskiTerenu].find((b) => b.dataset.teren === plik);
+        if (ok) {
+            ostatniDobryTeren = plik;
+            odswiezStatusyKart(przyciskiTerenu, btn);
+            odswiezKartyTerenow();
+            komunikatTerenu.textContent = '';
+            const menuTerenow = document.getElementById('menu-terenow');
+            if (menuTerenow && !menuTerenow.classList.contains('ukryte')) pokazEkran('glowne');
+        } else {
+            window.wybranyPlikTerenu = ostatniDobryTeren;
+            if (e.detail.zablokowany) {
+                komunikatTerenu.textContent = e.detail.blad || 'Trasa zablokowana.';
+            } else {
+                if (btn) btn.classList.add('blad');
+                komunikatTerenu.textContent = 'Nie udało się wczytać ' + plik + ' (sprawdź nazwę pliku i konsolę F12)';
+            }
+        }
+    });
+
+    const komunikatPojazdu = document.getElementById('komunikat-pojazdu');
+    const przyciskiPojazdow = document.querySelectorAll('.btn-pojazd');
+    // Salon w menu wyboru pojazdu: migawka.salon = [{ id, nazwa, cena, kupiony }], migawka.monety. Pojazd bez wpisu w salonie jest zawsze dostępny.
+    let salon = [];
+    let saldo = 0;
+    let potwierdzenieZakupu = null;   // { folder, czas }: pierwszy klik uzbraja zakup, drugi (w ciągu 4 s) kupuje
+    const kwotaZl = (n) => Math.round(Number(n) || 0).toLocaleString('pl-PL') + ' zł';
+    const nazwaPojazdu = (f) => { const b = [...przyciskiPojazdow].find((x) => x.dataset.pojazd === f); const n = b && b.querySelector('.karta-nazwa'); return n ? n.textContent : f; };
+    const wpisSalonu = (folder) => salon.find((p) => p.id === folder && !p.kupiony) || null;
+    function odswiezKartyPojazdow() {
+        const saldoEl = document.getElementById('pojazdy-saldo');
+        if (saldoEl) saldoEl.textContent = 'Saldo: ' + kwotaZl(saldo);
+        przyciskiPojazdow.forEach((b) => {
+            const st = b.querySelector('.karta-status');
+            const w = wpisSalonu(b.dataset.pojazd);
+            if (w) {
+                const uzbrojony = potwierdzenieZakupu && potwierdzenieZakupu.folder === w.id && Date.now() - potwierdzenieZakupu.czas < 4000;
+                b.classList.add('zablokowany');
+                b.classList.remove('wybrany');
+                b.classList.toggle('niestac', saldo < w.cena);
+                if (st) st.textContent = uzbrojony ? 'Potwierdź zakup' : 'KUP · ' + kwotaZl(w.cena);
+            } else if (b.classList.contains('zablokowany')) {
+                b.classList.remove('zablokowany', 'niestac');
+                if (st && !b.classList.contains('wybrany')) st.textContent = 'Wybierz';
+            }
+        });
+    }
+    window.addEventListener('gra:stan-gracza', (e) => {
+        salon = (e.detail && Array.isArray(e.detail.salon)) ? e.detail.salon : [];
+        saldo = (e.detail && Number(e.detail.monety)) || 0;
+        odswiezKartyPojazdow();
+    });
+    window.addEventListener('gra:zadanie-wynik', (e) => {
+        const w = e.detail;
+        if (!w || w.typ !== 'kup-pojazd') return;
+        potwierdzenieZakupu = null;
+        komunikatPojazdu.classList.toggle('blad', !w.ok);
+        komunikatPojazdu.textContent = w.ok ? `Kupiono: ${nazwaPojazdu(w.pojazdId)} (−${kwotaZl(w.cena)}). Możesz go teraz wybrać.` : (w.blad || 'Nie udało się kupić pojazdu.');
+        odswiezKartyPojazdow();
+    });
+    przyciskiPojazdow.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            btn.blur();
+            komunikatPojazdu.textContent = '';
+            komunikatPojazdu.classList.remove('blad');
+            const w = wpisSalonu(btn.dataset.pojazd);
+            if (w) {
+                if (saldo < w.cena) {   // nie stać: bez drugiego kliknięcia, od razu powód
+                    komunikatPojazdu.classList.add('blad');
+                    komunikatPojazdu.textContent = `${nazwaPojazdu(w.id)}: cena ${kwotaZl(w.cena)}, brakuje ${kwotaZl(w.cena - saldo)}.`;
+                    return;
+                }
+                const uzbrojony = potwierdzenieZakupu && potwierdzenieZakupu.folder === w.id && Date.now() - potwierdzenieZakupu.czas < 4000;
+                if (!uzbrojony) {
+                    potwierdzenieZakupu = { folder: w.id, czas: Date.now() };
+                    odswiezKartyPojazdow();
+                    setTimeout(odswiezKartyPojazdow, 4100);
+                    komunikatPojazdu.textContent = `Kliknij jeszcze raz, aby kupić ${nazwaPojazdu(w.id)} za ${kwotaZl(w.cena)}.`;
+                    return;
+                }
+                window.dispatchEvent(new CustomEvent('gra:zadanie', { detail: { typ: 'kup-pojazd', pojazdId: w.id } }));
+                return;
+            }
+            window.dispatchEvent(new CustomEvent('gra:wybierz-pojazd', { detail: { folder: btn.dataset.pojazd } }));
+        });
+    });
+
+    window.addEventListener('gra:pojazd-status', (e) => {
+        const { folder, ok, blad } = e.detail;
+        const btn = [...przyciskiPojazdow].find((b) => b.dataset.pojazd === folder);
+        if (ok) {
+            odswiezStatusyKart(przyciskiPojazdow, btn);
+            odswiezKartyPojazdow();
+            komunikatPojazdu.textContent = '';
+            const menuPojazdow = document.getElementById('menu-pojazdow');
+            if (menuPojazdow && !menuPojazdow.classList.contains('ukryte')) pokazEkran('glowne');
+        } else {
+            if (btn) btn.classList.add('blad');
+            komunikatPojazdu.textContent = 'Nie udało się wczytać pojazdu ' + folder + ': ' + blad;
+        }
+    });
+
+    window.pokazMenuGlowne = () => pokazEkran('glowne');
+
+    uzupelnijKartyPojazdow();
+    uzupelnijKartyTerenow();
+    inicjalizujSklep();
+    inicjalizujGaraz();
+    inicjalizujStacje();
+    window.dispatchEvent(new CustomEvent('gra:pytanie-stan'));
+</script>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

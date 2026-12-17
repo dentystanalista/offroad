@@ -1,0 +1,17 @@
+{
+  "id": "skrzynia_seria",
+  "kod": "GBX-1",
+  "slot": "skrzynia",
+  "nazwa": "Skrzynia biegów OEM",
+  "klasa": "seria",
+  "cena": 650,
+  "zlom": 100,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Seryjna przekładnia z nowymi synchronizatorami i świeżym olejem przekładniowym.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/skrzynia_seria.png"
+}

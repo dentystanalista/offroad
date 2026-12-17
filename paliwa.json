@@ -1,0 +1,8 @@
+{
+  "wersja": 1,
+  "uwaga": "Wartości robocze (ceny do projektu ekonomii). bsfc = jednostkowe zużycie paliwa [g/kWh], gestosc = [kg/l], cenaZaLitr w monetach.",
+  "paliwa": {
+    "benzyna": { "nazwa": "Benzyna", "cenaZaLitr": 8, "gestosc": 0.745, "bsfc": 300 },
+    "diesel":  { "nazwa": "Diesel",  "cenaZaLitr": 7, "gestosc": 0.835, "bsfc": 240 }
+  }
+}

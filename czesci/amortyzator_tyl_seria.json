@@ -1,0 +1,17 @@
+{
+  "id": "amortyzator_tyl_seria",
+  "kod": "DMP-R1",
+  "slot": "amortyzatorTyl",
+  "nazwa": "Amortyzator tylny seryjny",
+  "klasa": "seria",
+  "cena": 180,
+  "zlom": 25,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Amortyzator w specyfikacji fabrycznej.",
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/amortyzator_tyl_seria.png"
+}

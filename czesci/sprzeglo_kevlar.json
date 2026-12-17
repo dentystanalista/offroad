@@ -1,0 +1,17 @@
+{
+  "id": "sprzeglo_kevlar",
+  "kod": "CLT-SP",
+  "slot": "sprzeglo",
+  "nazwa": "Sprzęgło kevlarowe",
+  "klasa": "sport",
+  "cena": 420,
+  "zlom": 70,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Wzmocniona tarcza cierna odporna na przypalenie podczas powolnej wspinaczki.",
+  "efekty": {
+    "wytrzymalosc": 1.4
+  },
+  "grafika": "czesci/grafiki/sprzeglo_kevlar.png"
+}
