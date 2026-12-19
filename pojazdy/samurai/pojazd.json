@@ -6,8 +6,8 @@
     "nadwozie": "auto.png",
     "kolo": "kolo.png",
     "szerokosc": 204,
-    "wysokosc": 120,
-    "przesuniecieY": 37,
+    "wysokosc": 116,
+    "przesuniecieY": 39,
     "przesuniecieX": -13
   },
   "pojazd": {
@@ -27,7 +27,8 @@
     "maxPredkoscWTyl": -8,
     "maxPredkoscObwoduKola": 30.092593,
     "czasNarastaniaGazu": 1,
-    "czasOpadaniaGazu": 0.5
+    "czasOpadaniaGazu": 0.5,
+	"hamowanieSilnikiem": 0.5
   },
   "momentSilnika": {
     "obrotyMaxRpm": 6500,

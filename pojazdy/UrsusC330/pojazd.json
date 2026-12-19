@@ -21,13 +21,18 @@
     "dachPolDlugosc": 40,
     "tolerancjaDachu": 6
   },
+  "nadwozie": {
+	  "przeswit": 31,
+	  "obrys": [[-50, 0],[50,0], [0,15]]
+  },
   "silnik": {
     "mocSilnika": 0.259091,
     "maxPredkoscWPrzod": 5.416667,
     "maxPredkoscWTyl": -1.47,
     "maxPredkoscObwoduKola": 5.416667,
     "czasNarastaniaGazu": 2,
-    "czasOpadaniaGazu": 2
+    "czasOpadaniaGazu": 2,
+	"hamowanieSilnikiem": 0.1
   },
   "momentSilnika": {
     "obrotyMaxRpm": 2200,
