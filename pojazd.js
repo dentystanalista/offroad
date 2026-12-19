@@ -18,6 +18,7 @@
 // to błąd wczytywania z czytelnym komunikatem, a nie cicha zmiana fizyki).
 import { przygotujPaliwo } from './paliwo.js';
 import { znormalizujCzynnikiOpony } from './nawierzchnie.js';
+import { sprawdzNadwozie } from './nadwozie.js';
 
 export const SCHEMAT = {
     // --- pojazd ---
@@ -82,7 +83,7 @@ export const SCHEMAT_OPCJONALNE = {
 };
 export const PARAMETRY_OSI = [...Object.keys(SCHEMAT), ...Object.keys(SCHEMAT_OPCJONALNE)].filter(k => (SCHEMAT[k] || SCHEMAT_OPCJONALNE[k]).os);
 
-const POLA_OPISU = ['id', 'nazwa', 'opis', 'grafika', 'osie', 'skrzynia', 'momentSilnika', 'wytrzymalosc', 'paliwo', 'nawierzchnieOpon'];
+const POLA_OPISU = ['id', 'nazwa', 'opis', 'grafika', 'osie', 'skrzynia', 'momentSilnika', 'wytrzymalosc', 'paliwo', 'nawierzchnieOpon', 'nadwozie'];
 
 function blad(id, tekst) {
     return new Error(`Pojazd "${id}": ${tekst}`);
@@ -126,6 +127,8 @@ export function zbudujPojazd(dane, adresBazowy) {
 
     // wytrzymałość części (opcjonalna): mnożniki żywotności, 1 = bazowo; brakujące części = 1
     const CZESCI_WYTRZYMALOSCI = ['sprezyna', 'tlumik', 'sprzeglo', 'skrzynia', 'silnik', 'klocki', 'opona', 'oponaUderzenia', 'kierowca'];
+    let nadwozie;
+    try { nadwozie = sprawdzNadwozie(dane.nadwozie); } catch (e) { throw blad(id, e.message); }
     przygotujPaliwo(dane.paliwo, id);   // sprawdza sekcję "paliwo" (rzuca czytelny błąd); brak sekcji = pojazd bez modelu paliwa
     if (dane.wytrzymalosc !== undefined) {
         const w = dane.wytrzymalosc;
@@ -166,6 +169,7 @@ export function zbudujPojazd(dane, adresBazowy) {
         statystykiAuta: statystyki,
         osie,
         nawierzchnieOpon,
+        nadwozie,   // { przeswit, obrys } – opcjonalna bryła nadwozia (patrz nadwozie.js)
         skrzynia: dane.skrzynia === undefined ? null : JSON.parse(JSON.stringify(dane.skrzynia)),
         momentSilnika: dane.momentSilnika === undefined ? null : JSON.parse(JSON.stringify(dane.momentSilnika)),
         wytrzymalosc: dane.wytrzymalosc === undefined ? null : JSON.parse(JSON.stringify(dane.wytrzymalosc)),

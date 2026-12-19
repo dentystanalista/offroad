@@ -36,7 +36,25 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - **F3:** trzy stany: grupa 1 (tryby i zużycie), grupa 2 (pozycja, prędkość, zawieszenie), wyłączone. Długie wiersze grupy 1 są zawijane.
 - **Domyślna trasa:** po uruchomieniu gry wybrana jest „Polne i leśne drogi” (zaznaczona na liście tras).
 - **Eksport zapisu:** w nazwie pliku jest też godzina i minuta.
+- **Stała `MONETY_TESTOWE`** na górze `main.js` (do testów bez adresu URL; `null` = wyłączona), obok istniejącej `ODBLOKUJ_WSZYSTKIE_POJAZDY`.
 - Test: `tests/fizyka/hamsilnik.test.mjs`; test A/B nadal identyczny z 1.0 (hamowanie silnikiem wyłączone).
+
+## 1.1 (w toku) – bryła nadwozia, krok C1: obrys i prześwit (jeszcze bez sił)
+
+- Nowy moduł `nadwozie.js` i opcjonalna sekcja pojazdu `nadwozie`: `przeswit` (px; odległość najniższego punktu nadwozia od ziemi, gdy auto stoi na płaskim) oraz `obrys` (lista punktów `[lx, hy]`: `lx` do przodu od środka masy, `hy` w górę od najniższego punktu). Brak sekcji = obrys domyślny (prostokąt między kołami do dachu) i prześwit 0,6 × średni promień koła.
+- Stała `NADWOZIE_KOLIZJE` (domyślnie `false`) i klawisz Shift+F7: przełącznik kolizji bryły. W C1 przełącznik jeszcze niczego nie zmienia w fizyce (siły dochodzą w C2).
+- Shift+F10 rysuje obrys (niebieski, zielony po włączeniu kolizji), punkty obrysu i żółtą linię płaskiej ziemi w spoczynku. Panel F3 pokazuje prześwit nominalny i zmierzony pod autem.
+- Testy: `node tests/fizyka/nadwozie.test.mjs` (walidacja, obrys własny, zgodność prześwitu nominalnego ze zmierzonym: Fiat 7,8/7,5 px, Ursus 14,7/12,6 px (stoi pochylony), Samurai 9,5/9,5 px). `ab.mjs`: 45/45 identyczne z 1.0.
+- Fizyka bez zmian.
+
+## 1.1 (w toku) – bryła nadwozia, krok C2: kontakt obrysu z terenem (za przełącznikiem)
+
+- Przy `NADWOZIE_KOLIZJE = true` (albo Shift+F7 na żywo) obrys nadwozia zderza się z terenem. Punkty kontaktu: wierzchołki obrysu i punkty co ok. 8 px na krawędziach (`probki`, `nadwozie.js`). Auto może zawisnąć na brzuchu (koła w powietrzu); próba się wtedy nie kończy, gracz restartuje sam (R).
+- Siła normalna: sprężyna z tłumieniem tylko na wnikanie (odbicie nie jest hamowane), liczona z masy efektywnej punktu (masa + bezwładność obrotowa na dźwigni), więc stabilna w każdym pojeździe. Stałe w `main.js`: `NADWOZIE_CZESTOSC` (3), `NADWOZIE_TLUM_WZGL` (0,8). Pierwsza wersja liczona względem samej masy była niestabilna dla Samuraja (mały moment bezwładności); poprawiona przed wydaniem.
+- Tarcie ślizgowe o grunt: `μ = NADWOZIE_TARCIE (0,5) × przyczepnoscSlizgowa nawierzchni`, z lepkim narastaniem do limitu `μ · nacisk` (`NADWOZIE_TARCIE_LEPKIE`). Stałe w kodzie; po strojeniu mogą trafić do pliku pojazdu.
+- Obrys w kontakcie jest podświetlany na pomarańczowo (Shift+F10); panel F3 pokazuje liczbę styków, nacisk i maksymalne wnikanie.
+- Przy wyłączonym przełączniku fizyka bez zmian: `ab.mjs` 45/45 bit w bit.
+- Testy: `nadwozie-kolizje.test.mjs` (10 testów: zawieszenie na słupie, stabilność i brak dryfu dla 3 aut, gaz na zawieszonym aucie, tarcie, płaski teren) oraz `nadwozie-trasy.mjs` (3 auta × 3 trasy z gazem, z kolizjami i bez: bez NaN, wnikanie poniżej 0,6 px, maks. prędkość obrotowa 0,14 rad/klatkę). Uwaga: domyślny obrys jest prostokątem między kołami, więc Samuraj i Fiat na stromym wzgórzu `teren.js` szorują brzuchem (Samuraj dojeżdża do x=5401 zamiast 8315). Obrysy i prześwity per auto dopracujemy w C4.
 
 ## 1.0 – wydanie
 

@@ -8,6 +8,7 @@ import { nowyRejestrObciazen, ustawObciazenieStatyczne, resetujObciazenia, obser
 import { przygotujMoment, momentWzgledny, przygotujSkrzynie, nowyStanPrzekladni, resetujPrzekladnie, aktualizujPrzekladnie, napedAktywny, zmienBieg, przelaczLuz, przelaczAutomat, przelaczReduktor, pokazKomunikat } from './skrzynia.js';
 import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszkodzenia, przetworzNaped as przetworzUszkodzeniaNapedu, przetworzHamulce as przetworzUszkodzeniaHamulcow, ustawModyfikatory as ustawModyfikatoryUszkodzen, ustawWytrzymaloscPojazdu, ustawWytrzymaloscSlotow, eksportujZuzycie, importujZuzycie, przetworzOpony as przetworzUszkodzeniaOpon, przetworzKierowce as przetworzUszkodzeniaKierowcy, kierowcaWytrzymal, silnikZatarty, daneZuzyciaSilnika, wspolczynnikPrzyczepnosciOpony, wspolczynnikCisnieniaOpony, wspolczynnikOporuToczenia, wspolczynnikHamulca, wspolczynnikSprezyny, wspolczynnikTlumika, wspolczynnikNapedu, mnoznikPrzerwy, uzupelnijDaneUszkodzen } from './uszkodzenia.js';
 import * as SG from './stanGracza.js';
+import { zbudujObrys } from './nadwozie.js';
 import { utworzEkonomie, obliczPremie, obliczBonusTrasy } from './ekonomia.js';
 import { utworzTabeleNawierzchni, nawierzchniaPoprawna, NAWIERZCHNIA_REF, pomnozCzynnikiOpony } from './nawierzchnie.js';
 import { przygotujPaliwo, utworzTabelePaliw, nowyStanPaliwa, ustawPaliwo, ustawMnoznikPaliwa, ustawTabelePaliw, rozpocznijPrzejazdPaliwo, przetworzPaliwo, dolejPaliwo, danePaliwa } from './paliwo.js';
@@ -22,8 +23,10 @@ function adresPojazdu(folder) {
 }
 // Moduł czeka tu na plik, zanim ruszy reszta (menu i fizyka potrzebują parametrów od pierwszej linii).
 // STAN GRACZA (stanGracza.js): monety, odblokowane pojazdy, części (magazyn, zamontowane, zużycie). Zapis w localStorage ('autko.stanGracza').
-// Parametry adresu (do testów): ?monety=N ustawia monety, ?odblokuj odblokowuje wszystkie pojazdy z listy, ?nowyzapis zaczyna od zera.
+// Parametry adresu (do testów, zamiast nich stałe poniżej: MONETY_TESTOWE, ODBLOKUJ_WSZYSTKIE_POJAZDY): ?monety=N ustawia monety, ?odblokuj odblokowuje wszystkie pojazdy z listy, ?nowyzapis zaczyna od zera.
 const ODBLOKUJ_WSZYSTKIE_POJAZDY = false;                     // true = wszystkie pojazdy z listy poniżej od początku (do testów)
+const MONETY_TESTOWE = null;                                  // liczba (np. 20000) = przy każdym uruchomieniu ustawia tyle monet (do testów); null = wyłączone. Parametr adresu ?monety=N ma pierwszeństwo
+const NADWOZIE_KOLIZJE = false;                               // true = nadwozie (obrys + prześwit z pliku pojazdu) zderza się z terenem; false = jak w 1.0 (bez kolizji spodu). Na żywo: Shift+F7
 const POJAZDY_W_GRZE = ['Fiat126p', 'UrsusC330', 'samurai'];   // foldery pojazdów, które da się odblokować (domyślnie odblokowany jest tylko Fiat126p)
 const parametryAdresu = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 let magazynLokalny = null;
@@ -58,6 +61,7 @@ try {
 const wszystkieTrasyOtwarte = ODBLOKUJ_WSZYSTKIE_TRASY || parametryAdresu.get('trasy') === 'wszystkie';
 const opisyTras = {};   // id trasy → { nazwa, dlugoscM } (z opisTerenu; kampania wczytywana na starcie, reszta przy wyborze terenu)
 const stan = parametryAdresu.has('nowyzapis') ? SG.nowyStanGracza() : SG.wczytajLubNowy(magazynLokalny);
+if (MONETY_TESTOWE !== null && Number.isFinite(MONETY_TESTOWE)) stan.monety = Math.max(0, MONETY_TESTOWE);
 if (parametryAdresu.has('monety') && Number.isFinite(Number(parametryAdresu.get('monety')))) stan.monety = Math.max(0, Number(parametryAdresu.get('monety')));
 if (ODBLOKUJ_WSZYSTKIE_POJAZDY || parametryAdresu.has('odblokuj')) for (const id of POJAZDY_W_GRZE) if (!stan.pojazdy[id]) SG.odblokujPojazd(stan, id);
 const nazwyPojazdow = {};   // id folderu → nazwa z pojazd.json (uzupełniane po wczytaniu pojazdu; dla menu garażu)
@@ -89,6 +93,18 @@ function ustawObciazeniaPojazdu() {
 }
 const obcKontekst = { x: 0, y: 0, vx_kmh: 0, vy: 0, kat_deg: 0, nachylenie_terenu: 0, gaz: 0, wsteczny: 0, hamulec: 0, bieg: 0, reduktor: false, przerwa: 0, automat: 0, obroty: 0, rpm: 0, moment: 0, kola_na_ziemi: 0, dach_licznik: 0 };
 let aktualnyPojazd = { folder: startowy.folder, id: pojazd.id, nazwa: pojazd.nazwa };
+let nadwozieDane = pojazd.nadwozie;   // { przeswit, obrys } z pliku pojazdu (może być null/null = domyślny obrys)
+let obrysNadwozia = null;            // wynik zbudujObrys: { punkty [[lx, ly]], przeswit, ziemiaLy, domyslny }; liczony w przeliczParametryKol
+let nadwozieKolizje = NADWOZIE_KOLIZJE;   // przełącznik bryły nadwozia (Shift+F7): obrys zderza się z terenem (patrz silyNadwozia)
+// Parametry kontaktu bryły z terenem. Sztywność i tłumienie każdego punktu liczone są z jego MASY EFEKTYWNEJ (masa + bezwładność obrotowa
+// na dźwigni od środka masy), więc kontakt jest stabilny w każdym pojeździe niezależnie od masy i momentu bezwładności:
+const NADWOZIE_CZESTOSC = 3;       // ω0 [rad/klatkę] sprężyny kontaktu: k = ω0² · m_ef. Im większa, tym twardziej (przy ~5 grozi niestabilność)
+const NADWOZIE_TLUM_WZGL = 0.8;    // ζ: tłumienie względem krytycznego, c = 2ζω0·m_ef; tłumi tylko WNIKANIE w teren (odbicie nie jest hamowane)
+const NADWOZIE_TARCIE = 0.5;       // μ0 tarcia ślizgowego nadwozia o grunt; mnożone przez przyczepnoscSlizgowa nawierzchni (gleba = 1)
+const NADWOZIE_TARCIE_LEPKIE = 3;  // [1/klatkę] jak szybko budowane jest tarcie przy poślizgu: kl = to · m_ef (limit μ·nacisk działa zawsze)
+const nadwozieWynik = { Fx: 0, Fy: 0, M: 0, kontakty: 0, nacisk: 0, maxWnikanie: 0 };   // wynik ostatniego wywołania silyNadwozia (do F3)
+let nadwozieStyki = [];              // indeksy próbek obrysu w kontakcie w ostatnim podkroku (do rysowania)
+let pokazObrys = false;               // Shift+F10: rysuje obrys nadwozia i linię ziemi w spoczynku (tylko rysunek)
 let wymiaryNadwozia = { szerokosc: pojazd.grafika.szerokosc, wysokosc: pojazd.grafika.wysokosc, przesuniecieY: pojazd.grafika.przesuniecieY, przesuniecieX: pojazd.grafika.przesuniecieX };
 
 const domyslnyWysokoscTerenu = terenDomyslny.wysokoscTerenu;
@@ -260,6 +276,7 @@ function zbudujParametryOsi(os) {
 function przeliczParametryKol() {
     const tyl = zbudujParametryOsi('tyl'), przod = zbudujParametryOsi('przod');
     for (const k of kola) { k.p = k.strona < 0 ? tyl : przod; k.pBaza = k.p; }
+    obrysNadwozia = zbudujObrys(nadwozieDane, statystykiAuta, [tyl, przod], null);   // bryła nadwozia z parametrów bazowych osi (bez zużycia i montażu)
     wspUszkodzen.fill(1); wspOpon.fill(1); montazZastosowany.fill(-1);   // parametry bazowe = brak zużycia (i do ponownego nałożenia montażu)
 }
 // ZUŻYCIE ZAWIESZENIA (uszkodzenia.js): model liczy zużycie sprężyn i amortyzatorów z obciążeń (obciazenia.js).
@@ -492,6 +509,8 @@ window.addEventListener('keydown', function (e) {
 	if ((e.key === 'm' || e.key === 'M') && !e.repeat) { if (dzwiekDziala) przelaczWyciszenie(); return; }   // M = wycisz / włącz dźwięk
 	// SKRZYNIA: E bieg w górę, Q w dół, X luz, Z reduktor, T automat/ręczna (tylko podczas jazdy, bez Ctrl/Alt)
 	if (stanGry === 'jazda' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && obsluzKlawiszPrzekladni(e.key.toLowerCase())) return;
+	if (e.key === 'F7' && e.shiftKey) { e.preventDefault(); if (!e.repeat) nadwozieKolizje = !nadwozieKolizje; return; }   // Shift+F7: kolizje bryły nadwozia wł./wył.
+	if (e.key === 'F10' && e.shiftKey) { e.preventDefault(); if (!e.repeat) pokazObrys = !pokazObrys; return; }   // Shift+F10: pokaż obrys nadwozia
 	if (e.key === 'F8' && e.shiftKey) { e.preventDefault(); if (!e.repeat) { uszkodzeniaSkutki = !uszkodzeniaSkutki; zastosujUszkodzenia(); } return; }   // Shift+F8: skutki zużycia zawieszenia wł./wył.
 	if (e.key === 'F4' && e.shiftKey) { e.preventDefault(); if (!e.repeat) obciazeniaPobierz(); return; }   // Shift+F4: obciążenia na klatkę (CSV)
 	if (e.key === 'F4') { e.preventDefault(); if (!e.repeat) rejestratorPobierz(); return; }
@@ -584,6 +603,7 @@ function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
     imgAuto.src = nowy.grafika.nadwozie;
     wymiaryNadwozia = { szerokosc: nowy.grafika.szerokosc, wysokosc: nowy.grafika.wysokosc, przesuniecieY: nowy.grafika.przesuniecieY, przesuniecieX: nowy.grafika.przesuniecieX };
     aktualnyPojazd = { folder, id: nowy.id, nazwa: nowy.nazwa };
+    nadwozieDane = nowy.nadwozie;
     czynnikiPojazdu = [nowy.nawierzchnieOpon.tyl, nowy.nawierzchnieOpon.przod]; przeliczCzynnikiOpon();
     skrzynia = nowaSkrzynia;
     momentSilnika = nowyMoment;
@@ -1258,6 +1278,12 @@ function krokFizyki(dt) {
         M += rx * fy - ry * fx;
     }
 
+    // BRYŁA NADWOZIA (krok C): spód i boki obrysu mogą oprzeć się o teren; za przełącznikiem, domyślnie wyłączone
+    if (nadwozieKolizje && obrysNadwozia) {
+        silyNadwozia();
+        Fx += nadwozieWynik.Fx; Fy += nadwozieWynik.Fy; M += nadwozieWynik.M;
+    } else if (nadwozieWynik.kontakty !== 0) { nadwozieWynik.kontakty = 0; nadwozieWynik.nacisk = 0; nadwozieWynik.maxWnikanie = 0; nadwozieStyki.length = 0; }
+
     // w powietrzu gaz/hamulec obracają auto, a obrót powoli wygasa
     if (kolaNaZiemi === 0) {
         if (gazWcisniety)      M -= s.momentWPowietrzu;  // → przód w górę
@@ -1286,6 +1312,81 @@ function krokFizyki(dt) {
 //     świat_x = auto.x + lx * cos - ly * sin
 //     świat_y = auto.y + lx * sin + ly * cos
 // Jeśli punkt leży poniżej powierzchni terenu (większe y = niżej), dach dotyka ziemi.
+// =====================================================
+//   BRYŁA NADWOZIA: kontakt obrysu z terenem
+// =====================================================
+// Każdy punkt kontaktu (wierzchołki obrysu i punkty co ~8 px na krawędziach) leżący poniżej terenu daje:
+//   siłę normalną  Fn = k · wnikanie + c · (prędkość wnikania), nigdy ciągnącą (odbicie nie jest tłumione),
+//   tarcie         Ft = −clamp(kl · prędkość_styczna, ±μ · Fn), μ = NADWOZIE_TARCIE × przyczepnoscSlizgowa nawierzchni.
+// Normalna wynika z nachylenia terenu w tym punkcie. Siły dodają się do Fx, Fy, M tak samo jak siły kół: M += rx·Fy − ry·Fx.
+// Wynik trafia do nadwozieWynik (bez alokacji w pętli fizyki).
+function silyNadwozia() {
+    const s = statystykiAuta, w = nadwozieWynik;
+    w.Fx = 0; w.Fy = 0; w.M = 0; w.kontakty = 0; w.nacisk = 0; w.maxWnikanie = 0;
+    nadwozieStyki.length = 0;
+    const cos = Math.cos(auto.kat), sin = Math.sin(auto.kat);
+    const probki = obrysNadwozia.probki;
+    const odwM = 1 / s.masa, odwI = 1 / s.momentBezwladnosci, w0 = NADWOZIE_CZESTOSC, w02 = w0 * w0, zw = 2 * NADWOZIE_TLUM_WZGL * w0;
+    for (let i = 0; i < probki.length; i++) {
+        const lx = probki[i][0], ly = probki[i][1];
+        const rx = lx * cos - ly * sin, ry = lx * sin + ly * cos;          // wektor od środka masy do punktu (świat)
+        const wx = auto.x + rx, wy = auto.y + ry;
+        const h = wysokoscTerenu(wx);
+        if (wy <= h) continue;
+        const nach = nachylenieTerenu(wx);                                  // piksele w dół na piksel w prawo
+        const dl = Math.sqrt(1 + nach * nach);
+        const nx = nach / dl, ny = -1 / dl;                                 // normalna terenu, w górę (poza grunt)
+        const tx = 1 / dl, ty = nach / dl;                                  // styczna terenu (w prawo)
+        const wnik = (wy - h) / dl;                                         // głębokość wnikania wzdłuż normalnej
+        const px = auto.vx - auto.omega * ry, py = auto.vy + auto.omega * rx;   // prędkość punktu
+        const vn = px * nx + py * ny, vt = px * tx + py * ty;
+        const rn = rx * ny - ry * nx, rt = rx * ty - ry * tx;               // ramiona siły normalnej i stycznej względem środka masy
+        const mN = 1 / (odwM + rn * rn * odwI), mT = 1 / (odwM + rt * rt * odwI);   // masy efektywne w kierunku normalnej i stycznej
+        let Fn = w02 * mN * wnik + (vn < 0 ? -zw * mN * vn : 0);
+        if (Fn <= 0) continue;
+        const mi = NADWOZIE_TARCIE * nawierzchniaWX(wx).przyczepnoscSlizgowa * Fn;
+        let Ft = -NADWOZIE_TARCIE_LEPKIE * mT * vt; if (Ft > mi) Ft = mi; else if (Ft < -mi) Ft = -mi;
+        const fx = Fn * nx + Ft * tx, fy = Fn * ny + Ft * ty;
+        w.Fx += fx; w.Fy += fy; w.M += rx * fy - ry * fx;
+        w.kontakty++; w.nacisk += Fn; if (wnik > w.maxWnikanie) w.maxWnikanie = wnik;
+        nadwozieStyki.push(i);
+    }
+}
+
+// Rysunek obrysu nadwozia (Shift+F10): zielony wielokąt, żółta linia = płaska ziemia w spoczynku (tam stoją koła), czerwone kropki = punkty obrysu.
+// Tylko rysunek, fizyki nie zmienia. Ten sam układ co rysujAuto: środek masy w (400, auto.y), obrót o auto.kat.
+function rysujObrysNadwozia() {
+    if (!pokazObrys || !obrysNadwozia) return;
+    ctx.save();
+    ctx.translate(400, auto.y);
+    ctx.rotate(auto.kat);
+    const L = statystykiAuta.rozstawKol + 40;
+    ctx.strokeStyle = 'rgba(255, 220, 0, 0.9)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(-L, obrysNadwozia.ziemiaLy); ctx.lineTo(L, obrysNadwozia.ziemiaLy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = nadwozieKolizje ? 'rgba(0, 255, 120, 0.95)' : 'rgba(0, 200, 255, 0.95)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    obrysNadwozia.punkty.forEach(([lx, ly], i) => { if (i === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly); });
+    ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 60, 60, 0.95)';
+    for (const [lx, ly] of obrysNadwozia.punkty) { ctx.beginPath(); ctx.arc(lx, ly, 2.5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255, 160, 0, 1)';
+    for (const i of nadwozieStyki) { const [lx, ly] = obrysNadwozia.probki[i]; ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill(); }   // punkty w kontakcie z terenem (ostatni podkrok)
+    ctx.restore();
+}
+
+// Zmierzony prześwit: najmniejsza PIONOWA odległość punktu obrysu od terenu (px). Tylko odczyt do panelu F3.
+function przeswitZmierzony() {
+    if (!obrysNadwozia) return NaN;
+    const cos = Math.cos(auto.kat), sin = Math.sin(auto.kat);
+    let min = Infinity;
+    for (const [lx, ly] of obrysNadwozia.punkty) {
+        const wx = auto.x + lx * cos - ly * sin, wy = auto.y + lx * sin + ly * cos;
+        min = Math.min(min, wysokoscTerenu(wx) - wy);
+    }
+    return min;
+}
+
 function dachDotykaZiemi() {
     const s = statystykiAuta;
     const cos = Math.cos(auto.kat);
@@ -1683,6 +1784,7 @@ function rysujDiagnostyke() {
         `Wygładzanie [F6]: ${wygladzanieKontaktu ? 'WŁ' : 'WYŁ'}  Styk [F9]: ${pokazStyk ? 'WŁ' : 'WYŁ'}  Narożnik [F10]: ${dokladnyNarozniki ? 'WŁ' : 'WYŁ'}`,
         `Ogranicznik tarcia [F11]: ${ogranicznikTarcia ? 'WŁ' : 'WYŁ'}  Dwa styki [F8]: ${dwaStyki ? 'WŁ' : 'WYŁ'}`,
         `Ściana [F12/F2]: ${wspinanieSciany ? 'WŁ' : 'WYŁ'}`,
+        `Bryła nadwozia [Shift+F7]: ${nadwozieKolizje ? 'WŁ' : 'WYŁ'}  Obrys [Shift+F10]: ${pokazObrys ? 'WŁ' : 'WYŁ'}  prześwit ${obrysNadwozia ? obrysNadwozia.przeswit.toFixed(1) : '-'} px (zmierzony pod autem: ${przeswitZmierzony().toFixed(1)} px)${obrysNadwozia && obrysNadwozia.domyslny ? ' [obrys domyślny]' : ''}  styki ${nadwozieWynik.kontakty}, nacisk ${nadwozieWynik.nacisk.toFixed(2)}, wnikanie ${nadwozieWynik.maxWnikanie.toFixed(1)} px`,
         `Zużycie zawieszenia [Shift+F8 skutki ${uszkodzeniaSkutki ? 'WŁ' : 'WYŁ'}]: sprężyna T ${(100 * uszk.osie[0].Ds).toFixed(0)}% P ${(100 * uszk.osie[1].Ds).toFixed(0)}% | amortyzator T ${(100 * uszk.osie[0].Dt).toFixed(0)}% P ${(100 * uszk.osie[1].Dt).toFixed(0)}%`,
         `Silnik: zużycie ${(100 * uszk.naped.Dsil).toFixed(0)}%, temperatura ${uszk.naped.Tsil.toFixed(2)} | Hamulce: klocki T ${(100 * uszk.ham.Dh[0]).toFixed(0)}% P ${(100 * uszk.ham.Dh[1]).toFixed(0)}%, płyn ${uszk.ham.Tplyn.toFixed(1)} (siła ×${wspUszkodzen[2].toFixed(2)}/${wspUszkodzen[5].toFixed(2)})`,
         `Opony: bieżnik T ${(100 * uszk.opony.Db[0]).toFixed(0)}% P ${(100 * uszk.opony.Db[1]).toFixed(0)}% (przyczepność ×${wspOpon[0].toFixed(2)}/${wspOpon[3].toFixed(2)}) | uderzenia T ${(100 * uszk.opony.Pu[0]).toFixed(0)}% P ${(100 * uszk.opony.Pu[1]).toFixed(0)}%, wyciek T ${(100 * uszk.opony.wyciek[0]).toFixed(0)}% P ${(100 * uszk.opony.wyciek[1]).toFixed(0)}%`,
@@ -1923,6 +2025,7 @@ function petla(czas) {
 	rysujIZbierajMonety();
 	rysujMete();
     rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wymiaryNadwozia);
+	rysujObrysNadwozia();
 	rysujDiagnostyke();
 	ctx.restore();
 	odswiezDzwiek();
