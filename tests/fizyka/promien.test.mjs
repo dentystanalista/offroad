@@ -11,6 +11,7 @@ let ok = 0, zle = 0; const test = async (n, f) => { try { await f(); ok++; conso
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'autko-promien-'));
 for (const f of fs.readdirSync(ROOT)) if (!['tests', 'tereny', '.git', 'docs'].includes(f)) fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
+for (const id of fs.readdirSync(path.join(ROOT, 'tests', 'dane', 'pojazdy-1.0'))) fs.cpSync(path.join(ROOT, 'tests', 'dane', 'pojazdy-1.0', id, 'pojazd.json'), path.join(tmp, 'pojazdy', id, 'pojazd.json'));   // zamrożone pojazdy z 1.0: strojenie JSON-ów w grze nie wpływa na test
 const plikPojazdu = path.join(tmp, 'pojazdy', 'Fiat126p', 'pojazd.json');
 const oryginal = JSON.parse(fs.readFileSync(plikPojazdu, 'utf8'));
 async function pomiar(zmien) {

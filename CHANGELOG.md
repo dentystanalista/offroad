@@ -56,6 +56,24 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Przy wyłączonym przełączniku fizyka bez zmian: `ab.mjs` 45/45 bit w bit.
 - Testy: `nadwozie-kolizje.test.mjs` (10 testów: zawieszenie na słupie, stabilność i brak dryfu dla 3 aut, gaz na zawieszonym aucie, tarcie, płaski teren) oraz `nadwozie-trasy.mjs` (3 auta × 3 trasy z gazem, z kolizjami i bez: bez NaN, wnikanie poniżej 0,6 px, maks. prędkość obrotowa 0,14 rad/klatkę). Uwaga: domyślny obrys jest prostokątem między kołami, więc Samuraj i Fiat na stromym wzgórzu `teren.js` szorują brzuchem (Samuraj dojeżdża do x=5401 zamiast 8315). Obrysy i prześwity per auto dopracujemy w C4.
 
+## 1.2 (w toku) – koła, krok 1.2a-1: rozmiary opon i dane zabudowy kół (jeszcze bez wpływu na fizykę)
+
+- Nowy moduł `kola.js`: opona ma trzy parametry rozmiaru jak w realu (`szerokoscMm`, `profilProc`, `felgaCale`, np. 205/70 R15). Z nich wynika geometria jednakowa w każdym pojeździe: średnica = felga·25,4 + 2·szerokość·profil/100, 1 px = 20 mm. Parametry zależne od rozmiaru (moment bezwładności ~ szerokość·promień³, długość styku ~ promień, przyczepność ~ szerokość^0,25, opór toczenia ~ szerokość^0,5) skalują się względem rozmiaru odniesienia rodziny opon; wykładniki są domyślne i do strojenia (można je podać w rodzinie jako `wykladniki`).
+- Zgodność opony z felgą: ta sama średnica w calach. Pojazd może podać w nowej, opcjonalnej sekcji `zabudowaKol` (osobna od istniejącej sekcji `kola` z parametrami fizycznymi): `seryjne` (rozmiary opon seryjnych, kontrola spójności), `felgaMinCale` (liczba albo osobno `przod`/`tyl`), `nadkole` (`maxSrednicaMm`, `maxSzerokoscMm`, liczba albo osobno per oś) i `nadkoleZLiftem` (pod zestawy podnoszące, 1.2d). Funkcja `czyPasuje` zwraca powody odrzucenia (po polsku, do pokazania w garażu).
+- Serie opon: `rozwinSerie` rozwija jedną rodzinę (wspólny bieżnik i mnożniki per nawierzchnia) i listę rozmiarów do osobnych części katalogu (id `seria_szer_profil_rFelga`, cena i złom z rozmiaru, jeśli nie podano).
+- Moduł podłączony tylko do walidacji sekcji `zabudowaKol` w `pojazd.js` (pole `zabudowaKol` w wczytanym pojeździe, `null` bez sekcji). Fizyka bez zmian: 45/45 scenariuszy A/B identycznych bit w bit.
+- Testy: `tests/kola.test.mjs` (13 testów), dane z ChatGPT w `tests/dane/kola-dane-pojazdow.json` (Fiat, Ursus, Samuraj).
+- Testy regresji fizyki jeżdżą teraz po ZAMROŻONYCH plikach pojazdów z 1.0 (`tests/dane/pojazdy-1.0/`), więc strojenie `pojazdy/*/pojazd.json` w grze nie psuje A/B ani testów `nadwozie`, `promien`, `hamsilnik` (opcja `pojazdyZrodlo` w `harness.mjs`; `null` = pliki z gry).
+
+## 1.2 (w toku) – koła, krok 1.2a-2: opony z rozmiarem jako części
+
+- Część w slocie opony może mieć `rozmiar` (+ `rodzina` albo jawne `parametry`). Zamontowana, zastępuje parametry osi z pliku pojazdu: geometrię (promień, szerokość, bok), moment bezwładności koła, długość styku, przyczepność, opór toczenia, sztywność. Opona fabryczna bez zmian.
+- `promienOdniesienia` (przełożenie) zostaje liczony z koła seryjnego pojazdu: większa opona = wyższe przełożenie. Obrys nadwozia i `przeswit` liczone dla kół seryjnych, więc większe koło podnosi auto i zwiększa realny prześwit o różnicę promieni.
+- Zgodność przy montażu (`zabudowaKol`): średnica osadzenia = felga seryjna, limity nadkola, najmniejsza felga. Niepasująca opona jest odrzucana (`Ta opona nie pasuje: ...`), a w migawce UI ma `pasujeDoAktywnego: false` i `powodNiezgodnosci`. `maxSzerokoscMm` w nadkolu jest opcjonalne (brak limitu szerokości, np. ciągniki).
+- Bez opon z rozmiarem fizyka bez zmian: 45/45 scenariuszy A/B identycznych bit w bit.
+- Testy: `tests/fizyka/opony-czesci.test.mjs` (4 testy: opona z jawnymi parametrami równymi fabrycznym daje identyczny przebieg, większa opona zmienia promień osi, prześwit i rozbieg zgodnie z fizyką, niepasujące opony odrzucane).
+- Do zrobienia w 1.2b: sloty felg, typ części `opona` bez podziału przód/tył, migracja zapisu, UI garażu.
+
 ## 1.0 – wydanie
 
 - Ostateczny audyt 0.51: spójność tras (karty, `trasy.json`, `opisTerenu`), dane części i pojazdów, uruchomienie w przeglądarce bez błędów i bez brakujących plików (poza grafikami tras).

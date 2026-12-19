@@ -281,6 +281,21 @@ Efektywne przełożenie biegu *i*: `g = przelozenie_i / przelozenie_odniesienia`
 - `obrys`: lista co najmniej 3 punktów `[lx, hy]` (`lx` do przodu od środka masy, `hy` w górę od najniższego punktu; najniższy punkt jest przesuwany do `hy = 0` automatycznie). Kształt i prześwit są niezależne. Brak = prostokąt między kołami, od spodu do dachu (`dachWysokosc`).
 - Prześwit nominalny liczy gra z ugięcia sprężyn i opon pod ciężarem; panel F3 pokazuje obok niego wartość zmierzoną (przy aucie pochylonym, np. Ursus z różnymi kołami, różnią się o kilka px). Podgląd: Shift+F10.
 
+**`zabudowaKol`** (rozmiary kół i limity nadkoli; opcjonalna, osobna od sekcji `kola` z parametrami fizycznymi; patrz `kola.js`):
+
+```json
+"zabudowaKol": {
+  "seryjne":      { "przod": {"szerokoscMm": 205, "profilProc": 70, "felgaCale": 15}, "tyl": {"szerokoscMm": 205, "profilProc": 70, "felgaCale": 15} },
+  "felgaMinCale": 15,
+  "nadkole":      { "maxSrednicaMm": 703, "maxSzerokoscMm": 215 },
+  "nadkoleZLiftem": { "liftCm": 5, "maxSrednicaMm": 733, "maxSzerokoscMm": 235 }
+}
+```
+- `felgaMinCale` i `nadkole` mogą być jedną wartością dla obu osi albo `{ "przod": ..., "tyl": ... }` (np. ciągnik).
+- Opona pasuje, gdy jej średnica osadzenia = średnica felgi, felga nie jest mniejsza niż `felgaMinCale`, a średnica koła i szerokość opony mieszczą się w `nadkole` (z tolerancją 1 mm; z zestawem podnoszącym obowiązuje `nadkoleZLiftem`).
+- Geometria opony z rozmiaru: średnica [mm] = felga·25,4 + 2·szerokość·profil/100, promień [px] = średnica/2/20. Seryjne rozmiary muszą mieścić się we własnych limitach pojazdu, inaczej wczytanie zgłasza błąd danych.
+- Sekcja służy do sprawdzania zgodności przy montażu opon z rozmiarem (patrz rozdział 16). `maxSzerokoscMm` można pominąć (brak limitu szerokości, np. ciągnik z odwróconą felgą).
+
 **`wytrzymalosc`:** mnożniki żywotności części pojazdu (> 0, 1 = bazowo): `sprezyna`, `tlumik`, `sprzeglo`, `skrzynia`, `silnik`, `klocki`, `opona`, `oponaUderzenia`, `kierowca`.
 
 **`nawierzchnieOpon`** (oraz `osie.<os>.nawierzchnie`): czynniki opon pojazdu na nawierzchniach, np. `{ "blotko": { "przyczepnosc": 1.2 } }`. Pola: `przyczepnosc` (skrót: statyczna i ślizgowa naraz), `przyczepnoscStatyczna`, `przyczepnoscSlizgowa`, `sztywnoscPoslizgu`, `oporToczenia`; zakres 0,1–5, brak = 1. Szczegóły: `instrukcja-opony-nawierzchnie.md`.
@@ -501,6 +516,21 @@ Wzór: `czesci/_wzor-czesci.json`. Każda część to osobny plik, a jej `id` (l
 
 Parametry mnożone przez część w danym slocie: `silnik` → `mocSilnika`; `sprezyna*` → `sztywnoscSprezyny`; `amortyzator*` → `tlumienieAmortyzatora`; `opona*` → `przyczepnosc`, `przyczepnoscSlizgowa`, `cisnienieOpony`, `oporToczeniaOpony`; `hamulec*` → `udzialHamowania`. Wartość ≤ 0 lub parametr spoza listy to błąd (część nie wczyta się, błąd widać w konsoli).
 
+**Opona z rozmiarem** (sloty `oponaPrzod`, `oponaTyl`; krok 1.2a): część może podać `rozmiar` i dalej:
+
+```json
+{ "id": "opona_mt_215_75_r15_tyl", "slot": "oponaTyl", "nazwa": "Opona M/T 215/75 R15", "klasa": "hd", "cena": 260, "zlom": 26, "pasuje": ["*"],
+  "rozmiar": { "szerokoscMm": 215, "profilProc": 75, "felgaCale": 15 },
+  "rodzina": { "rozmiarRef": { "szerokoscMm": 205, "profilProc": 70, "felgaCale": 15 }, "przyczepnosc": 3, "oporToczeniaOpony": 0.005, "cisnienieOpony": 2,
+               "wspSztywnosciOpony": 0.0056, "wplywStykuNaPrzyczepnosc": 0.3, "momentBezwladnosciKola": 26.4, "dlugoscStykuOdniesienia": 16, "sztywnoscFelgi": 1.8 },
+  "efekty": { "wytrzymalosc": 1.3, "nawierzchnie": { "blotko": { "przyczepnosc": 1.3 } } } }
+```
+- `rozmiar` + `rodzina`: geometria wynika z rozmiaru, a parametry fizyczne skalują się z rozmiarem względem `rozmiarRef` rodziny (patrz `kola.js`). `parametry` (opcjonalnie) podają wartości jawne, które nadpisują wynik, np. dla opony seryjnej z wartościami z pliku pojazdu. Dozwolone klucze: `promienKola`, `szerokoscOpony`, `grubloscOpony`, `momentBezwladnosciKola`, `dlugoscStykuOdniesienia`, `przyczepnosc`, `przyczepnoscSlizgowa`, `oporToczeniaOpony`, `cisnienieOpony`, `wspSztywnosciOpony`, `wplywStykuNaPrzyczepnosc`, `sztywnoscFelgi`.
+- Zamontowana opona z rozmiarem **zastępuje** te parametry osi (wartości z pliku pojazdu dotyczą tylko opony fabrycznej). `efekty.parametry` i `efekty.nawierzchnie` działają jak dotąd, jako mnożniki na wierzchu.
+- **Przełożenie zostaje seryjne.** `promienOdniesienia` liczy się z koła fabrycznego pojazdu, więc większa opona daje wyższe przełożenie: słabsze przyspieszenie, wyższa prędkość maksymalna i trudniejsze zablokowanie koła hamulcem.
+- **Auto stoi wyżej.** Zawieszenie jest zamocowane na wysokości środka masy, więc większe koło podnosi nadwozie o różnicę promieni. Obrys nadwozia i `przeswit` są liczone dla kół seryjnych, więc realny prześwit rośnie o tę różnicę (mniejsze koło: maleje).
+- **Zgodność przy montażu** (sekcja pojazdu `zabudowaKol`): opona o innej średnicy osadzenia niż felga seryjna, za duża dla nadkola albo felga poniżej minimum jest odrzucana (`Ta opona nie pasuje: ...`). W migawce dla UI część dostaje `pasujeDoAktywnego: false`, `powodNiezgodnosci` (tekst) i `rozmiar`.
+
 Wersja bez pliku: **część fabryczna** (`fabryczna:<pojazd>:<slot>`), każdy pojazd startuje z kompletem takich części.
 
 ## 17. Pliki tras (`tereny/*.js`)
@@ -596,6 +626,8 @@ Stan gracza (monety, odblokowane pojazdy, magazyn, zamontowane części, zużyci
 
 - `node tests/fizyka/ab.mjs`: 45 przebiegów (3 pojazdy × 3 trasy × 5 skryptów wejść) porównywanych z zapisanym odniesieniem z wersji 1.0 (`tests/dane/fizyka-odniesienie.json`) bit w bit. Zmiana, która ma nie zmieniać zachowania gry, musi to przejść. Po celowej zmianie zachowania odniesienie zapisuje się na nowo: `node tests/fizyka/ab.mjs --zapisz`. Opcja `--baza <folder>` porównuje na żywo z inną kopią gry.
 - `node tests/fizyka/promien.test.mjs`: test promienia odniesienia (napęd i walidacja).
+- `node tests/fizyka/opony-czesci.test.mjs`: opony z rozmiarem jako części (jawne parametry = identyczny przebieg, większa opona, odrzucenie niepasującej).
+- `node tests/kola.test.mjs`: rozmiary opon, kompatybilność, serie, sekcja `zabudowaKol`.
 - `node tests/fizyka/nadwozie.test.mjs`: obrys i prześwit nadwozia (walidacja, zgodność nominalnego ze zmierzonym).
 - `node tests/fizyka/nadwozie-kolizje.test.mjs`: kolizje bryły (zawieszenie na słupie, stabilność, tarcie).
 - `node tests/fizyka/nadwozie-trasy.mjs`: przejazdy 3 aut × 3 tras z kolizją nadwozia i bez, pilnuje stabilności.

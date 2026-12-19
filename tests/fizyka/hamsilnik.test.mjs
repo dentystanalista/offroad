@@ -9,6 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 let ok = 0, zle = 0; const test = async (n, f) => { try { await f(); ok++; console.log('  ok  ', n); } catch (e) { zle++; console.log('  BŁĄD', n, '\n       ', e.message.split('\n')[0]); } };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'autko-ham-'));
 for (const f of fs.readdirSync(ROOT)) if (!['tests', 'tereny', '.git', 'docs'].includes(f)) fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
+for (const id of fs.readdirSync(path.join(ROOT, 'tests', 'dane', 'pojazdy-1.0'))) fs.cpSync(path.join(ROOT, 'tests', 'dane', 'pojazdy-1.0', id, 'pojazd.json'), path.join(tmp, 'pojazdy', id, 'pojazd.json'));   // zamrożone pojazdy z 1.0: strojenie JSON-ów w grze nie wpływa na test
 fs.writeFileSync(path.join(tmp, 'zjazd.mjs'), `export const opisTerenu={nazwa:'z',opis:'',motyw:'gleba',dlugoscM:100000}; export function wysokoscTerenu(x){return 300+Math.max(0,x-200)*0.12;} export function rodzajPodloza(){return 'gleba';}`);
 const plik = path.join(tmp, 'pojazdy', 'samurai', 'pojazd.json'); const oryg = JSON.parse(fs.readFileSync(plik, 'utf8'));
 async function zjazd({ hs, luz = false }) {

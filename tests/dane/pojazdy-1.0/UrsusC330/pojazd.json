@@ -1,0 +1,119 @@
+{
+  "id": "ursus_c330",
+  "nazwa": "Ursus C-330",
+  "opis": "Klasyczny polski ciagnik rolniczy z silnikiem wysokopreznym S-312C o mocy znamionowej ok. 30 KM. Naped i hamulce na tylna os, duze tylne kola, sztywna konstrukcja bez klasycznego zawieszenia.",
+  "grafika": {
+    "nadwozie": "auto.png",
+    "kolo": "kolo.png",
+    "szerokosc": 185,
+    "wysokosc": 100,
+    "przesuniecieY": 24,
+    "przesuniecieX": -4
+  },
+  "pojazd": {
+    "masa": 9.093567,
+    "momentBezwladnosci": 1302.829,
+    "rozstawKol": 48,
+    "opory": 0.0003,
+    "wplywStoku": 1.0,
+    "momentWPowietrzu": 0.208453,
+    "dachWysokosc": 60,
+    "dachPolDlugosc": 40,
+    "tolerancjaDachu": 6
+  },
+  "silnik": {
+    "mocSilnika": 0.259091,
+    "maxPredkoscWPrzod": 5.416667,
+    "maxPredkoscWTyl": -1.47,
+    "maxPredkoscObwoduKola": 5.416667,
+    "czasNarastaniaGazu": 2,
+    "czasOpadaniaGazu": 2
+  },
+  "momentSilnika": {
+    "obrotyMaxRpm": 2200,
+    "obrotyJaloweRpm": 500,
+    "punkty": [
+      [400, 50],
+	  [600, 60],
+      [800, 80],
+      [1000, 85],
+      [1200, 90],
+      [1400, 95],
+      [1600, 100],
+      [1800, 100],
+      [2000, 100],
+      [2200, 90]
+    ]
+  },
+  "paliwo": { "pojemnoscBakuL": 45, "rezerwaL": 5, "rodzaj": "diesel", "jalowyLNaH": 1.2 },
+  "naped": {
+    "rozdzialNapeduTyl": 100,
+    "rozdzialNapeduPrzod": 0
+  },
+  "skrzynia": {
+    "przelozeniaBiegow": [3.096, 1.597, 1.0],
+    "biegOdniesienia": 3,
+    "przelozenieWsteczne": 3.686,
+    "czasZmianyBiegu": 0.5,
+    "reduktor": {
+      "przelozenie": 4.05,
+      "maxPredkoscZmianyKmh": 3
+    }
+  },
+  "hamulce": {
+    "silaHamowania": 5.5,
+    "rozdzialHamowaniaTyl": 100,
+    "rozdzialHamowaniaPrzod": 0
+  },
+  "swiat": {
+    "grawitacja": 0.15
+  },
+  "kola": {
+    "promienKola": 18,
+    "momentBezwladnosciKola": 4
+  },
+  "opony": {
+    "cisnienieOpony": 2.2,
+    "szerokoscOpony": 7.62,
+    "grubloscOpony": 7,
+    "wspSztywnosciOpony": 0.01,
+    "sztywnoscFelgi": 4.0,
+    "tlumienieOpony": 0.25,
+    "dlugoscStykuOdniesienia": 12,
+    "wplywStykuNaPrzyczepnosc": 0.35,
+    "wplywStykuNaSztywnoscPoslizgu": 1.0,
+    "oporToczeniaOpony": 0.005
+  },
+  "przyczepnosc": {
+    "przyczepnosc": 5.95,
+    "przyczepnoscSlizgowa": 5.15,
+    "sztywnoscPoslizgu": 0.758322,
+    "sztywnoscPoslizguHamulca": 27.280701
+  },
+  "zawieszenie": {
+    "dlugoscSprezyny": 8,
+    "skokSprezyny": 1,
+    "sztywnoscSprezyny": 1.313515,
+    "tlumienieAmortyzatora": 0.497541,
+    "sztywnoscOdbojnika": 5.051982,
+    "tlumienieOdbojnika": 1.137237,
+    "predkoscRozprezania": 6
+  },
+  "osie": {
+    "tyl": {
+      "promienKola": 31,
+      "momentBezwladnosciKola": 52,
+      "cisnienieOpony": 1.4,
+      "szerokoscOpony": 15.75,
+      "grubloscOpony": 14,
+      "dlugoscStykuOdniesienia": 22,
+      "wplywStykuNaPrzyczepnosc": 0.65,
+      "dlugoscSprezyny": -2,
+      "skokSprezyny": 1,
+      "sztywnoscSprezyny": 2.222872,
+      "tlumienieAmortyzatora": 0.710773,
+	  "przyczepnosc": 5.95
+    },
+    "przod": {}
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "id": "suzuki_samurai_sj413_1992",
+  "nazwa": "Suzuki Samurai SJ413 Metal Top 1.3i",
+  "opis": "Europejski, krotki Metal Top, rocznik 1992, G13BA, 4WD dolaczany",
+  "grafika": {
+    "nadwozie": "auto.png",
+    "kolo": "kolo.png",
+    "szerokosc": 204,
+    "wysokosc": 120,
+    "przesuniecieY": 37,
+    "przesuniecieX": -13
+  },
+  "pojazd": {
+    "masa": 5.847953,
+    "momentBezwladnosci": 936.583985,
+    "rozstawKol": 50.75,
+    "opory": 0.0003,
+    "wplywStoku": 1.1,
+    "momentWPowietrzu": 0.149853,
+    "dachWysokosc": 42,
+    "dachPolDlugosc": 48,
+    "tolerancjaDachu": 6
+  },
+  "silnik": {
+    "mocSilnika": 0.137789,
+    "maxPredkoscWPrzod": 30.092593,
+    "maxPredkoscWTyl": -8,
+    "maxPredkoscObwoduKola": 30.092593,
+    "czasNarastaniaGazu": 1,
+    "czasOpadaniaGazu": 0.5
+  },
+  "momentSilnika": {
+    "obrotyMaxRpm": 6500,
+    "obrotyJaloweRpm": 850,
+    "punkty": [
+      [700, 0], [
+        850,
+        70
+      ],
+      [1000, 76],
+      [1500,
+        85
+      ],
+      [2000,
+        91
+      ],
+      [2500,
+        96
+      ],
+      [3000,
+        99
+      ],
+      [3500,
+        100
+      ],
+      [4000,
+        98
+      ],
+      [4500,
+        95
+      ],
+      [5000,
+        90
+      ],
+      [5500,
+        86
+      ],
+      [6000,
+        81.2
+      ],
+      [6500,
+        0
+      ]
+    ]
+  },
+  "paliwo": { "pojemnoscBakuL": 40, "rezerwaL": 5, "rodzaj": "benzyna", "jalowyLNaH": 0.9 },
+  "naped": {
+    "rozdzialNapeduTyl": 50,
+    "rozdzialNapeduPrzod": 50
+  },
+  "skrzynia": {
+    "przelozeniaBiegow": [
+      4.593711,
+      2.449057,
+      1.789937,
+      1.257862,
+      1.0
+    ],
+    "biegOdniesienia": 5,
+    "przelozenieWsteczne": 4.359748,
+    "czasZmianyBiegu": 0.3,
+    "reduktor": {
+      "przelozenie": 1.609652,
+      "maxPredkoscZmianyKmh": 3
+    }
+  },
+  "hamulce": {
+    "silaHamowania": 0.730994,
+    "rozdzialHamowaniaTyl": 30,
+    "rozdzialHamowaniaPrzod": 70
+  },
+  "swiat": {
+    "grawitacja": 0.15
+  },
+  "kola": {
+    "promienKola": 15.85,
+    "momentBezwladnosciKola": 26.444474
+  },
+  "opony": {
+    "cisnienieOpony": 2.0,
+    "szerokoscOpony": 10.25,
+    "grubloscOpony": 7.175,
+    "wspSztywnosciOpony": 0.00560503,
+    "sztywnoscFelgi": 1.769507,
+    "tlumienieOpony": 0.2,
+    "dlugoscStykuOdniesienia": 16,
+    "wplywStykuNaPrzyczepnosc": 0.3,
+    "wplywStykuNaSztywnoscPoslizgu": 1.0,
+    "oporToczeniaOpony": 0.005
+  },
+  "przyczepnosc": {
+    "przyczepnosc": 1.9,
+    "przyczepnoscSlizgowa": 1.0,
+    "sztywnoscPoslizgu": 0.307602,
+    "sztywnoscPoslizguHamulca": 17.54386
+  },
+  "zawieszenie": {
+    "dlugoscSprezyny": 12,
+    "skokSprezyny": 8,
+    "sztywnoscSprezyny": 0.07213758,
+    "tlumienieAmortyzatora": 0.45926964,
+    "sztywnoscOdbojnika": 0.72137581,
+    "tlumienieOdbojnika": 0.45926964,
+    "predkoscRozprezania": 7
+  },
+  "osie": {
+    "tyl": {},
+    "przod": {}
+  }
+}

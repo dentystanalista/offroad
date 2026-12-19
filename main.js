@@ -9,6 +9,7 @@ import { przygotujMoment, momentWzgledny, przygotujSkrzynie, nowyStanPrzekladni,
 import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszkodzenia, przetworzNaped as przetworzUszkodzeniaNapedu, przetworzHamulce as przetworzUszkodzeniaHamulcow, ustawModyfikatory as ustawModyfikatoryUszkodzen, ustawWytrzymaloscPojazdu, ustawWytrzymaloscSlotow, eksportujZuzycie, importujZuzycie, przetworzOpony as przetworzUszkodzeniaOpon, przetworzKierowce as przetworzUszkodzeniaKierowcy, kierowcaWytrzymal, silnikZatarty, daneZuzyciaSilnika, wspolczynnikPrzyczepnosciOpony, wspolczynnikCisnieniaOpony, wspolczynnikOporuToczenia, wspolczynnikHamulca, wspolczynnikSprezyny, wspolczynnikTlumika, wspolczynnikNapedu, mnoznikPrzerwy, uzupelnijDaneUszkodzen } from './uszkodzenia.js';
 import * as SG from './stanGracza.js';
 import { zbudujObrys } from './nadwozie.js';
+import { PARAMETRY_OPONY } from './kola.js';
 import { utworzEkonomie, obliczPremie, obliczBonusTrasy } from './ekonomia.js';
 import { utworzTabeleNawierzchni, nawierzchniaPoprawna, NAWIERZCHNIA_REF, pomnozCzynnikiOpony } from './nawierzchnie.js';
 import { przygotujPaliwo, utworzTabelePaliw, nowyStanPaliwa, ustawPaliwo, ustawMnoznikPaliwa, ustawTabelePaliw, rozpocznijPrzejazdPaliwo, przetworzPaliwo, dolejPaliwo, danePaliwa } from './paliwo.js';
@@ -93,6 +94,8 @@ function ustawObciazeniaPojazdu() {
 }
 const obcKontekst = { x: 0, y: 0, vx_kmh: 0, vy: 0, kat_deg: 0, nachylenie_terenu: 0, gaz: 0, wsteczny: 0, hamulec: 0, bieg: 0, reduktor: false, przerwa: 0, automat: 0, obroty: 0, rpm: 0, moment: 0, kola_na_ziemi: 0, dach_licznik: 0 };
 let aktualnyPojazd = { folder: startowy.folder, id: pojazd.id, nazwa: pojazd.nazwa };
+let zabudowaKolAkt = pojazd.zabudowaKol;   // sekcja zabudowaKol aktywnego pojazdu (limity nadkoli, najmniejsza felga, seryjne rozmiary) albo null
+let oponaAbs = [null, null];            // parametry opon zamontowanych jako części z rozmiarem [tył, przód] (kola.js, 1.2a); null = opona fabryczna z pliku pojazdu
 let nadwozieDane = pojazd.nadwozie;   // { przeswit, obrys } z pliku pojazdu (może być null/null = domyślny obrys)
 let obrysNadwozia = null;            // wynik zbudujObrys: { punkty [[lx, ly]], przeswit, ziemiaLy, domyslny }; liczony w przeliczParametryKol
 let nadwozieKolizje = NADWOZIE_KOLIZJE;   // przełącznik bryły nadwozia (Shift+F7): obrys zderza się z terenem (patrz silyNadwozia)
@@ -255,7 +258,7 @@ const KONFIGURACJA_OSI = {      // startowo: nadpisania osi z pliku pojazdu (kop
 };
 
 // Buduje efektywne parametry jednej osi: nowa, zamrożona kopia (domyślne + nadpisania tej osi).
-function zbudujParametryOsi(os) {
+function zbudujParametryOsi(os, bezOpon = false) {
     const nadpisania = KONFIGURACJA_OSI[os] || {};
     for (const klucz of Object.keys(nadpisania)) {
         if (!PARAMETRY_OSI.includes(klucz)) {
@@ -270,13 +273,17 @@ function zbudujParametryOsi(os) {
     wynik.udzialNapedu = (os === 'tyl' ? statystykiAuta.rozdzialNapeduTyl : statystykiAuta.rozdzialNapeduPrzod) / 100;
     wynik.udzialHamowania = (os === 'tyl' ? statystykiAuta.rozdzialHamowaniaTyl : statystykiAuta.rozdzialHamowaniaPrzod) / 100;
     if (!(wynik.promienOdniesienia > 0)) wynik.promienOdniesienia = wynik.promienKola;   // brak parametru = promień odniesienia jak rzeczywisty promień koła tej osi (zachowanie bez zmian)
+    // opona zamontowana jako część z rozmiarem: jej parametry (geometria, bezwładność, przyczepność, opór toczenia...) zastępują wartości osi z pliku pojazdu.
+    // Promień odniesienia (przełożenie) zostaje liczony z koła seryjnego powyżej, więc większa opona zmienia przełożenie, jak w realu.
+    const abs = bezOpon ? null : oponaAbs[os === 'tyl' ? 0 : 1];
+    if (abs) for (const klucz of PARAMETRY_OPONY) if (abs[klucz] !== undefined) wynik[klucz] = abs[klucz];
     return Object.freeze(wynik);
 }
 // kola[0] (strona -1) = tył, kola[1] (strona +1) = przód
 function przeliczParametryKol() {
     const tyl = zbudujParametryOsi('tyl'), przod = zbudujParametryOsi('przod');
     for (const k of kola) { k.p = k.strona < 0 ? tyl : przod; k.pBaza = k.p; }
-    obrysNadwozia = zbudujObrys(nadwozieDane, statystykiAuta, [tyl, przod], null);   // bryła nadwozia z parametrów bazowych osi (bez zużycia i montażu)
+    obrysNadwozia = zbudujObrys(nadwozieDane, statystykiAuta, [zbudujParametryOsi('tyl', true), zbudujParametryOsi('przod', true)], null);   // bryła nadwozia liczona dla kół SERYJNYCH (bez zużycia, montażu i opon z części): większe koła podnoszą auto, więc rośnie realny prześwit
     wspUszkodzen.fill(1); wspOpon.fill(1); montazZastosowany.fill(-1);   // parametry bazowe = brak zużycia (i do ponownego nałożenia montażu)
 }
 // ZUŻYCIE ZAWIESZENIA (uszkodzenia.js): model liczy zużycie sprężyn i amortyzatorów z obciążeń (obciazenia.js).
@@ -347,6 +354,12 @@ function ladujPaliwo(rodzajZCzesci) {
     if (wp && wp.rodzaj && rodzaj && wp.rodzaj !== rodzaj) litry = 0;
     ustawPaliwo(paliwoStan, konfPaliwa, rodzaj, litry);
 }
+// Dla stanGracza.js (zgodność opon z pojazdem): dane zabudowy kół aktywnego pojazdu i średnica felgi na osiach (do czasu części-felg = felgi seryjne).
+function kontekstKol(pojazdId) {
+    if (pojazdId !== aktualnyPojazd.folder || !zabudowaKolAkt) return null;
+    const s = zabudowaKolAkt.seryjne;
+    return { zabudowaKol: zabudowaKolAkt, felgaCale: s ? { przod: s.przod.felgaCale, tyl: s.tyl.felgaCale } : null };
+}
 function kontekstPaliwa(pojazdId) {   // dla stanGracza.js (tankowanie, wymiana silnika): tylko aktywny, wczytany pojazd
     if (pojazdId !== aktualnyPojazd.folder || !konfPaliwa) return null;
     const ef = SG.efekty(stan, katalogCzesci, pojazdId);
@@ -356,6 +369,8 @@ function zapiszStan() { zapiszZuzycieDoStanu(); SG.zapisz(stan, magazynLokalny);
 function zastosujCzesciPojazdu() {
     const folder = aktualnyPojazd.folder, ef = SG.efekty(stan, katalogCzesci, folder);
     if (!ef) return;
+    const noweOpony = [ef.opony.oponaTyl, ef.opony.oponaPrzod];
+    if (JSON.stringify(noweOpony) !== JSON.stringify(oponaAbs)) { oponaAbs = noweOpony; przeliczParametryKol(); ustawObciazeniaPojazdu(); }   // inne opony: nowa geometria osi (zużycie i montaż nakłada niżej zastosujUszkodzenia)
     ustawWytrzymaloscSlotow(uszk, ef.wytrzymalosc);
     ustawModyfikatoryUszkodzen(uszk, { trwaloscKlockow: ef.ulepszenia.trwaloscKlockow || 1, odpornoscPlynu: ef.ulepszenia.odpornoscPlynu || 1 });
     const pr = (slot, nazwa) => { const v = ef.parametry[slot] && ef.parametry[slot][nazwa]; return Number.isFinite(v) && v > 0 ? v : 1; };
@@ -604,6 +619,7 @@ function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
     wymiaryNadwozia = { szerokosc: nowy.grafika.szerokosc, wysokosc: nowy.grafika.wysokosc, przesuniecieY: nowy.grafika.przesuniecieY, przesuniecieX: nowy.grafika.przesuniecieX };
     aktualnyPojazd = { folder, id: nowy.id, nazwa: nowy.nazwa };
     nadwozieDane = nowy.nadwozie;
+    zabudowaKolAkt = nowy.zabudowaKol; oponaAbs = [null, null];   // opony z części nowego pojazdu wczytuje zastosujCzesciPojazdu
     czynnikiPojazdu = [nowy.nawierzchnieOpon.tyl, nowy.nawierzchnieOpon.przod]; przeliczCzynnikiOpon();
     skrzynia = nowaSkrzynia;
     momentSilnika = nowyMoment;
@@ -652,7 +668,7 @@ SG.podlaczDoOkna(stan, katalogCzesci, window, {
     kampania: { ids: kampania.ids, wszystkieOtwarte: wszystkieTrasyOtwarte }, opisTras: (id) => opisyTras[id] || null,
     nazwy: (id) => nazwyPojazdow[id], cenyPojazdow: ekonomia.cenyPojazdow,
     zablokowane: () => stanGry === 'jazda' ? 'Garaż i sklep są niedostępne podczas jazdy.' : null,
-    paliwoPojazdu: kontekstPaliwa, paliwa: tabelaPaliw, kwotyTankowania: [50, 100, 200],
+    paliwoPojazdu: kontekstPaliwa, kola: kontekstKol, paliwa: tabelaPaliw, kwotyTankowania: [50, 100, 200],
     przed: zapiszZuzycieDoStanu,
     naprawaSilnika: () => ({ cena: ekonomia.naprawaSilnika.cena, zdrowie: ekonomia.naprawaSilnika.zdrowie, dane: daneZuzyciaSilnika }),
     po: (w) => {

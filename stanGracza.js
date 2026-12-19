@@ -5,6 +5,7 @@
 
 import { znormalizujCzynnikiOpony, pomnozCzynnikiOpony, nazwaNawierzchni } from './nawierzchnie.js';
 import { RODZAJE_PALIW, PALIWA_DOMYSLNE } from './paliwo.js';
+import { PARAMETRY_OPONY, sprawdzRozmiar, geometria, parametryOpony, czyPasuje } from './kola.js';
 
 export const WERSJA_ZAPISU = 1;
 export const KLUCZ_ZAPISU = 'autko.stanGracza';
@@ -92,13 +93,37 @@ export function walidujTypCzesci(o) {
         if (!slot || !['oponaPrzod', 'oponaTyl'].includes(slot.klucz)) bledy.push('efekty.nawierzchnie: tylko dla części w slocie opony (oponaPrzod, oponaTyl)');
         else { const r = znormalizujCzynnikiOpony(ef.nawierzchnie, 'efekty.nawierzchnie'); bledy.push(...r.bledy); czynnikiNaw = r.czynniki; }
     }
+    // Opona z rozmiarem (krok 1.2a): rozmiar [+ rodzina albo jawne parametry] daje parametry ABSOLUTNE, niezależne od pojazdu (patrz kola.js).
+    //   "rozmiar": {szerokoscMm, profilProc, felgaCale};  "rodzina": {rozmiarRef, przyczepnosc, ...} (skalowanie z rozmiarem);  "parametry": {promienKola, ...} (jawne, nadpisują wynik)
+    let opona = null;
+    if (o.rozmiar !== undefined || o.rodzina !== undefined || o.parametry !== undefined) {
+        if (!slot || !['oponaPrzod', 'oponaTyl'].includes(slot.klucz)) bledy.push('rozmiar/rodzina/parametry: tylko dla części w slocie opony (oponaPrzod, oponaTyl)');
+        else {
+            try {
+                if (o.rozmiar === undefined) throw new Error('rozmiar: wymagany, gdy część ma rodzinę lub jawne parametry');
+                sprawdzRozmiar(o.rozmiar, 'rozmiar');
+                let par;
+                if (o.rodzina !== undefined) par = parametryOpony(o.rodzina, o.rozmiar);
+                else { const g = geometria(o.rozmiar); par = { promienKola: g.promienKola, szerokoscOpony: g.szerokoscOpony, grubloscOpony: g.grubloscOpony }; }
+                if (o.parametry !== undefined) {
+                    if (!o.parametry || typeof o.parametry !== 'object' || Array.isArray(o.parametry)) throw new Error('parametry: obiekt');
+                    for (const [k, v] of Object.entries(o.parametry)) {
+                        if (!PARAMETRY_OPONY.includes(k)) throw new Error(`parametry.${k}: nieznany parametr opony (dozwolone: ${PARAMETRY_OPONY.join(', ')})`);
+                        if (!jestLiczba(v) || v <= 0) throw new Error(`parametry.${k}: liczba > 0`);
+                        par[k] = v;
+                    }
+                }
+                opona = { rozmiar: { ...o.rozmiar }, parametry: par };
+            } catch (e) { bledy.push(e.message); }
+        }
+    }
     if (bledy.length) return { typ: null, bledy, ostrzezenia };
     const typ = {
         id: o.id, kod: o.kod || o.id.toUpperCase(), slot: o.slot, nazwa: o.nazwa, klasa, cena: o.cena, zlom, pasuje: [...pasuje],
         opis: o.opis || '', grafika: o.grafika || null,
         efekty: { nawierzchnie: czynnikiNaw, wytrzymalosc: ef.wytrzymalosc === undefined ? 1 : ef.wytrzymalosc, parametry: { ...(ef.parametry || {}) }, ulepszenia: { ...(ef.ulepszenia || {}) },
             paliwo: { rodzaj: (ef.paliwo && ef.paliwo.rodzaj) || null, mnoznikZuzycia: (ef.paliwo && ef.paliwo.mnoznikZuzycia) || 1 } },
-        fabryczna: false
+        opona, fabryczna: false
     };
     return { typ, bledy, ostrzezenia };
 }
@@ -145,6 +170,16 @@ export function pobierzTyp(katalog, typId) {
     return m ? typFabryczny(m[2], m[1]) : null;
 }
 export function zgodnaZPojazdem(typ, pojazdId) { return typ.pasuje.includes('*') || typ.pasuje.includes(pojazdId); }
+// Zgodność geometrii opony z pojazdem (średnica osadzenia = felga na osi, limity nadkola, najmniejsza felga). opcje.kola(pojazdId) → { zabudowaKol, felgaCale: {przod, tyl} } albo null
+// (brak danych = brak sprawdzenia). Zwraca tekst powodu niezgodności albo null, gdy pasuje.
+export function niezgodnoscKol(typ, pojazdId, opcje) {
+    if (!typ.opona || !opcje || !opcje.kola) return null;
+    const ctx = opcje.kola(pojazdId); if (!ctx || !ctx.zabudowaKol) return null;
+    const os = typ.slot === 'oponaPrzod' ? 'przod' : 'tyl';
+    const felga = ctx.felgaCale && ctx.felgaCale[os] ? ctx.felgaCale[os] : typ.opona.rozmiar.felgaCale;
+    const w = czyPasuje(typ.opona.rozmiar, ctx.zabudowaKol, os, { felgaCale: felga });
+    return w.ok ? null : w.powody.join('; ');
+}
 export function opisEfektow(typ) {
     const w = [], e = typ.efekty;
     if (e.wytrzymalosc !== 1) w.push(`Wytrzymałość ${Math.round(e.wytrzymalosc * 100)}%`);
@@ -256,12 +291,13 @@ export function kup(stan, katalog, typId) {
 }
 // Zamontowanie części z magazynu: dotychczasowa część ze slotu wraca do magazynu razem ze swoim zużyciem.
 // Zużycie zamontowanych części trzeba wcześniej zapisać (zapiszZuzycie), robi to rdzeń przed każdą operacją garażu.
-export function zamontuj(stan, katalog, pojazdId, instancjaId) {
+export function zamontuj(stan, katalog, pojazdId, instancjaId, opcje = {}) {
     const poj = stan.pojazdy[pojazdId]; if (!poj) return blad('Pojazd nie jest odblokowany.');
     const inst = stan.instancje[instancjaId]; if (!inst) return blad('Nie ma takiej części w magazynie.');
     if (inst.zamontowanaW) return blad('Ta część jest już zamontowana.');
     const typ = pobierzTyp(katalog, inst.typId); if (!typ) return blad('Nieznany typ części.');
     if (!zgodnaZPojazdem(typ, pojazdId)) return blad('Ta część nie pasuje do tego pojazdu.');
+    const niezg = niezgodnoscKol(typ, pojazdId, opcje); if (niezg) return blad('Ta opona nie pasuje: ' + niezg + '.');
     const staraId = poj.zamontowane[typ.slot];
     if (staraId) stan.instancje[staraId].zamontowanaW = null;
     poj.zamontowane[typ.slot] = inst.id; inst.zamontowanaW = pojazdId;
@@ -373,12 +409,13 @@ export function zapiszWynikTrasy(stan, id, dystansM, ukonczona) {
 
 export function efekty(stan, katalog, pojazdId) {
     const poj = stan.pojazdy[pojazdId]; if (!poj) return null;
-    const wynik = { nawierzchnie: {}, wytrzymalosc: {}, parametry: {}, ulepszenia: {}, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } };
+    const wynik = { nawierzchnie: {}, wytrzymalosc: {}, parametry: {}, ulepszenia: {}, opony: { oponaPrzod: null, oponaTyl: null }, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } };
     for (const s of SLOTY) {
         const id = poj.zamontowane[s.klucz]; const typ = id && pobierzTyp(katalog, stan.instancje[id].typId);
         wynik.wytrzymalosc[s.klucz] = typ ? typ.efekty.wytrzymalosc : 1;
         wynik.parametry[s.klucz] = typ ? { ...typ.efekty.parametry } : {};
         wynik.nawierzchnie[s.klucz] = typ && typ.efekty.nawierzchnie ? typ.efekty.nawierzchnie : {};
+        if (typ && typ.opona && s.klucz in wynik.opony) wynik.opony[s.klucz] = { ...typ.opona.parametry };   // parametry bezwzględne opony: nadpisują wartości osi z pliku pojazdu
         if (typ) for (const [k, v] of Object.entries(typ.efekty.ulepszenia)) wynik.ulepszenia[k] = (wynik.ulepszenia[k] || 1) * v;
         if (typ && s.klucz === 'silnik' && typ.efekty.paliwo) wynik.paliwo = { rodzaj: typ.efekty.paliwo.rodzaj, mnoznikZuzycia: typ.efekty.paliwo.mnoznikZuzycia };
     }
@@ -387,16 +424,18 @@ export function efekty(stan, katalog, pojazdId) {
 
 // ------------------------------------------------------------------ migawka dla UI (czysty JSON, bez referencji do stanu)
 
-function widokTypu(typ, aktywny) {
+function widokTypu(typ, aktywny, opcje) {
+    const niezg = aktywny && zgodnaZPojazdem(typ, aktywny) ? niezgodnoscKol(typ, aktywny, opcje) : null;
     const s = slotInfo(typ.slot);
     return { id: typ.id, kod: typ.kod, nazwa: typ.nazwa, klasa: typ.klasa, cena: typ.cena, zlom: typ.zlom, opis: typ.opis, grafika: typ.grafika,
         slot: typ.slot, slotEtykieta: s.etykieta, grupa: s.grupa, efektyOpis: opisEfektow(typ), pasuje: [...typ.pasuje], fabryczna: typ.fabryczna,
-        pasujeDoAktywnego: aktywny ? zgodnaZPojazdem(typ, aktywny) : false,
+        pasujeDoAktywnego: aktywny ? zgodnaZPojazdem(typ, aktywny) && !niezg : false, powodNiezgodnosci: niezg,
+        rozmiar: typ.opona ? { ...typ.opona.rozmiar } : null,
         paliwoRodzaj: (typ.efekty.paliwo && typ.efekty.paliwo.rodzaj) || null };   // tylko silniki: rodzaj paliwa narzucany przez część (null = bez zmiany)
 }
-function widokInstancji(inst, typ, aktywny) {
+function widokInstancji(inst, typ, aktywny, opcje) {
     const zdr = zdrowieInstancji(inst);
-    return { instancjaId: inst.id, ...widokTypu(typ, aktywny), zdrowie: zdr, zdrowieProcent: Math.round(zdr * 100), zamontowanaW: inst.zamontowanaW,
+    return { instancjaId: inst.id, ...widokTypu(typ, aktywny, opcje), zdrowie: zdr, zdrowieProcent: Math.round(zdr * 100), zamontowanaW: inst.zamontowanaW,
         zatarta: typ.slot === 'silnik' && czescZatarta(inst), naprawy: inst.naprawy || 0 };
 }
 // opcje.nazwy: obiekt { idPojazdu: 'Nazwa' } albo funkcja (id) => nazwa (rdzeń zna nazwy z JSON-ów pojazdów); brak = nazwa równa id.
@@ -405,10 +444,10 @@ export function migawka(stan, katalog, opcje = {}) {
     const nazwaPojazdu = (id) => { const n = typeof opcje.nazwy === 'function' ? opcje.nazwy(id) : (opcje.nazwy || {})[id]; return typeof n === 'string' && n ? n : id; };
     const widokPojazdu = (id) => ({ id, nazwa: nazwaPojazdu(id), aktywny: id === akt, czesci: SLOTY.map((s) => {
         const iid = stan.pojazdy[id].zamontowane[s.klucz]; const inst = stan.instancje[iid]; const typ = pobierzTyp(katalog, inst.typId);
-        return { slot: s.klucz, slotEtykieta: s.etykieta, grupa: s.grupa, instancja: widokInstancji(inst, typ, id) };
+        return { slot: s.klucz, slotEtykieta: s.etykieta, grupa: s.grupa, instancja: widokInstancji(inst, typ, id, opcje) };
     }) });
     const magazyn = Object.values(stan.instancje).filter((i) => !i.zamontowanaW).map((i) => ({ i, typ: pobierzTyp(katalog, i.typId) })).filter((x) => x.typ)
-        .map(({ i, typ }) => widokInstancji(i, typ, akt));
+        .map(({ i, typ }) => widokInstancji(i, typ, akt, opcje));
     const ctxPal = akt && opcje.paliwoPojazdu ? opcje.paliwoPojazdu(akt) : null;
     const tabelaPal = opcje.paliwa || PALIWA_DOMYSLNE;
     let paliwo = null;
@@ -433,7 +472,7 @@ export function migawka(stan, katalog, opcje = {}) {
         wersja: stan.wersja, monety: stan.monety, aktywnyPojazd: akt, sloty: SLOTY.map((s) => ({ ...s })), grupy: GRUPY.map((g) => ({ ...g })),
         pojazdy: Object.keys(stan.pojazdy).map(widokPojazdu),
         magazyn,
-        sklep: [...katalog.typy.values()].map((t) => widokTypu(t, akt)),
+        sklep: [...katalog.typy.values()].map((t) => widokTypu(t, akt, opcje)),
         bledyKatalogu: [...katalog.bledy]
     };
 }
@@ -453,7 +492,7 @@ export function obsluzZadanie(stan, katalog, zad, opcje = {}) {
         case 'zamontuj': {
             const pid = zad.pojazdId || stan.aktywnyPojazd;
             const przedPal = opcje.paliwoPojazdu ? opcje.paliwoPojazdu(pid) : null;
-            w = zamontuj(stan, katalog, pid, zad.instancjaId);
+            w = zamontuj(stan, katalog, pid, zad.instancjaId, opcje);
             // wymiana silnika na inny rodzaj paliwa: bak jest spuszczany (paliwo przepada)
             const poPal = w.ok && przedPal && opcje.paliwoPojazdu ? opcje.paliwoPojazdu(pid) : null;
             if (poPal && poPal.rodzaj !== przedPal.rodzaj) {

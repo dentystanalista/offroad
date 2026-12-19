@@ -22,8 +22,11 @@ function przeksztalc(kod) {
 
 export function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export async function uruchom({ root, adres = '?nowyzapis&odblokuj', pojazd = null, teren = null, ziarno = 1, trasaStartowa = false } = {}) {
+// pojazdyZrodlo: folder z zamrożonymi plikami pojazdów <id>/pojazd.json (domyślnie tests/dane/pojazdy-1.0, jeśli istnieje), żeby strojenie JSON-ów
+// w grze nie psuło testów regresji. null = pojazdy prosto z folderu gry (root/pojazdy).
+export async function uruchom({ root, adres = '?nowyzapis&odblokuj', pojazd = null, teren = null, ziarno = 1, trasaStartowa = false, pojazdyZrodlo } = {}) {
     root = path.resolve(root);
+    if (pojazdyZrodlo === undefined) { const d = path.join(root, 'tests', 'dane', 'pojazdy-1.0'); pojazdyZrodlo = fs.existsSync(d) ? d : null; }
     Math.random = mulberry32(ziarno);
     let zrodlo = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
     if (!trasaStartowa) zrodlo = zrodlo.replace(/\/\/ <trasa-startowa>[\s\S]*?\/\/ <\/trasa-startowa>/, '');   // testy jeżdżą po terenie wskazanym w scenariuszu, nie po trasie startowej gry
@@ -43,7 +46,9 @@ export async function uruchom({ root, adres = '?nowyzapis&odblokuj', pojazd = nu
     const fetchAtrapa = async (u) => {
         const s = typeof u === 'string' ? u : u.href;
         let plik; try { plik = s.startsWith('file:') ? new URL(s) : new URL(s, bazaUrl); } catch (e) { return { ok: false, status: 404 }; }
-        const p = decodeURIComponent(plik.pathname);
+        let p = decodeURIComponent(plik.pathname);
+        const mp = /\/pojazdy\/([^/]+)\/pojazd\.json$/.exec(p);
+        if (pojazdyZrodlo && mp) { const zamrozony = path.join(pojazdyZrodlo, mp[1], 'pojazd.json'); if (fs.existsSync(zamrozony)) p = zamrozony; }
         if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) return { ok: false, status: 404 };
         const t = fs.readFileSync(p, 'utf8');
         return { ok: true, status: 200, json: async () => JSON.parse(t), text: async () => t };

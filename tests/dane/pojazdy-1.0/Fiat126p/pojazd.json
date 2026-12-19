@@ -1,0 +1,94 @@
+{
+  "id": "fiat_126p",
+  "nazwa": "Fiat 126p",
+  "opis": "Lekki samochód z napędem na tył",
+  "grafika": {
+    "nadwozie": "auto.png",
+    "kolo": "kolo.png",
+	"szerokosc": 189,
+	"wysokosc": 80,
+	"przesuniecieY": 16,
+	"przesuniecieX": -1
+  },
+  "pojazd": {
+    "masa": 3.8,
+    "momentBezwladnosci": 500,
+    "rozstawKol": 46,
+    "opory": 0.0003,
+    "wplywStoku": 1.1,
+    "momentWPowietrzu": 0.08,
+    "dachWysokosc": 55,
+    "dachPolDlugosc": 45,
+    "tolerancjaDachu": 6
+  },
+  "silnik": {
+    "mocSilnika": 0.049,
+    "maxPredkoscWPrzod": 33,
+    "maxPredkoscWTyl": -8,
+    "maxPredkoscObwoduKola": 24.5,
+	"czasNarastaniaGazu": 1,
+	"czasOpadaniaGazu": 0.5
+  },
+    "momentSilnika": {
+    "obrotyMaxRpm": 5000,
+    "obrotyJaloweRpm": 850,
+    "punkty": [
+      [700, 0], [800, 18.5], [1000, 29], [1500, 32.5], [2000, 35], [2500, 36.5], [3000, 37],
+      [3500, 36], [4000, 34.5], [4500, 32.5], [4800, 30], [4900, 29], [5000, 0]
+    ]
+  },
+  "paliwo": { "pojemnoscBakuL": 26, "rezerwaL": 3, "rodzaj": "benzyna", "jalowyLNaH": 0.7 },
+  "naped": {
+    "rozdzialNapeduTyl": 100,
+    "rozdzialNapeduPrzod": 0
+  },
+  "skrzynia": {
+  "przelozeniaBiegow": [3.5, 2.1, 1.31, 1.0],
+  "biegOdniesienia": 4,        
+  "przelozenieWsteczne": 4.2,
+  "czasZmianyBiegu": 0.3
+  },
+  "hamulce": {
+    "silaHamowania": 0.6,
+    "rozdzialHamowaniaTyl": 40,
+    "rozdzialHamowaniaPrzod": 60
+  },
+  "swiat": {
+    "grawitacja": 0.15
+  },
+  "kola": {
+    "promienKola": 13.05,
+    "momentBezwladnosciKola": 7
+  },
+  "opony": {
+    "cisnienieOpony": 2.0,
+    "szerokoscOpony": 6.85,
+    "grubloscOpony": 5.43,
+    "wspSztywnosciOpony": 0.020,
+    "sztywnoscFelgi": 3.0,
+    "tlumienieOpony": 0.2,
+    "dlugoscStykuOdniesienia": 16,
+    "wplywStykuNaPrzyczepnosc": 0.3,
+    "wplywStykuNaSztywnoscPoslizgu": 1.0,
+    "oporToczeniaOpony": 0.005
+  },
+  "przyczepnosc": {
+    "przyczepnosc": 1.9,
+    "przyczepnoscSlizgowa": 1.0,
+    "sztywnoscPoslizgu": 0.2,
+    "sztywnoscPoslizguHamulca": 15.0
+  },
+  "zawieszenie": {
+    "dlugoscSprezyny": 8,
+    "skokSprezyny": 5,
+    "sztywnoscSprezyny": 0.138,
+    "tlumienieAmortyzatora": 0.5,
+    "sztywnoscOdbojnika": 1.5,
+    "tlumienieOdbojnika": 0.5,
+    "predkoscRozprezania": 7
+  },
+  "osie": {
+    "tyl": {"sztywnoscSprezyny": 0.207, "skokSprezyny": 4},
+    "przod": {}
+  }
+}
