@@ -22,7 +22,7 @@
     "tolerancjaDachu": 6
   },
     "nadwozie": {
-	  "przeswit": 8,
+	  "przeswit": 15,
 	  "obrys": [[-50, 0],[50,0], [0,15]]
   },
   "silnik": {
