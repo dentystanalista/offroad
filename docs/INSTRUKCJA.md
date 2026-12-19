@@ -174,6 +174,8 @@ Kampania odblokowuje trasy po kolei (kolejność w `trasy.json`). Trasy spoza li
 | `?skalapaliwa=X` | skala zużycia paliwa (domyślnie 10) |
 | `?nawierzchnie=0` | wszystkie nawierzchnie jak gleba (porównania A/B) |
 
+Zamiast parametrów adresu (np. przy uruchamianiu pliku z dysku) można ustawić stałe na górze `main.js`: `ODBLOKUJ_WSZYSTKIE_POJAZDY = true` (odblokowuje pojazdy z listy `POJAZDY_W_GRZE`) i `MONETY_TESTOWE = liczba` (ustawia monety przy każdym uruchomieniu; `null` = wyłączone). Parametr adresu `?monety=N` ma pierwszeństwo. Po testach przywróć `false` i `null`.
+
 ## 10. Porady
 
 - Na stromym podjeździe nie dociskaj gazu na wysokich obrotach: włącz ogranicznik (9 lub 8) albo wrzuć niższy bieg i reduktor.
@@ -273,6 +275,11 @@ Efektywne przełożenie biegu *i*: `g = przelozenie_i / przelozenie_odniesienia`
 **`momentSilnika`** (krzywa): `{ obrotyMaxRpm, obrotyJaloweRpm, punkty: [[obr/min, Nm], ...] }`. Obroty w punktach rosnąco, ostatni punkt najlepiej 0 Nm przy `obrotyMaxRpm` (ogranicznik). Gra **normalizuje krzywą do maksimum = 1**, więc `mocSilnika` to siła w szczycie momentu.
 
 **`paliwo`:** `{ pojemnoscBakuL, rezerwaL, rodzaj: "benzyna"|"diesel", jalowyLNaH, bsfcGNaKWh?, mocBezKrzywejKW? }`. Pojazd bez sekcji nie zużywa paliwa.
+
+**`nadwozie`** (bryła nadwozia, patrz krok C; brak sekcji = obrys domyślny): `{ przeswit, obrys }`.
+- `przeswit` (px, ≥ 0): odległość najniższego punktu nadwozia od ziemi, gdy koła stoją na płaskim, poziomym terenie. Brak = 0,6 × średni promień koła. To jedyny parametr, który ustala wysokość nadwozia nad ziemią.
+- `obrys`: lista co najmniej 3 punktów `[lx, hy]` (`lx` do przodu od środka masy, `hy` w górę od najniższego punktu; najniższy punkt jest przesuwany do `hy = 0` automatycznie). Kształt i prześwit są niezależne. Brak = prostokąt między kołami, od spodu do dachu (`dachWysokosc`).
+- Prześwit nominalny liczy gra z ugięcia sprężyn i opon pod ciężarem; panel F3 pokazuje obok niego wartość zmierzoną (przy aucie pochylonym, np. Ursus z różnymi kołami, różnią się o kilka px). Podgląd: Shift+F10.
 
 **`wytrzymalosc`:** mnożniki żywotności części pojazdu (> 0, 1 = bazowo): `sprezyna`, `tlumik`, `sprzeglo`, `skrzynia`, `silnik`, `klocki`, `opona`, `oponaUderzenia`, `kierowca`.
 
@@ -406,6 +413,20 @@ M  =  Σ ( rx · fy − ry · fx )          (moment względem środka masy, rx, 
 ```
 
 Całkowanie to **semi-implicit Euler**: najpierw prędkości (`vx += Fx/masa · dt`, `vy`, `omega += M/I · dt`), potem pozycje i kąt. W powietrzu (żadne koło nie dotyka) gaz obraca auto o `momentWPowietrzu` (przód w górę), wsteczny w drugą stronę, a obrót powoli wygasa (1% na klatkę).
+
+### 14.8b. Bryła nadwozia (kolizja obrysu z terenem)
+
+Włączana stałą `NADWOZIE_KOLIZJE` w `main.js` albo klawiszem Shift+F7. Dla każdego punktu kontaktu obrysu (wierzchołki i punkty co ok. 8 px na krawędziach), który leży poniżej terenu:
+
+```
+wnikanie   = (y punktu − wysokość terenu) / √(1 + nachylenie²)         (wzdłuż normalnej terenu)
+m_ef       = 1 / (1/masa + (ramię)² / momentBezwladnosci)               (masa efektywna w kierunku normalnej)
+Fn         = ω0² · m_ef · wnikanie + 2ζ · ω0 · m_ef · (−vn, tylko gdy punkt wnika)      (Fn ≥ 0)
+Ft         = −clamp( NADWOZIE_TARCIE_LEPKIE · m_ef,styczna · vt , ±μ · Fn )
+μ          = NADWOZIE_TARCIE · przyczepnoscSlizgowa nawierzchni pod punktem
+```
+
+Siła `Fn·n + Ft·t` dodaje się do `Fx`, `Fy`, a moment do `M` jak siły kół. Stałe w `main.js`: `NADWOZIE_CZESTOSC` (ω0, 3), `NADWOZIE_TLUM_WZGL` (ζ, 0,8), `NADWOZIE_TARCIE` (0,5), `NADWOZIE_TARCIE_LEPKIE` (3). Ponieważ sztywność wynika z masy efektywnej, kontakt jest stabilny w każdym pojeździe; zbyt duże ω0 (powyżej ok. 5) grozi drganiami. Auto zawieszone na brzuchu nie kończy próby; dach nadal kończy ją po `tolerancjaDachu` klatek jak dotąd. Wyłączony przełącznik = fizyka identyczna jak w 1.0.
 
 ### 14.9. Paliwo
 
@@ -556,6 +577,8 @@ Klucz `uwaga` w sekcjach jest ignorowany (komentarz). Pojazd bez wpisu w `cenyPo
 | **F10** | dokładny narożnik uskoku wł./wył. |
 | **F11** | ogranicznik przeregulowania tarcia wł./wył. |
 | **F12** / **F2** | ściany (wspinanie) wł./wył. |
+| **Shift+F7** | kolizje bryły nadwozia wł./wył. (stała `NADWOZIE_KOLIZJE` w `main.js`; opis w 14.8b) |
+| **Shift+F10** | pokaż obrys nadwozia i linię ziemi w spoczynku |
 
 Przełączniki F6/F8/F10/F11/F12 służą do porównań A/B przy strojeniu fizyki.
 
@@ -573,5 +596,8 @@ Stan gracza (monety, odblokowane pojazdy, magazyn, zamontowane części, zużyci
 
 - `node tests/fizyka/ab.mjs`: 45 przebiegów (3 pojazdy × 3 trasy × 5 skryptów wejść) porównywanych z zapisanym odniesieniem z wersji 1.0 (`tests/dane/fizyka-odniesienie.json`) bit w bit. Zmiana, która ma nie zmieniać zachowania gry, musi to przejść. Po celowej zmianie zachowania odniesienie zapisuje się na nowo: `node tests/fizyka/ab.mjs --zapisz`. Opcja `--baza <folder>` porównuje na żywo z inną kopią gry.
 - `node tests/fizyka/promien.test.mjs`: test promienia odniesienia (napęd i walidacja).
+- `node tests/fizyka/nadwozie.test.mjs`: obrys i prześwit nadwozia (walidacja, zgodność nominalnego ze zmierzonym).
+- `node tests/fizyka/nadwozie-kolizje.test.mjs`: kolizje bryły (zawieszenie na słupie, stabilność, tarcie).
+- `node tests/fizyka/nadwozie-trasy.mjs`: przejazdy 3 aut × 3 tras z kolizją nadwozia i bez, pilnuje stabilności.
 - `node tests/fizyka/hamsilnik.test.mjs`: test hamowania silnikiem (zjazd, luz, walidacja).
 - Harness (`tests/fizyka/harness.mjs`) uruchamia prawdziwy `main.js` w Node z atrapami DOM i dźwięku, ze stałym krokiem czasu i deterministycznym `Math.random`.
