@@ -1,0 +1,363 @@
+# Autko – Change log
+
+Fizyka jest w `main.js`, rysowanie koła w `kolo.js`. Wpisy od najnowszych.
+Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
+
+## Odłożone / pomysły na później
+
+- **Wytrzymałość zależna od pojazdu i od części:** żywotności elementów (sprężyny, tłumiki, sprzęgło, skrzynia, silnik, klocki, płyn) mają być różne w każdym pojeździe (np. w Ursusie C-330 sprzęgło zużyło się bardzo szybko) i modyfikowane przez zakup lepszych części. Zrobione w 0.39: sekcja `wytrzymalosc` w JSON pojazdu i mnożniki z ulepszeń.
+
+- **Trwałe zużycie** (zrobione w 0.41; zostaje ekonomia i wymiana części):: zużycie części zostaje po wyjściu do menu, co jakiś czas trzeba wymieniać części. Kod modelu pisany pod to: stan zużycia osobny od próby, przypisany do pojazdu, zapisywalny i wczytywalny (`zapiszUszkodzenia` / `wczytajUszkodzenia`). Do rozstrzygnięcia: ochrona startu i zerowanie przy nowej próbie, wartość minimalna, żeby zużycie nie tworzyło błędnego koła, koszt wymiany.
+- **Hamulce:** model zużycia klocków i przegrzewania płynu jest w 0.37; do zrobienia zostaje wymiana klocków po kilku trasach (razem z trwałym zużyciem).
+- System uszkodzeń, dalsze etapy: zawieszenie jest w 0.35, sprzęgło i skrzynia w 0.36, silnik i hamulce w 0.37, opony w 0.39, kierowca w 0.40 (model zniszczeń gotowy). Zasady: fizyka bez zmian, zero losowości, progi z danych.
+- Kolizja podwozia nadwozia z terenem (punkty podwozia z siłą jak w oponie, prześwit jako parametr, zestaw podwyższający): plan jest, odłożony, nie zamknięty.
+- Skalowanie parametrów siłowych (zawieszenie, opony, hamulce) przy innej masie pojazdu: reguły do spisania w instrukcji dla ChatGPT po ustaleniu masy (maluch: masa 3,8 = 650 kg, ok. 171 kg na jednostkę).
+- Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
+
+
+## 1.1 (w toku) – fundament A: zapis gry
+
+- **Migracja zapisu:** zapis ma wersję (`WERSJA_ZAPISU`), a przejścia między wersjami opisują funkcje w `MIGRACJE` (`stanGracza.js`). Zapis w starszej wersji jest migrowany krok po kroku zamiast kasowany; zapis nowszy niż gra jest odrzucany z komunikatem. Na razie wersja zapisu to nadal 1, więc zapisy z 1.0 wczytują się dokładnie jak dotąd (sprawdzone testem na prawdziwym zapisie 1.0).
+- **Kopia zapasowa:** zapis, którego nie da się wczytać (uszkodzony lub z nowszej wersji), jest przed nadpisaniem zachowany w przeglądarce pod kluczem `autko.stanGracza.kopia`.
+- **Eksport i import zapisu:** w menu głównym „Eksportuj zapis” (pobiera plik `autko-zapis-RRRR-MM-DD.json`) i „Importuj zapis” (walidacja, migracja, potwierdzenie, kopia obecnego zapisu, odświeżenie gry). Import przyjmuje też surowy zapis z `localStorage`. Nowy moduł `ui/zapis.js`; logika w `stanGracza.js`, podmiana stanu w `main.js`.
+- **Testy:** nowy folder `tests/` (`node tests/zapis.test.mjs`, 14 testów) z danymi odniesienia z wersji 1.0 w `tests/dane/`.
+- Fizyka bez zmian.
+
+## 1.1 (w toku) – fundament B: napęd i hamulce świadome promienia koła
+
+- Nowy opcjonalny parametr `promienOdniesienia` (sekcja `kola`, osiowy): promień, dla którego podane są `mocSilnika`, `maxPredkoscObwoduKola` i `silaHamowania`. Brak parametru = promień koła danej osi, więc wszystkie dotychczasowe pojazdy jeżdżą **identycznie jak w 1.0** (45 przebiegów porównanych bit w bit).
+- Gdy `promienKola` jest inny niż `promienOdniesienia`: siła napędowa i hamowania na gruncie skaluje się o `promienOdniesienia / promienKola`, prędkość maksymalna na biegu o `promienKola / promienOdniesienia`, obroty silnika przy danej prędkości odwrotnie. Hamulec ma stały moment, więc większe koło trudniej zablokować.
+- `tests/fizyka/`: harness uruchamiający prawdziwy `main.js` w Node, test A/B (`ab.mjs`) z odniesieniem z 1.0 i test promienia (`promien.test.mjs`).
+- Bez zmian: opór toczenia, bezwładność koła, geometria zawieszenia, grafika (etap 1.2).
+
+## 1.1 (w toku) – hamowanie silnikiem (B2) i poprawki z testów
+
+- **Hamowanie silnikiem:** nowy opcjonalny parametr `silnik.hamowanieSilnikiem` (ułamek momentu szczytowego, domyślnie 0 = wyłączone, więc dotychczasowe zachowanie bez zmian). Przy puszczonym gazie silnik hamuje auto, rosnąco z obrotami i przez przełożenie (na niskim biegu z reduktorem mocno). Wcześniej przy puszczonym gazie silnika w ogóle nie było czuć: obroty tylko podążały za kołami.
+- **F3:** trzy stany: grupa 1 (tryby i zużycie), grupa 2 (pozycja, prędkość, zawieszenie), wyłączone. Długie wiersze grupy 1 są zawijane.
+- **Domyślna trasa:** po uruchomieniu gry wybrana jest „Polne i leśne drogi” (zaznaczona na liście tras).
+- **Eksport zapisu:** w nazwie pliku jest też godzina i minuta.
+- Test: `tests/fizyka/hamsilnik.test.mjs`; test A/B nadal identyczny z 1.0 (hamowanie silnikiem wyłączone).
+
+## 1.0 – wydanie
+
+- Ostateczny audyt 0.51: spójność tras (karty, `trasy.json`, `opisTerenu`), dane części i pojazdów, uruchomienie w przeglądarce bez błędów i bez brakujących plików (poza grafikami tras).
+- Trasa „Błotnisty las” w wersji z hopkami, dołami i wybojami (`tereny/blotyTeren.js`).
+- Miniatury pojazdów w menu „Wybór auta” działają (usunięte `loading='lazy'` z miniatur tworzonych poza drzewem DOM, które przeglądarka wtedy w ogóle nie pobierała; to samo dotyczy miniatur tras).
+- Karty tras: nazwy i opisy zgodne z `opisTerenu`, każda trasa ma własną grafikę `tereny/<nazwa pliku trasy>.png`.
+- Polskie znaki w nazwach i opisach dwóch tras, usunięty komentarz `//tutaj` z `interface.js`.
+
+## 0.51 – salon pojazdów (kupno Ursusa i Samuraja) i nawierzchnia „asfalt”
+
+- **Kupowanie pojazdów:** w menu „Wybór auta” zablokowane pojazdy mają na przycisku napis „KUP · cena”. Pierwsze kliknięcie prosi o potwierdzenie (4 s), drugie kupuje: pobiera pieniądze i odblokowuje pojazd z kompletem części fabrycznych. Menu pokazuje saldo. Gdy brakuje środków, komunikat mówi ile.
+- Ceny są w `ekonomia.json` w sekcji `cenyPojazdow` (domyślnie Ursus C-330 8000 zł, Samurai 12 000 zł). Pojazd bez wpisu nie jest do kupienia; Fiat 126p jest pojazdem startowym.
+- `ODBLOKUJ_WSZYSTKIE_POJAZDY` ustawione na `false` (do testów nadal działa `?odblokuj` w adresie).
+- Nowe żądanie `kup-pojazd` w `stanGracza.js` (funkcja `kupPojazd`), pole `salon` w migawce stanu gracza.
+- **Nawierzchnia `asfalt`:** przyczepność statyczna 1,30, ślizgowa 1,20, sztywność poślizgu 1,15, opór toczenia 0,85. Wygląd jak gleba, ale z ciemnoszarym paskiem asfaltu na wierzchu zamiast zielonego. Działa w `rodzajPodloza`, `motyw` i w mnożnikach opon (`nawierzchnie.asfalt`).
+- Bez asfaltu i bez zakupów wszystko działa jak w 0.50.
+
+## 0.50 – ogranicznik obrotów silnika
+
+- Klawisze **9** (90%) i **8** (80%) włączają ogranicznik obrotów; ponowne naciśnięcie tego samego klawisza lub **0** wyłącza. Ustawienie zostaje między próbami.
+- Ogranicznik płynnie zdejmuje moment silnika w ostatnich 5% przed limitem (na podstawie obrotów kół i silnika), także przy kręceniu silnika na luzie i podczas zmiany biegu. Pedał gazu, sprzęgło i HUD działają jak dotąd.
+- Automat zmienia bieg w górę ok. 4% przed limitem, żeby auto nie utknęło na ograniczniku.
+- HUD: napis „OBROTY · LIMIT 90%” i niebieska kreska limitu na pasku obrotów. Tabela klawiszy w instrukcji ma nowy wiersz.
+- Ograniczenie: ogranicznik tnie tylko moment silnika; obroty napędzane przez koła (zjazd, hamowanie silnikiem) mogą go przekroczyć.
+- `odswiezHud`: odczyt wysokości tylko poza menu.
+- Test: przy wyłączonym ograniczniku wyniki bit w bit jak 0.49; Ursus na stoku 20% i 30%: max obroty 91,2% (limit 90%) i 80,1% (limit 80%), zużycie silnika spada z 0,148 do ok. 0,007.
+
+## 0.48 – opony a nawierzchnie (bieżnik pasuje do podłoża)
+
+Każda opona może mieć własne mnożniki dla wybranych nawierzchni (błoto, piasek, lód, śnieg, żwir, skała, gleba), nakładane na mnożniki samej nawierzchni z `nawierzchnie.js`. Jodełka z Ursusa może więc wygrywać w błocie i piasku, a na glebie czy lodzie nie dawać nic ponad zwykłą oponę, i odwrotnie: opona zimowa z kolcami lepsza na lodzie, gorsza w błocie.
+
+- **Pola** (każdy wpis nawierzchni, brak pola = 1, zakres 0.1–5): `przyczepnosc` (skrót: statyczna i ślizgowa naraz), `przyczepnoscStatyczna`, `przyczepnoscSlizgowa`, `sztywnoscPoslizgu`, `oporToczenia`.
+- **Pojazd** (`pojazd.json`): `nawierzchnieOpon` = bieżnik fabryczny obu osi; `osie.tyl.nawierzchnie` / `osie.przod.nawierzchnie` = nadpisanie danej nawierzchni dla jednej osi.
+- **Część w slocie opony** (`oponaTyl`, `oponaPrzod`): `efekty.nawierzchnie` – mnożone przez wartości z pojazdu. Sklep pokazuje je w opisie, np. „Błoto: przyczepność +50%, sztywność poślizgu +50%, opór toczenia -50%”.
+- **Fizyka:** w pętli styku mnożniki opony danej osi (tył = oś napędzana w Ursusie) są nakładane na materiał pod konkretnym punktem styku; bez wpisu dla danej nawierzchni dokładnie jak w 0.47. Shift+F9 (nawierzchnie wył.) wyłącza też czynniki opon.
+- **Walidacja:** nieznana nawierzchnia, nieznane pole albo wartość poza zakresem w pliku pojazdu = błąd wczytania z czytelnym komunikatem; w części = część odrzucona przy wczytaniu katalogu. `efekty.nawierzchnie` dozwolone tylko w slotach opon.
+- **Testy:** A/B 0.47 ↔ 0.48 bit w bit (4 tereny × stara fizyka / skrzynia z krzywą, bez czynników, same jedynki i czynniki na nawierzchni, której teren nie ma): różnic 0. Mechanika: opona z bonusem tylko na błoto i piasek jedzie na glebie i lodzie identycznie jak seryjna, na błocie i piasku dalej; opona zamontowana z garażu działa, ta sama opona w magazynie nie.
+- **Uwaga do strojenia:** na stoku Ursus w błocie reaguje na `sztywnoscPoslizgu` i `oporToczenia`; sama `przyczepnosc` prawie nie zmienia wyniku (ogranicza go sztywność poślizgu i przełożenie, nie przyczepność). W piasku pomaga głównie niski `oporToczenia`, a `sztywnoscPoslizgu` działa tam nieliniowo (zbyt duża potrafi pogorszyć wynik), więc dobieraj ją ostrożnie.
+- Przykładowe części: `czesci/opona_tyl_jodelka_blotna.json` (Ursus) i `czesci/opona_tyl_lodowa.json` (wszystkie pojazdy). Nowe pliki trzeba dopisać do `czesci/katalog.json`.
+
+## 0.47 – trasy z metą, kampania i bonus za ukończenie
+
+- **Meta:** teren może zadeklarować długość w `opisTerenu.dlugoscM` (metry; start x = 0, meta w x = dlugoscM · 50 px). Dojechanie do mety kończy próbę z powodem „Trasa ukończona” (ekran „TRASA UKOŃCZONA” zamiast „KONIEC GRY”). Wywrotka, zatarcie itp. w tej samej klatce wygrywają. Dystans liczony do premii jest przycinany do długości trasy. Brak pola albo wartość < 100 / nie liczba = teren bez mety (z ostrzeżeniem), czyli stare tereny działają jak dotąd.
+- **Kampania (`trasy.json`):** lista plików tras w kolejności odblokowywania. Pierwsza jest otwarta od początku, każda następna po ukończeniu poprzedniej. Trasy spoza listy (testowe) są zawsze dostępne. Zablokowanej trasy rdzeń nie wczytuje (`gra:teren-status` z `ok: false`, `zablokowany: true`, `wymagana`, `blad`). Zły lub brakujący plik = wszystkie trasy dostępne. Do testów: `ODBLOKUJ_WSZYSTKIE_TRASY = true` w main.js albo `?trasy=wszystkie`.
+- **Postęp (`stan.trasy`):** dla każdej trasy z metą `{ukonczona, najlepszyM, ukonczenia}`, zapisywane także przy wyjściu do menu przed metą (najlepszy dystans). Format zapisu bez zmiany wersji, stare zapisy wczytują się z pustym postępem.
+- **Bonus:** za PIERWSZE ukończenie trasy: `ekonomia.json` → `ukonczenieTrasy` (`bonus` + `bonusZaKm` · długość w km; robocze 200 + 200/km). Kolejne ukończenia dają tylko zwykłe premie za dystans i wysokość.
+- **Dla UI:** migawka stanu gracza ma `trasy: { kampania: [id…], wszystkieOtwarte, lista: { id: { odblokowana, wymagana, wymaganaNazwa, ukonczona, najlepszyM, ukonczenia, nazwa, dlugoscM, kolejnosc, wKampanii } } }`. `gra:koniec-proby` ma nowe pola: `trasaId`, `dlugoscM`, `trasaUkonczona`, `premiaUkonczenia`, `pierwszeUkonczenie`, `odblokowanoTrase {id, nazwa}`, `kampaniaUkonczona`, `najlepszyM` (`premiaRazem` i `monetyRazem` zawierają bonus). `gra:teren-status` ma `id`, `dlugoscM`, `zablokowany`, `wymagana`, `blad`.
+- **Na planszy (main.js):** brama mety (szachownica) w świecie gry, pasek postępu „X / dlugoscM m” u góry ekranu (`rysujPostepTrasy`), na ekranie przegranej na trasie z metą dopisek „(62% trasy)”.
+- **Interfejs menu tras:** karty zablokowane (przyciemnione, „Zablokowana”, informacja co trzeba ukończyć), ukończone („✓ Ukończona (2×)”, zielony pasek), pasek postępu najlepszego dystansu, tag „Trasa: 5 km”. Klik w zablokowaną pokazuje powód, nic nie wysyła do rdzenia. Menu terenów odświeża stan przy każdym otwarciu.
+- **Testy:** A/B 0.46 = 0.47 bit w bit (tereny 1, 2, 3, 5, stara fizyka i skrzynia z krzywą, skutki wł./wył.; dodatkowo z metą ustawioną daleko). Test mechaniki (tereny testowe 100–200 m): blokady i odblokowania, bonus tylko za pierwsze ukończenie, kwoty (konto = monety + premia + bonus), przycięcie dystansu, rekord nie spada po gorszej próbie, wyjście do menu przed metą, zapis i wczytanie (także zapis bez pola `trasy`), ukończenie całej kampanii, `?trasy=wszystkie`, błędne `dlugoscM` i `trasy.json`. Test UI w przeglądarce (Chromium): blokady, komunikaty, postęp, ✓, brak błędów JS.
+
+## 0.46 – zatarcie silnika i druciarska naprawa
+
+- **Zatarcie:** silnik zużyty w 100% zaciera się i próba kończy się z powodem „Silnik się zatarł” (komunikat modelu, ekran końca). Premie za przejechany dystans i zebrane monety są wypłacane normalnie. Działa tylko przy włączonych skutkach zużycia (Shift+F8 wyłącza, jak dla paliwa i kierowcy). Fizyka bez zmian: zatarcie to tylko warunek końca próby.
+- **Blokada startu:** dopóki zatarty silnik jest zamontowany, kolejna próba się nie zaczyna (ekran końca: „Silnik zatarty. Napraw go awaryjnie albo wymień w garażu”). Blokada przetrwa zamknięcie i ponowne wczytanie gry (zdrowie silnika 0% w stanie gracza).
+- **Druciarska naprawa (zadanie garażu `napraw-silnik`):** podnosi zdrowie zatartego silnika do 20% (ok. 12 minut typowej jazdy; siła napędu ok. ×0,76 z powodu zużycia 80%). Koszt 100 monet. Jedna naprawa na silnik; wyjątek (żeby gracz bez grosza nie utknął): kto ma mniej monet niż cena, może naprawić ponownie i płaci tyle, ile ma (nawet 0). Naprawa działa tylko na zatarty silnik i tylko poza jazdą.
+- **Wymiana:** zatarty silnik można też zdjąć (zamontować inny z magazynu) i zezłomować.
+- **Parametry:** `ekonomia.json`, sekcja `naprawaSilnika` (`cena`, `zdrowie` 0..1); błędna wartość = domyślna z ostrzeżeniem.
+- **Dla UI:** migawka stanu gracza ma `naprawaSilnika` (`zatarty`, `mozliwa`, `koszt`, `darmowa`, `cena`, `zdrowiePoNaprawie`, `naprawy`, `powod`), a każda część w `instancja` ma `zatarta` i `naprawy`. `gra:koniec-proby` ma pole `silnikZatarty`. Szczegóły: `instrukcja-zatarcie.md`.
+- **Testy:** A/B 0.45 = 0.46 bit w bit (tereny 1, 2, 3, 5, stara fizyka i skrzynia z krzywą, skutki wł./wył.; dodatkowo silnik wstępnie zużyty w 50%). Test mechaniki: zatarcie, blokada startu, garaż, naprawa (koszt, zdrowie, model), druga naprawa, bankructwo, wymiana i złomowanie, zapis i ponowne wczytanie, skutki wył., ekonomia.json.
+- **Interfejs (0.46):** w garażu blok „Druciarska naprawa” (widoczny tylko przy zatartym silniku; cena, tryb „za darmo”, powód odmowy), napis ZATARTY przy silniku i w magazynie, przycisk „Stacja paliw” w stopce. Nowy ekran stacji paliw (`ui/stacja.js`, DOM jak garaż i sklep; zastępuje nieużywaną wersję na canvasie): stan baku, ceny paliw, tankowanie za 50/100/200 zł i do pełna. `ui/ekrany.js` ustawia `window.pokazEkran` (garaż i sklep wołały je, a nic go nie definiowało). Poprawka CSS: `.garaz-potwierdzenie` miało `display:flex` nadpisujące `.ukryte`, więc pytanie „Zezłomować?” było widoczne cały czas i wypychało układ garażu. Przetestowane w prawdziwej przeglądarce (Chromium) z rdzeniem `stanGracza.js`: 42 sprawdzenia, w tym pełne zadania `napraw-silnik` i `tankuj`.
+- **Zmiany użytkownika przed 0.46:** sprzęgło przy pełnym zużyciu przenosi 50% momentu (`sprzegloSpadekMomentu` 0,35 → 0,50); wybite amortyzatory schodzą do 30% tłumienia (`spadekTlumienia` 0,60 → 0,70); panel F3 przesuwa się razem z kamerą (`ctx.translate(0, Math.round(kameraY))`); pliki terenów w podfolderze `tereny/`; `skrzynia.js`: `OBROTY_SPRZEGLA` 0,5 → 0,35 (mniej „ślizgania” sprzęgła, np. przy podjeżdżaniu pod górę silnik ma ok. 45% obrotów zamiast ok. 58%).
+
+## 0.45 – ekonomia: premie za dystans i wysokość (`ekonomia.js`, `ekonomia.json`)
+
+- **Premia za dystans:** na końcu próby gracz dostaje 10 monet za każde pełne 100 m i dodatkowo 50 za każdy pełny kilometr (150 monet za pierwszy km). Liczy się najlepszy dystans do przodu od startu (cofanie nie odejmuje, kręcenie się w miejscu nic nie daje). Parametry w `ekonomia.json` (`premiaDystansu`: `coMetrow`, `kwota`, `coWiekszyDystans`, `kwotaWiekszego`); brak pliku lub błędna wartość = domyślne z `ekonomia.js` z ostrzeżeniem w konsoli.
+- **Premia za wysokość (opcjonalna, per teren):** naliczana tylko na terenach z `opisTerenu.premiaWysokosci: true`; domyślnie 5 monet za każde pełne 10 m zdobytej wysokości względem startu (najwyższy punkt, opadanie nie odejmuje). Wartości robocze w `ekonomia.json` (`premiaWysokosci`).
+- **Kiedy wypłata:** raz na próbę, przy końcu gry (każdy powód) oraz przy wyjściu do menu w trakcie jazdy. Start zablokowany brakiem paliwa nic nie wypłaca. Monety trafiają do stanu gracza i są zapisywane razem ze zużyciem części.
+- **Dla UI:** zdarzenie `gra:koniec-proby` z podsumowaniem próby (dystans, wysokość, monety zebrane, premie, razem, saldo, zużyte paliwo w litrach i monetach, zysk netto). Ekran końca gry w canvasie pokazuje te same pozycje. „Dystans” na ekranie końca to teraz najlepszy dystans, a nie pozycja w chwili końca.
+- **Fizyka bez zmian:** test A/B 0.44 = 0.45 bit w bit (tereny 1, 2, 3, 5, stara fizyka i skrzynia z krzywą, skutki wł. i wył.).
+- **W testach:** teren 5 jest sprawdzany przez użytkownika w ramach 0.45.
+- **Nie zrobione, do decyzji:** zatarcie silnika i „druciarska” naprawa awaryjna (patrz wcześniejsza dyskusja); zasiłek niepotrzebny, bo zużycie tylko pogarsza parametry i nie blokuje jazdy.
+
+## 0.44 – nawierzchnie (etap 2: ściany)
+
+- **Zmiany użytkownika w 0.44 (UI i tereny):** poprawione błędne wyświetlanie wskaźnika paliwa; dodane 4 testowe trasy (razem z `teren_nawierzchnie.js` i terenami 1–5 do testów z ekonomią).
+- **Ściany (F12):** tarcie koła o pionową krawędź terenu używa materiału z miejsca krawędzi (`nawierzchniaWX(xGruntu + w.dx)`, ten sam `rodzajPodloza(x)`). Mnożniki: przyczepność statyczna i ślizgowa (limity `maxStat`, `maxSl`) oraz sztywność poślizgu. Opór toczenia nie dotyczy ścian. Na glebie bez zmian (A/B 0.43 = 0.44 bit w bit: tereny 1, 2, 3 i 5, stara fizyka i skrzynia z krzywą, skutki wł. i wył.).
+- **Sprawdzone:** limity tarcia na ścianie dla wszystkich 7 materiałów są dokładnie limitami gleby razy mnożniki z tabeli, a rzeczywiste tarcie nie przekracza limitu. Wspinanie po niewysokich stopniach (do 10 px) nie używa ściany, a od 12 px auto staje przy ścianie niezależnie od materiału (to zachowanie sprzed 0.43).
+- **Wygładzanie granic materiałów:** niepotrzebne, nie wprowadzone. Testy granic (płasko i na stoku, gaz, hamulec, zablokowane koła, wąskie pasy, cały teren testowy) nie wykazały szarpnięć większych niż na jednolitym materiale. Wrócimy do tego, jeśli pojawią się na konkretnym terenie.
+
+## 0.43 – nawierzchnie (etap 1)
+
+- **Fizyka podłoża (`nawierzchnie.js`):** materiał pod każdym punktem styku koła daje cztery mnożniki istniejących wartości: przyczepność statyczną, przyczepność ślizgową, sztywność poślizgu i opór toczenia. Gleba = same jedynki, więc na glebie gra liczy się dokładnie jak w 0.42 (test A/B bit w bit: 3 tereny, stara fizyka i skrzynia z krzywą, skutki wł. i wył.).
+- **Skąd materiał:** z tego samego `rodzajPodloza(x)`, którego używa renderer (id: gleba, piasek, blotko, skala, zwir, snieg, lod), więc wygląd i fizyka się nie rozjeżdżają. Teren bez `rodzajPodloza` ma materiał z `opisTerenu.motyw`, teren bez metadanych = gleba. Opcjonalnie plik terenu eksportuje `nawierzchnie` (nadpisania tabeli) albo `parametryNawierzchni(x)` (pełne przejęcie). Błędne wartości i wyjątki = gleba plus jedno ostrzeżenie w konsoli.
+- **Gdzie w kodzie:** pętla styków w `krokFizyki`. Materiał dla styku `c` to `nawierzchniaWX(xGruntu + c.dx)`, gdzie `xGruntu` to pozycja koła użyta w `gruntPodKolem`. Mnożniki: `maxStatyczne`, `maxSlizgowe`, sztywność poślizgu (przeniesiona do pętli po stykach; w gałęzi zablokowanego koła mnożnik tylko w dół, bo `3 * masa` to granica stabilności), opór toczenia ważony wagami styków `c.w`.
+- **Tabela robocza:** gleba 1/1/1/1, piasek 0.80/0.75/0.75/2.50, błoto 0.55/0.45/0.60/2.00, skała 1.25/1.15/1.20/0.80, żwir 0.90/0.85/0.90/1.40, śnieg 0.45/0.35/0.50/1.80, lód 0.15/0.10/0.35/0.60 (kolejność: statyczna, ślizgowa, sztywność, opór). Wartości do strojenia.
+- **Przełączniki:** Shift+F9 albo `?nawierzchnie=0` w adresie = wszystkie nawierzchnie jak gleba (do porównań A/B). F3: wiersz „Podłoże” przy każdym kole. HUD: `daneHud.nawierzchnia` (id i mnożniki, null w powietrzu), do wykorzystania przez Gemini.
+- **Uwaga:** pliki terenów z `opisTerenu.motyw` innym niż gleba i bez `rodzajPodloza` mają teraz fizykę tego materiału na całej trasie (zgodnie z tym, co pokazuje renderer).
+- **Etap 2 (nie zrobione):** ściany (F12) nadal tarcie jak gleba; ewentualne wygładzanie granic materiałów, jeśli okaże się potrzebne (testy granic: brak szarpnięć).
+- Poprawka z kamery (Math.round) już w pliku użytkownika; kamera pionowa bez zmian.
+
+## 0.42 – paliwo (bak, zużycie, tankowanie)
+
+- **Model zużycia (`paliwo.js`):** przepływ [l/h] = (jałowy + bsfc · P[kW] / (1000 · gęstość)) · skala · mnożnik silnika, gdzie P = moment z krzywej `momentSilnika` (Nm) × gaz × obroty. Zużycie zależy więc od obciążenia i obrotów, a pod górę na jedynce na kilometr schodzi dużo więcej niż na płaskim. Jedna stała skali `SKALA_PALIWA` (domyślnie 10; `?skalapaliwa=X` w adresie) reguluje tempo, dane pojazdów zostają realistyczne.
+- **Dane:** sekcja `paliwo` w JSON pojazdu (pojemność baku w litrach, rezerwa, rodzaj, zużycie na biegu jałowym), `paliwa.json` (ceny, gęstość, bsfc benzyny i diesla), część-silnik może mieć `efekty.paliwo` (rodzaj, mnożnik zużycia). Rodzaj paliwa należy do silnika; wymiana na silnik innego paliwa spuszcza bak (paliwo przepada).
+- **Stan gracza:** poziom paliwa jest per pojazd i zapisuje się jak zużycie części (restart klawiszem R nie dolewa paliwa). Nowa operacja `tankuj` (kwota 50/100/200 monet lub „do pełna” = tyle, na ile stać gracza), migawka ma `paliwo`, `paliwa` (z cenami) i `kwotyTankowania`; części-silniki mają `paliwoRodzaj`.
+- **Koniec paliwa:** poniżej `rezerwaL` rezerwa (HUD), po wyczerpaniu moc silnika spada do zera w ciągu 4 s („opary”, `PALIWO_OPARY_S`), potem koniec próby („Skończyło się paliwo”; tylko przy włączonych skutkach, Shift+F8). Pusty bak = próba się nie zaczyna („Zatankuj w garażu”); jeśli gracza nie stać nawet na litr, dostaje darmową rezerwę i zdarzenie `gra:paliwo-awaryjne`.
+- **HUD i diagnostyka:** `daneHud.paliwo` (patrz `instrukcja-dla-gemini-paliwo.md`), linia „Paliwo” w F3.
+- **Testy:** v41 = v42 bit w bit (3 tereny, stary i nowy napęd, pełny bak; skutki WYŁ oraz pierwsze 300 klatek ze skutkami WŁ); jałowy 0,70 l/h i moc max Fiata 15,3 kW; opary i koniec gry; blokada startu i awaryjna rezerwa; tankowanie (kwoty, „do pełna”, zły rodzaj, brak monet); wymiana silnika na diesla; zapis i wczytanie; przełączanie pojazdów z osobnymi bakami; przepływy 0.41 bez regresji; stanGracza 36 testów.
+- **Kalibracja (skala 1, pełny gaz, boty na terenach 1/2/3/5):** Fiat ≈ 5,4 l/h, C-330 ≈ 6,4–7,3 l/h, Samuraj ≈ 16 l/h. Przy skali 10 pełny bak starcza na ok. 29 min (Fiat 26 l), ok. 40 min (C-330, 45 l diesla) i ok. 15 min (Samuraj 40 l). Pojemności i jałowy w JSON-ach to wartości robocze do strojenia.
+
+## 0.41 – integracja sklepu i garażu (stan gracza) z rdzeniem gry
+
+- **Stan gracza w grze:** `main.js` wczytuje katalog części (`czesci/`) i stan (`localStorage`, klucz `autko.stanGracza`). Monety są teraz w `stan.monety` (zbierane monety trafiają od razu do stanu, zapis na końcu próby i przy wyjściu do menu). Odblokowany jest tylko Fiat126p (`ODBLOKUJ_WSZYSTKIE_POJAZDY`, `?odblokuj`); `?monety=N` ustawia monety, `?nowyzapis` zaczyna od zera.
+- **Zdarzenia:** `gra:zadanie` (kup, zamontuj, zlomuj, ustaw-pojazd) → `gra:zadanie-wynik` + `gra:stan-gracza`; `gra:pytanie-stan` odświeża zużycie przed odpowiedzią. Po starcie rdzeń sam wysyła stan (pierwsze pytanie z `index.html` szło, zanim moduł ruszył). Garaż i sklep są zablokowane podczas jazdy. Wybór zablokowanego pojazdu w menu daje `gra:pojazd-status` z `ok: false`.
+- **Wynik operacji dla UI:** `kup` → `czescId`, `nazwa`; `zamontuj` → `zdjeta` (= `zdjetaCzesc`: nazwa, zdrowie, zdrowieProcent); migawka ma `nazwa` pojazdu.
+- **Części wpływają na model:** mnożniki parametrów (sztywność sprężyn, tłumienie, udział hamulców, opony, moc silnika) działają zawsze (Shift+F8 wyłącza tylko skutki zużycia); wytrzymałość każdego slotu mnoży się z wytrzymałością pojazdu i ulepszeń (stałe zużycia są teraz per oś: sprężyna, tłumik, klocki, opona); `trwaloscKlockow`/`odpornoscPlynu` z części.
+- **Trwałe zużycie włączone** (`ZUZYCIE_TRWALE = true`): każda część ma własne zużycie, zdjęta wraca do magazynu z tym, co jej zostało; zużycie jest zapisywane per slot (`eksportujZuzycie` / `importujZuzycie`). Kierowca regeneruje się po przejeździe. `false` = jak do 0.40.
+- **Testy:** v40 = v41 bit w bit (3 tereny × stary/nowy napęd, skutki WYŁ; pierwsze 300 klatek ze skutkami WŁ); stałe zużycia identyczne przy mnożnikach 1; eksport/import okrągły; przepływy w grze (zakup → montaż → efekt, zapis i wczytanie zużycia, blokada pojazdu i garażu, zmiana pojazdu z garażu); stanGracza 36 testów.
+
+## Znane problemy / w toku
+
+- **Wywrotka przy cofaniu pod pionową ścianę (po 0.22).** Gdy oś uniesionego koła znajdzie się nad szczytem ściany, narożnik trafia do obwiedni pionowej, a nie do bloku ściany. Nachylenie styku dochodzi do ok. 6,6, więc siła pozioma `F · nachylenie` jest wielokrotnie za duża (w logu: Mn = 1055 w jednym podkroku). Do sprawdzenia: obcięcie nachylenia w `nachylenieStyku()` do ±3 (test A/B). Wartości ±2 i ±1,5 psują podjazd pod ścianę 30 px, więc nie schodzić poniżej 3. Właściwa naprawa (narożniki tuż pod osią w bloku ściany, z penetracją prostopadłą) czeka na decyzję.
+- Podjazd na ścianę 20 px jest wolniejszy przy `MARGINES_SCIANY = 0` (ok. 202 → 276 klatek do przodu, 208 → 405 do tyłu).
+- Drgania ugięcia ok. 0,1–0,4 px przy staniu przy uskoku nie są w pełni wyjaśnione.
+
+## 0.40 – zdrowie kierowcy (etap 6 systemu uszkodzeń)
+
+- **Model:** kierowcę obciążają przeciążenia nadwozia: pionowe ponad 1 g (lądowania, dobicia zawieszenia) i wzdłużne (hamowanie, przyspieszanie). Przeciążenie to średnia z klatki (nowe całki `nzSuma`, `nxSuma` w `obciazenia.js`, tylko do odczytu, bez zmian w CSV), wygładzona filtrem ok. 65 ms, więc pojedyncze piki z podkroków nie liczą się, a liczy się czas trwania. Dawka = (g − 1,5)² · czas, przeciążenie liczone najwyżej jako 6 g (pojedyncze rozbicie nie zabija od razu). Poniżej 1,5 g kierowcy nic nie jest.
+- **Skutek:** zdrowie kierowcy 0..1 (zużycie `kierowca`), komunikaty przy 50% i 80%. Gdy zdrowie się wyczerpie, próba kończy się („Kierowca nie wytrzymał przeciążeń”), o ile skutki uszkodzeń są włączone (Shift+F8).
+- **Regeneracja:** po przejeździe kierowca odzyskuje zdrowie (`kierowcaRegeneracja` = 1: pełne; 0,5 = połowa), także przy trwałym zużyciu. Samo zdrowie w trakcie jazdy się nie regeneruje.
+- **Kalibracja** (jazda z wciśniętym gazem po terenach, `zywotnoscKierowcyMin` = 10, `kierowcaRefNaMin` = 300): teren 2 ok. 5 min do utraty sił, teren 3 i 5 ok. 11–12 min, teren 1 praktycznie bez ryzyka.
+- **Miękkie zawieszenie:** daje mniejsze przeciążenia tylko wtedy, gdy ma odpowiednio większy skok. Test lądowania z 0,9 m: sprężyny ×0,5 i skok ×2 → szczyt 5,0 g → 3,8 g, dawka −54%. Same miększe sprężyny bez zwiększenia skoku (`skokSprezyny`) siadają na odbojniku (ugięcie statyczne 41% → 83% skoku) i są gorsze od bazowych. To zachowanie wynika z modelu i jest ważne przy projektowaniu pojazdów (ChatGPT).
+- **Wytrzymałość i interfejs:** nowa część `kierowca` w sekcji `wytrzymalosc` (JSON i ulepszenia). `daneUszkodzen`: `kierowca` (zużycie 0..1), `kierowcaPoziom` 0/1/2 oraz `kierowcaPrzeciazenie` (chwilowe przeciążenie w g). F3: linia „Kierowca”. Zapis w wersji 5 (1–4 nadal się wczytują).
+- Test: jazda bit w bit jak w 0.39 (skutki wyłączone, 3 tereny, stary i nowy model napędu; pierwsze 300 klatek ze skutkami), testy modułu (stanie, spadek swobodny, filtr, ograniczenie 6 g, regeneracja, ochrona startu, wytrzymałość ×2, zapis), lądowania i koniec próby w grze.
+- Do dostrojenia przez Ciebie: `kierowcaProg`, `kierowcaGMax`, `kierowcaRefNaMin`, `zywotnoscKierowcyMin`, `kierowcaFiltrKlatki`.
+- Model zniszczeń gotowy (zawieszenie, sprzęgło, skrzynia, silnik, hamulce, opony, kierowca). Dalej: trwałe zużycie między trasami, wymiana części, sklep.
+
+## 0.39 – zużycie opon i wytrzymałość zależna od pojazdu (etap 5 systemu uszkodzeń)
+
+- **Opony – bieżnik** (`uszkodzenia.js`, osobno tył i przód): zużywa się od pracy tarcia w poślizgu (buksowanie, hamowanie, ślizg), `zywotnoscOponMin` = 30 (tylna oś napędzana; replay logów 0.33: 26–37 min, przód praktycznie się nie zużywa). Od zużycia 50% przyczepność (`przyczepnosc` i `przyczepnoscSlizgowa`) spada, do −35% przy 100%.
+- **Opony – przebicie:** uderzenia w felgę (opona dobita do końca) sumują uszkodzenie: liczy się `nFelgaMax` ponad próg 6; przy sumie 150 opona jest przebita (logi: teren 5 ok. 60% na przejazd, teren 2 ok. 15–40%, teren 3 ok. 2%). Przebita opona w 10 s traci ciśnienie (do ×0,35), przyczepność spada o 25%, opór toczenia rośnie do ×3, więc auto jedzie na miękkiej oponie i feldze. Przebicie zostaje do końca próby (przy trwałym zużyciu: do wymiany).
+- **Skutek:** podmiana parametrów osi (jak sprężyny): `przyczepnosc`, `przyczepnoscSlizgowa`, `cisnienieOpony`, `oporToczeniaOpony`; współczynniki zaokrąglone do 0,01.
+- **Wytrzymałość zależna od pojazdu:** opcjonalna sekcja `wytrzymalosc` w JSON pojazdu (mnożniki żywotności części, patrz `instrukcja-wytrzymalosc-pojazdu.md`), plus mnożniki z ulepszeń (`gra:ulepszenia` z `wytrzymalosc`). Efektywna żywotność = bazowa × pojazd × ulepszenie. Wymaga nowego `pojazd.js` (sekcje `skrzynia`, `momentSilnika` i `wytrzymalosc` przekazywane dalej; walidacja nazw i wartości).
+- **Interfejs:** `daneUszkodzen`: `oponaTyl`, `oponaPrzod` (bieżnik 0..1) z poziomem 0/1/2 (poziom 2 także po przebiciu) oraz nowe pola `oponaTylPrzebita`, `oponaPrzodPrzebita` (bool). F3: linia „Opony”.
+- **Pod trwałe zużycie:** zapis w wersji 4 (wersje 1–3 nadal się wczytują); bieżnik i przebicie zostają przy `rozpocznijPrzejazd(stan, true)`.
+- Test: wytrzymałość 1 = stałe zużycia bit w bit jak w 0.38; jazda bit w bit jak w 0.38 (skutki wyłączone, 3 tereny, stary i nowy model napędu; pierwsze 300 klatek ze skutkami); ×2 daje połowę zużycia we wszystkich 13 stałych; testy bieżnika, przebicia, wycieku, zapisu, `pojazd.js`, replay logów i upadek z 13 m w grze.
+- Do dostrojenia przez Ciebie: `zywotnoscOponMin`, `oponaUderzeniaProg`, `oponaUderzeniaZyw`, `oponaGripSpadek`, parametry wycieku.
+- Dalej: kierowca (wytrzymałość), potem trwałe zużycie między trasami i wymiana części.
+
+## 0.38 – modyfikatory hamulców pod ulepszenia
+
+- **`trwaloscKlockow`** (domyślnie 1): ile razy wolniej zużywają się klocki (2 = dwa razy dłużej). **`odpornoscPlynu`** (domyślnie 1): ile razy mniej nagrzewa się płyn od tego samego hamowania (2 = do przegrzania trzeba dwa razy więcej hamowania). Zakres 0,1..10, nieprawidłowe wartości są pomijane.
+- Ustawianie: zdarzenie `gra:ulepszenia` z `detail = { trwaloscKlockow, odpornoscPlynu }` (można podać jedno z pól) albo `ustawModyfikatory(uszk, {...})` z `uszkodzenia.js`. Modyfikatory nie są zużyciem: nie czyści ich nowy przejazd ani reset, nie ma ich w zapisie zużycia (ulepszenia będą zapisywane osobno, przy trwałym zużyciu).
+- Mechanizm przegrzewania płynu bez zmian: przy wartościach 1 wynik jest ten sam co w 0.37. Zmienia się tylko ilość ciepła dodawana do płynu.
+- Test: jazda bit w bit jak w 0.37 (skutki wyłączone, 3 tereny, stary i nowy model napędu; pierwsze 300 klatek ze skutkami); moduł: ×2 daje dokładnie połowę zużycia / temperatury, drugi parametr nie rusza pierwszego; w grze: zdarzenie działa.
+- Nie zmieniono domyślnej żywotności klocków (`zywotnoscKlockowHamowan` = 60 pełnych hamowań z 50 km/h): hamowanie 75 → 20 km/h to ok. 2,1 takiego hamowania, więc klocki starły się po ok. 29 cyklach.
+
+## 0.37 – zużycie silnika i hamulców (etap 4 systemu uszkodzeń)
+
+- **Silnik** (`uszkodzenia.js`): zużycie z trzech źródeł. (1) obciążenie: moment · obroty², (2) ogranicznik obrotów (czas powyżej 97%), (3) przegrzanie: „temperatura” z mocy cieplnej (moment · obroty) dzielonej przez chłodzenie powietrzem, które rośnie z prędkością jazdy (w postoju o połowę gorsze, pełne od 30 km/h), bezwładność 20 s. Typowa jazda daje temperaturę ok. 0,6–0,75, a dociskanie gazu w miejscu ok. 1,2. Do tego jazda na zbyt niskich obrotach pod obciążeniem (poniżej 30% obrotów przy momencie > 50%): ciągła niszczy silnik w 0,3 żywotności. Skutki: do −30% mocy przy zużyciu 100% i chwilowo do −20% przy przegrzaniu (od temperatury 0,95); mnożą siłę napędową razem ze sprzęgłem i skrzynią.
+- **Hamulce:** klocki (osobno tył i przód) zużywają się proporcjonalnie do energii hamowania osi. Od zużycia 50% hamulec słabnie, do −40% przy 100%. Płyn hamulcowy ma osobną „temperaturę” w pełnych hamowaniach z 50 km/h bez ostygania: stygnie z czasem 90 s; od 2,5 (ok. 3 hamowania z rzędu) siła hamowania spada, do −50% przy 4,5; spadek mija po ostygnięciu. Skutek przez podmianę udziału hamowania osi (jak sprężyny).
+- **Żywotność:** `zywotnoscSilnikaMin` = 60 (typowa jazda, replay logów 0.33: 59–91 min zależnie od terenu), `zywotnoscKlockowHamowan` = 60 pełnych hamowań z 50 km/h (przód zużywa się szybciej, ok. 105 vs 77 energii na hamowanie). Logi 0.33 nie zawierały hamowania, więc hamulce skalibrowano pomiarami w symulacji (hamowanie z 20/35/50/70 km/h).
+- **Dane (`obciazenia.js`):** nowe kolumny napędu `M_obr_sum`, `M_obr2_sum`, `czasNiskie`.
+- **Interfejs:** `daneUszkodzen`: `silnik` (zużycie 0..1, poziom 0/1/2) oraz nowe części `hamulecTyl`, `hamulecPrzod` (zużycie klocków 0..1, poziom 0/1/2) i `hamulecPlyn` (chwilowe przegrzanie płynu 0..1, poziom 0 chłodny, 1 słabnie, 2 mocno przegrzany; mija po ostygnięciu). Komunikaty: „Silnik: traci moc”, „Hamulec z tyłu: klocki się zużywają”, „Płyn hamulcowy: przegrzewa się” itd. F3 pokazuje silnik i hamulce.
+- **Pod trwałe zużycie:** zapis w wersji 3 (wersje 1 i 2 nadal się wczytują). Przy `rozpocznijPrzejazd(stan, true)` zostają zużycie silnika i klocków, a stygną temperatura silnika i płyn hamulcowy.
+- Test: skutki wyłączone = jazda bit w bit jak w 0.36 (losowe hamowania w skrypcie jazdy, stary i nowy model napędu, tereny 1–3); skutki włączone, pierwsze 300 klatek identyczne; testy modułu (silnik, hamulce, płyn, trwałość, zapis v2/v3); replay logów; w grze: 5 hamowań pod rząd wydłuża drogę z 73 do 140 klatek, po 4,5 min postoju wraca do 72; dociskanie gazu pod ścianą 2,5 min daje temperaturę 1,17 (silnik 14,5%, sprzęgło 33,5%).
+- **Równolegle z Gemini (warstwa wizualna):** dodany szkielet sklepu i garażu (do dopięcia po zakończeniu modelu zniszczeń); poprawione skalowanie grafik karoserii (zmiany w `render/auto.js`: zamiast sztywnych szerokości i wysokości używane są wartości importowane z pliku JSON pojazdu); poprawiona grafika Suzuki Samurai.
+- Dalej: opony (przebicie, jazda na feldze), kierowca, wypadanie biegu, trwałe zużycie między trasami (wymiana części).
+
+## 0.36 – zużycie sprzęgła i skrzyni (etap 3 systemu uszkodzeń)
+
+- **Sprzęgło** (`uszkodzenia.js`): okładzina zużywa się od energii poślizgu ponad próg 0,15 (różnica obrotów silnika i kół razy moment) plus przegrzanie (suma z wygasaniem 8 s, dodatkowe zużycie powyżej progu). Skutki: od zużycia 50% sprzęgło przenosi coraz mniej momentu (do −35% przy 100%), a przegrzane chwilowo do −25%. Ciągły poślizg (np. dociskanie gazu pod ścianą) zużywa sprzęgło ok. 5× szybciej niż zwykła jazda.
+- **Skrzynia:** trzy składniki, sumowane do jednego zużycia 0..1. (1) zębatki: zmęczenie od obciążenia L = moment silnika × przełożenie względne, wykładnik 3 (pierwszy bieg obciąża ok. 40× mocniej niż czwarty); (2) synchronizatory: za każdą zmianę biegu różnica obrotów silnika sprzed zmiany i kół na nowym biegu (zmiana na luz nie liczy się); (3) udary napędu: tarcie napędzanych kół > 3× obciążenie statyczne (lądowanie z kręcącymi się kołami). Skutki: do −10% siły napędowej i do 2× dłuższa przerwa przy zmianie biegu przy zużyciu 100%. Wypadanie biegu na razie nie jest zrobione.
+- **Żywotność:** `zywotnoscSprzeglaMin` = 40 i `zywotnoscSkrzyniMin` = 90 (typowa jazda, kalibracja na logach 0.33: sprzęgło 31–68 min, skrzynia 61–232 min zależnie od terenu). Współczynniki kalibracyjne (`poslizgRefNaMin`, `zebRefNaMin`, `synRefNaMin`) zostają, zmieniasz tylko żywotność.
+- **Pod trwałe zużycie:** stan napędu jest częścią zapisu (`zapiszUszkodzenia` wersja 2; wersja 1 nadal się wczytuje). Nowa funkcja `rozpocznijPrzejazd(stan, trwale)`: przy `trwale = true` zużycie części zostaje, zerują się tylko temperatury, cykle w toku, ochrona startu i komunikat. Przełącznik `ZUZYCIE_TRWALE` w `main.js` (domyślnie `false`: każda próba od zera). Zmiana pojazdu zawsze zeruje zużycie, a wczytywanie per pojazd dojdzie razem z trwałym zużyciem.
+- **Dane (`obciazenia.js`):** nowe kolumny napędu `E_poslizgSprz`, `L_sum`, `L_max` i `<oś>_tarcieMax`. `skrzynia.js`: pole `obrotyKolPot` (obroty kół na aktualnym biegu także w czasie przerwy) i `mnoznikPrzerwy`.
+- **Interfejs:** `daneUszkodzen.sprzeglo` / `skrzynia` (zużycie 0..1) z poziomami 0/1/2 (od 50% i 80%), komunikaty „Sprzęgło: ślizga się”, „Skrzynia: zużyta” itd. F3 pokazuje zużycie napędu. Shift+F8 wyłącza także skutki napędu.
+- Test: skutki wyłączone = jazda bit w bit jak w 0.35 (stary i nowy model napędu, tereny 1–3); skutki włączone, pierwsze 300 klatek identyczne; testy modułu (sprzęgło, zębatki, synchronizatory, udary, ochrona startu, tryb trwały, zapis v1 i v2); replay logów 0.33; jazda w grze z przyspieszonym zużyciem; restart w trybie trwałym.
+- Dalej: silnik; potem opony i kierowca; hamulce (zużycie klocków, przegrzanie płynu) i trwałe zużycie między trasami.
+
+## 0.35 – zużycie zawieszenia (etap 2 systemu uszkodzeń: sprężyny i amortyzatory)
+
+- Nowy moduł `uszkodzenia.js` (logika bez DOM-u, deterministyczny, stan do zapisu i wczytania). Czyta z `obciazenia.js` to, co zebrano w klatce, i liczy zużycie osobno dla tylnej i przedniej osi.
+- **Sprężyna:** zmęczenie metodą Minera. Amplituda cyklu a = siła w sprężynie / obciążenie statyczne koła (z energii sprężyny); cykl zamyka 3 klatki spokoju, a do sumy idzie jego szczyt. Życie N(a) = 1000 · (a/3)^-5, więc podwojenie amplitudy to ok. 32× większe zużycie; poniżej a = 1,4 nic się nie zużywa. Osobny składnik **udarowy**: energia odbojnika ponad próg 1,0 w cyklu (mocne lądowanie).
+- **Amortyzator:** praca (energia tłumika w klatce) plus przegrzanie (suma z wygasaniem 10 s; dodatkowe zużycie powyżej progu). Energia tłumika w klatce jest ucinana do 6 · (energia sprężyny + odbojnika + 0,5), co odsiewa fałszywe piki z krawędzi ścian (w logach n = 70–89 w jednej klatce przy energii sprężyny ok. 0,3).
+- **Skutki w grze:** sprężyna traci do 30% sztywności, amortyzator do 60% tłumienia (proporcjonalnie do zużycia). Na granicy klatki `main.js` podmienia `k.p` na zamrożoną kopię parametrów osi (współczynniki zaokrąglone do 0,01, więc obiekt zmienia się rzadko). Przy zużyciu 0 `k.p` jest dokładnie parametrami bazowymi. **Shift+F8** wyłącza skutki (zużycie dalej się liczy), do porównań A/B.
+- **Żywotność:** `zywotnoscSprezynyMin` = 25 i `zywotnoscTlumikaMin` = 30 na górze `uszkodzenia.js` (`PARAMETRY_DOMYSLNE`); jedna liczba, zmiana nie wymaga niczego więcej. Sprężyna: 25 min dotyczy zmęczenia typowej jazdy (średnia z logów 0.33), udary skracają czas na ostrych terenach. Na logach 0.33: teren 3 ok. 25–33 min, teren 2 ok. 14–17 min, teren 5 ok. 9–11 min (sprężyna); amortyzator ok. 22–33 min. `odbojnikSkala = 0` wyłącza udary.
+- **Ochrona startu:** przez pierwsze 300 klatek (5 s) próby nic się nie zużywa (lądowanie ze startowej wysokości 120 px to nie jazda). Zużycie zeruje się przy każdej nowej próbie.
+- **Interfejs:** `daneUszkodzen` jest teraz wypełniane (`dostepne = true`): `sprezynaTyl/Przod` i `amortyzatorTyl/Przod` jako zużycie 0..1 i poziom 0 (poniżej 50%), 1 (od 50%), 2 (od 80%); pozostałe części dalej −1. `komunikat` pojawia się przy przekroczeniu poziomu (np. „Sprężyna z tyłu: osłabiona”) na 2 s. F3 pokazuje zużycie w procentach.
+- Test: skutki wyłączone = ta sama jazda co w 0.34 bit w bit (stary i nowy model napędu, tereny 1–3); skutki włączone, pierwsze 300 klatek identyczne. Testy modułu: wartości cykli, skala 32×, udar, filtr pików, determinizm, zapis i wczytanie, współczynniki; replay logów 0.33; jazda w grze z przyspieszonym zużyciem (parametry osi się zmieniają, bez NaN, Shift+F8 przywraca bazowe).
+- Dalej: opony (przebicie, jazda na feldze), silnik, skrzynia, sprzęgło, kierowca; progi poziomów i skutki do dostrojenia po jazdach testowych.
+
+## 0.34.1 – dopuszczone motywy `snieg` i `lod`
+
+- `main.js` przepuszczał tylko pięć motywów podłoża; `render/teren.js` od Gemini zna też `snieg` i `lod`, więc te dwa zostałyby zamienione na `gleba`. Lista rozszerzona. Poza tym bez zmian (fizyka identyczna).
+
+## 0.34 – haki dla warstwy graficznej (Gemini), fizyka bez zmian
+
+- Nowy plik `render/teren.js` (na razie zaślepka rysująca płaski zielony teren jak dotąd; Gemini podmienia go na docelowy). Eksporty: `przygotujTeren(ctx, opisTerenu)` (raz po wczytaniu terenu) i `rysujTeren(ctx, canvas, poczatekX, wysokoscTerenu, rodzajPodloza, motywDomyslny)` (co klatkę). Wyjątek z tego modułu nie zatrzymuje gry: po pierwszym błędzie `main.js` wraca do wbudowanego prostego rysowania.
+- Metadane terenu (opcjonalne eksporty pliku terenu): `opisTerenu = { nazwa, opis, motyw }` i `rodzajPodloza(x)`. Motywy: `gleba`, `piasek`, `skala`, `zwir`, `blotko` (od 0.34.1 także `snieg`, `lod`). Brak eksportów lub nieznany motyw = `gleba` (z ostrzeżeniem w konsoli); renderer zawsze dostaje funkcję `rodzajPodloza`. Zdarzenie `gra:teren-status` ma teraz `detail.opis` (opis terenu albo `null`).
+- `rysujInterfejs` dostaje 6. argument `daneUszkodzen` (na razie `dostepne: false`, części `-1`, poziomy `0`), żeby Gemini mógł przygotować kontrolki zużycia; zapełni go model uszkodzeń. `interface.js` musi tolerować ten argument.
+- Gradient nieba jest tworzony raz (a nie co klatkę).
+- Warstwa graficzna (Gemini, opis do 0.34): interfejs z kontrolkami zużycia (sprężyny przód/tył, amortyzatory przód/tył, opony przód/tył, silnik, skrzynia, kierowca); poprawione wyświetlanie biegu (R przy jeździe do tyłu); urozmaicony teren w `render/teren.js` (gleba, piasek, skała, żwir, błotko; śnieg i lód w przygotowaniu) z danymi `export const opisTerenu = {nazwa, opis, motyw}`.
+- Test: ta sama jazda co w 0.33 bit w bit (stary i nowy model napędu, tereny 1–3, F-przełączniki, restart); testy metadanych (poprawne, brak, zły motyw, wczytanie z pliku), błędu w module graficznym i kształtu `daneUszkodzen`.
+
+## 0.33 – obciążenia na klatkę (etap 1 systemu uszkodzeń, tylko odczyt)
+
+- Nowy moduł `obciazenia.js` (logika bez DOM-u): zbiera 24 podkroki fizyki do jednego wiersza na klatkę, osobno dla tylnej i przedniej osi. Bufor ok. 60 s (3600 klatek). Fizyka nie czyta z niego niczego i niczego do niego nie zmienia.
+- Zawieszenie i opona (na oś): `nMax`, `nSr` (siła zawieszenia / obciążenie statyczne koła), prędkość ściskania i rozprężania, dobicie odbojnika (px i czas), energia odbojnika i tłumika, szczyt energii sprężyny, dobicie opony do felgi (px, `nFelgaMax`), ugięcie opony jako % grubości, poślizg i energia poślizgu, energia hamulca (przybliżona), prędkość obwodowa koła, czasy w kontakcie i w powietrzu.
+- Nadwozie: `nz` (przeciążenie pionowe w g: 1 = stoi, 0 = spadek, >1 = lądowanie), `nx` (wzdłużne), przyspieszenie kątowe, prędkość obrotowa.
+- Napęd „na zapas”: energia napędu, proxy poślizgu sprzęgła, czas na ograniczniku obrotów i powyżej 90% obrotów, zdarzenia zmiany biegu (z–do, obroty przed zmianą), liczniki zmian biegu i reduktora, obroty, rpm, moment, bieg, stan reduktora, gaz, hamulec, nachylenie terenu, licznik dachu.
+- Klawisze: **Shift+F4** zapisuje CSV (`autko-obciazenia.csv`; wiersze `#` z metadanymi: pojazd, masa, obciążenie statyczne, liczba podkroków); F3 pokazuje szczyty z ostatniej sekundy. Zwykły F4 (rejestrator kontaktu) działa jak dotąd.
+- Zmiana interfejsu (Gemini; haki w `main.js` są w 0.34): wygląd terenu (nowy `render/teren.js`, zmienne podłoże, opcjonalne eksporty `opisTerenu` i `rodzajPodloza` w plikach terenu), karty terenów i pojazdów w menu oraz kontrolki zużycia podzespołów w HUD (szósty argument `rysujInterfejs`: `daneUszkodzen`, na razie z `dostepne = false`). Kontrakt: `odpowiedz-dla-gemini-teren-menu-hud.md`. Po dostarczeniu plików podłączam je w `main.js`.
+- Test: ta sama jazda co w 0.32 bit w bit (stary i nowy model napędu, tereny 1–3, F-przełączniki, restart). Koszt: ok. 0,01–0,1 ms na klatkę.
+- W danych z testów widać piki n na pojedynczych klatkach rzędu 25–100 na terenach 2/3/5 (uskoki, ściany). Progi uszkodzeń nie mogą opierać się na gołym maksimum; potrzebny filtr albo energia na klatkę (etap 2).
+
+## 0.32 – krzywa momentu silnika
+
+- Wprowadzono trzy pojazdy: **Fiat 126p** (uznany za gotowy, wzorzec do przeliczania innych), **Ursus C-330** (statystyki w dopracowaniu) i **Suzuki Samurai** (statystyki w dopracowaniu, grafika jeszcze tymczasowa, bez docelowej).
+- Nowa, opcjonalna sekcja `momentSilnika` w pojazd.json: `obrotyMaxRpm`, `obrotyJaloweRpm`, `punkty` [[obr/min, Nm], ...] (obroty rosnąco). Gra normalizuje krzywą do maksimum, więc `mocSilnika` to siła w szczycie momentu. Walidacja i tabela (interpolacja liniowa) w `skrzynia.js` (`przygotujMoment`, `momentWzgledny`); `pojazd.js` przekazuje sekcję dalej.
+- Z krzywą siła napędowa = `mocSilnika · g · moment(obroty silnika)`; obroty silnika to te same, które liczy skrzynia (z „sprzęgłem” przy ruszaniu), więc na postoju silnik ma moment z obrotów jałowych. Zastępuje dotychczasowy liniowy spadek siły z prędkością (`maxPredkoscWPrzod`, `maxPredkoscWTyl` przy krzywej nie mają wpływu).
+- Przy krzywej ogranicznik prędkości obwodowej kół jest tylko zabezpieczeniem (działa w ostatnich 3% limitu), bo obroty ogranicza krzywa. Prędkość maksymalna na biegu: `maxPredkoscObwoduKola / g`. Bez krzywej ogranicznik działa jak dotąd (liniowo).
+- Obroty jałowe z krzywej (`obrotyJaloweRpm / obrotyMaxRpm`); `obrotyJalowe` w `skrzynia` razem z krzywą jest błędem.
+- Nowe pola: `stanDzwieku` i `daneHud` dostały `obrotyRpm`, `obrotyMaxRpm` (0 bez krzywej) i `moment` (0..1). Panel F3 pokazuje obroty w obr/min i moment.
+- Bez sekcji `momentSilnika` pojazd jedzie dokładnie jak w 0.31 (test: bit w bit na terenach 1–3, także z przełącznikami F i restartem).
+- Wniosek ze strojenia malucha: opór toczenia opon (`oporToczeniaOpony` 0,03) ograniczał prędkość bardziej niż silnik; przy krzywej i mocy ok. 0,05 potrzebne ok. 0,005. Test na płaskim: biegi 1–4 do ok. 30 / 49 / 79 / 102 km/h, 0–100 km/h ok. 49 s (automat).
+
+## 0.31 – skrzynia biegów, reduktor, obroty silnika
+
+- Nowy moduł `skrzynia.js` (sama logika, bez fizyki i rysowania): walidacja opcjonalnej sekcji `skrzynia` w JSON-ie, stan przekładni, zmiana biegów, reduktor, automat, obroty silnika.
+- Model: przełożenie względne g = (przełożenie biegu / przełożenie odniesienia) × przełożenie reduktora. g mnoży siłę napędową i dzieli limity prędkości (też ogranicznik obwodu koła). **g = 1 daje dokładnie dotychczasową fizykę.** Auto bez sekcji `skrzynia` jedzie jak w 0.30 (test: bit w bit na terenach 1–3, także z F-przełącznikami i restartem).
+- Bieg 0 = luz (silnik kręci się swobodnie, brak napędu). Zmiana biegu ma przerwę w napędzie (`czasZmianyBiegu`). Reduktor przełącza się tylko do `maxPredkoscZmianyKmh` (domyślnie 3 km/h); z włączonym reduktorem wszystkie biegi są mnożone przez jego przełożenie.
+- Obroty silnika `obroty` 0..1: z prędkości kół napędzanych × g (w luzie i przy zmianie biegu swobodne, z gazem rosną), wygładzone.
+- Automat (domyślnie włączony, `DOMYSLNIE_AUTOMAT` w `skrzynia.js`): decyduje po prędkości auta względem podłoża (nie po buksujących kołach), progi `obrotyWGore` 0,75 i `obrotyWDol` 0,35, odstęp min. 0,5 s, pod gazem redukcja później. W automacie E/Q działają tylko między luzem a jazdą.
+- Klawisze (tylko podczas jazdy): E bieg w górę, Q w dół, X luz, Z reduktor, T automat/ręczna. Odmowa (np. reduktor w ruchu) daje komunikat w polu `komunikat`.
+- `pojazd.js`: pole `skrzynia` w opisie (`POLA_OPISU` + kopia w zwracanym obiekcie). Zła sekcja odrzuca pojazd przy wyborze, poprzedni zostaje.
+- `stanDzwieku`: nowe pola `bieg`, `reduktor`, `obroty`, `przerwaNapedu`, `automat`. Do HUD: obiekt `daneHud` jako 5. argument `rysujInterfejs` (obecny `interface.js` go ignoruje). Panel F3: dwie nowe linie.
+- Uwaga strojenia: niskie biegi mnożą siłę napędową g-krotnie, a fizyka była stroiona przy g = 1. Przy buksowaniu zmniejsz rozpiętość przełożeń w JSON-ie.
+
+## 0.30 – połączenie z modułem dźwięku
+
+- `main.js`: budowanie obiektu `stanDzwieku` (gaz, prędkość i km/h według skali 50 px = 1 m, prędkość pionowa, hamulec, dane obu kół: kontakt, poślizg, prędkość obrotowa, ugięcie) i przekazywanie go do `dzwiek.js`; fizyka nie czyta niczego z dźwięku.
+- Wywołania: `uruchomDzwiek` przy „Nowa gra", `aktualizujDzwiek` co klatkę, `zatrzymajDzwiek` w menu i na końcu gry, klawisz M wycisza i włącza dźwięk.
+- Błąd w `dzwiek.js` nie zatrzymuje gry: pierwszy wyjątek wyłącza dźwięk do końca sesji (komunikat w konsoli).
+- `dzwiek.js`: warstwa dźwiękowa (Web Audio, synteza w przeglądarce) napisana przez Gemini według `instrukcja-dzwiek-gemini.md`; działa w grze, dźwięk zależy od obrotów i różni się między pojazdami.
+- Fizyka bez zmian (test: ta sama jazda co w 0.29, bit w bit).
+
+## 0.29 – rampa gazu per pojazd, skala świata, przesunięcie grafiki
+
+- Rampa gazu (czas narastania i opadania, w sekundach) jest parametrem pojazdu w `pojazd.json`; fizyka czyta ją z aktualnego pojazdu przy każdej klatce, więc zmienia się razem z wyborem auta (wcześniejsze stałe w `main.js` zastąpione).
+- Skala świata 50 px = 1 m: licznik prędkości i dystansu (HUD) oraz dystans na ekranie końca gry przeliczone zgodnie z tą skalą.
+- `grafika.przesuniecieX` w `pojazd.json`: przesunięcie obrazka nadwozia w poziomie (obok `przesuniecieY`).
+- Dodano instrukcje dla warstwy dźwiękowej (`instrukcja-dzwiek-gemini.md`); sam dźwięk jeszcze niezaimplementowany.
+
+## 0.28 – nowa grafika menu, wybór pojazdów z gry
+
+- Nowa grafika menu (warstwa wizualna, bez zmian w skryptach) według wytycznych z `wytyczne-wyglad-gemini.md`.
+- Wybór pojazdu z menu gry, bez podmiany plików: przyciski pojazdów w `index.html` (`data-pojazd` = nazwa folderu w `pojazdy/`).
+- `pojazd.json`: `grafika.przesuniecieY` służy do ręcznego dopasowania obrazka nadwozia (Fiat: 16).
+
+## 0.27 – pojazdy w folderach, wybór auta z menu
+
+- Struktura: `pojazdy/<Folder>/pojazd.json` + grafiki nadwozia i koła w tym samym folderze (ścieżki grafik liczone od folderu pojazdu).
+- `pojazd.json`: nowe pola `grafika.szerokosc`, `grafika.wysokosc`, `grafika.przesuniecieY` (wymiary rysunku nadwozia, wcześniej na stałe w `render/auto.js`).
+- Menu: przycisk „Wybór auta" (`data-pojazd` = nazwa folderu); `main.js`: `wybierzPojazd`, `zastosujPojazd` (podmiana danych w miejscu, tylko z menu), zdarzenia `gra:wybierz-pojazd` / `gra:pojazd-status`; `POJAZD_DOMYSLNY` = pojazd startowy.
+- Błąd wczytania pojazdu: zostaje poprzedni, menu pokazuje komunikat.
+- Fizyka bez zmian (test: Fiat z folderu = wersja sprzed refaktoryzacji, bit w bit).
+
+## 0.26 – pojazd z pliku JSON, parametry per oś, rozdział napędu i hamulców
+
+- `pojazdy/fiat_126p.json`: wszystkie parametry auta i nazwy grafik; `pojazd.js`: schemat parametrów, wczytywanie i sprawdzanie pliku (czytelne błędy).
+- `main.js`: pojazd wczytywany przy starcie (`await wczytajPojazd`); `KONFIGURACJA_OSI` (nadpisania osi) zastąpiła `OPONY_OSI`; efektywne parametry koła w `kolo.p` (zamrożone kopie).
+- `promienKola` brany z danego koła (obwiednia, styk, napęd, opór toczenia, tarcie, poślizg); `render/auto.js` rysuje każde koło własnym promieniem.
+- Rozdział napędu i hamowania w procentach tył/przód (`rozdzialNapeduTyl/Przod`, `rozdzialHamowaniaTyl/Przod`, suma 100). 50/50 = zachowanie sprzed zmiany (potwierdzone testem bit w bit).
+- Wersje 0.24–0.25 (teren 3, menu, refaktoryzacja osi) nie są tu opisane osobno.
+
+## 0.23 – rysowanie ugięcia opony
+
+- `kolo.js`: ugięcie rysowane jako cięciwa na każdy styk, dwustronnie przy dwóch stykach, także przy styku ze ścianą.
+- Ugięcie nie przekracza `grubloscOpony`. Gdy `delta` jest większe, koło lekko zapada się w grunt.
+- F9: żółta linia na każdy styk, o fizycznej długości cięciwy.
+- `main.js`: trzy drobne dodatki tylko do rysowania (`k.scianyStyk`, `k.grubloscOpony`, zapis styku ze ścianą). Fizyka identyczna jak w 0.22.
+- `obrazKola.js` (stara wersja na zmiennych globalnych) nie jest potrzebny.
+
+## 0.22 – styk ze ścianą pionową (F12 / F2)
+
+- Punkty terenu wyższe niż oś koła nie podnoszą już osi (wcześniej oś „teleportowała się" w górę o H − r przy ścianie wyższej niż oś).
+- Krawędzie skoków są zwracane jako ściany; ściana działa, gdy jej góra jest nad osią, a dół pod osią.
+- Siła normalna ze ściany z penetracji poziomej, tarcie pionowe z histerezą, moment silnika przenoszony na ścianę.
+- Nowe stałe: `MARGINES_SCIANY` (0), `SZTYWNOSC_SCIANY` (8,0), `TLUMIENIE_SCIANY` (3,0).
+- F2 jako zapasowy klawisz (przeglądarki przechwytują F12).
+- Rejestrator: kolumny `sciana_N`, `sciana_T`.
+- Wspinanie zależy od przyczepności: przy domyślnym μ = 0,9 ściana 30 px nie jest pokonywana.
+
+## 0.21 – dwa punkty styku opony (F8)
+
+- Kandydaci na styk to lokalne minima obwiedni; drugi styk musi leżeć co najmniej `MIN_ODSTEP_STYKOW · r` (0,5 r) od głównego i mieć dodatnią penetrację.
+- Nacisk dzielony wagami z penetracji; każdy styk ma własne nachylenie, poślizg i flagę poślizgu.
+- Ogranicznik F11 działa na sumę tarcia.
+- F6: wygładzanie nachylenia `MAX_ZMIANA_NACHYLENIA` (zalecane 0,15), opcjonalne.
+- Rejestrator: kolumny `styki`, `dx2`, `nachylenie2`, `w1`, `w2`, `tarcie2`.
+- Bez F8 wynik identyczny z bazą na gładkim terenie.
+
+## 0.20 – ogranicznik przeregulowania tarcia (F11)
+
+- Suma tarcia nie przekracza wartości, która w danym podkroku zeruje poślizg (z uwzględnieniem silnika i hamulca). Likwiduje chatter i wystrzały nadwozia.
+
+## 0.19 – dokładny narożnik uskoku (F10)
+
+- Położenie skoku znajdowane bisekcją (`POG_SKOKU_TERENU` = 3 px); oba końce przedziału dodawane do obwiedni. Oś koła przestała skakać o kilka px na krawędzi.
+
+## 0.18 – wizualne ugięcie opony
+
+- `POWIEKSZENIE_UGIECIA_OPONY` (tylko rysowanie), F9 (linia styku), panel F3 w dwóch kolumnach.
+
+## 0.17 – opony per oś
+
+- `OPONY_OSI`: osobne parametry opony dla przedniej i tylnej osi.
+
+## 0.15.1 – diagnostyka kontaktu i hamowanie przy uskoku
+
+- Opis w ściągawce „Parametry auta – ściągawka do strojenia", sekcja „Diagnostyka kontaktu i hamowanie przy uskoku".
+
+## Rejestrator (skróty)
+
+F3 panel · F4 zapis CSV · F6 wygładzanie · F7 odmrożenie · F8 dwa styki · F9 linia styku · F10 dokładny narożnik · F11 ogranicznik tarcia · F12/F2 ściana.
+
+## Ustalenia stałe
+
+- `PODKROKI_NA_KLATKE` = 24; generator terenu bez zmian.
+- Nastawy użytkownika nie są zmieniane: `silaHamowania` 0,5, `momentBezwladnosci` 500, `sztywnoscOdbojnika` 2–3.
+- Hamowanie i wcześniejsze poprawki zostają.

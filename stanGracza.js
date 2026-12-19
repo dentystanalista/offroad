@@ -8,6 +8,9 @@ import { RODZAJE_PALIW, PALIWA_DOMYSLNE } from './paliwo.js';
 
 export const WERSJA_ZAPISU = 1;
 export const KLUCZ_ZAPISU = 'autko.stanGracza';
+export const KLUCZ_KOPII = 'autko.stanGracza.kopia';   // surowa kopia zapisu, którego nie dało się wczytać (zapis nie ginie po cichu)
+export const FORMAT_EKSPORTU = 'autko-zapis';
+const MAKS_ROZMIAR_IMPORTU = 5 * 1024 * 1024;           // znaków; zapis gry waży kilkadziesiąt KB
 export const POJAZD_STARTOWY = 'Fiat126p';
 
 // Sloty: klucze identyczne jak w daneUszkodzen (uszkodzenia.js). `parametry` = parametry, które część w danym slocie może mnożyć.
@@ -486,6 +489,24 @@ export function obsluzZadanie(stan, katalog, zad, opcje = {}) {
 
 // ------------------------------------------------------------------ zapis
 
+// Migracje zapisu: MIGRACJE[N] zmienia zapis w wersji N na wersję N+1 (funkcja dostaje kopię, zwraca zapis; wersję podnosi migruj).
+// Przy każdej zmianie struktury zapisu: podnieś WERSJA_ZAPISU i dopisz tu migrację z poprzedniej wersji. Brak migracji = zapis odrzucony.
+export const MIGRACJE = {};
+export function migruj(s, doWersji = WERSJA_ZAPISU, migracje = MIGRACJE) {
+    if (!s || typeof s !== 'object' || !Number.isInteger(s.wersja) || s.wersja < 1) return { ok: false, blad: 'Zapis nie ma poprawnej wersji.' };
+    if (s.wersja > doWersji) return { ok: false, nowszy: true, blad: `Zapis pochodzi z nowszej wersji gry (zapis v${s.wersja}, ta gra obsługuje v${doWersji}).` };
+    let cur = JSON.parse(JSON.stringify(s));
+    while (cur.wersja < doWersji) {
+        const z = cur.wersja, f = migracje[z];
+        if (typeof f !== 'function') return { ok: false, blad: `Brak migracji zapisu z wersji ${z}.` };
+        let nast; try { nast = f(cur); } catch (e) { return { ok: false, blad: `Migracja zapisu z wersji ${z} nie powiodła się: ${e.message}` }; }
+        if (!nast || typeof nast !== 'object') return { ok: false, blad: `Migracja zapisu z wersji ${z} nie zwróciła zapisu.` };
+        nast.wersja = z + 1;   // wersję podnosi migruj, nie funkcja migrująca
+        cur = nast;
+    }
+    return { ok: true, stan: cur };
+}
+
 export function zapisz(stan, storage) {
     try { storage.setItem(KLUCZ_ZAPISU, JSON.stringify(stan)); return true; } catch (e) { return false; }
 }
@@ -499,14 +520,49 @@ function spojny(s) {
     for (const i of Object.values(s.instancje)) { if (typeof i.typId !== 'string') return false; if (i.zamontowanaW && !s.pojazdy[i.zamontowanaW]) return false; }
     return !s.aktywnyPojazd || !!s.pojazdy[s.aktywnyPojazd];
 }
+// Wspólna ścieżka wczytania: migracja → spójność → uzupełnienia. Zwraca { ok, stan } albo { ok:false, blad, nowszy? }.
+function przygotujZapis(surowy) {
+    const m = migruj(surowy); if (!m.ok) return m;
+    const s = m.stan;
+    if (!spojny(s)) return { ok: false, blad: 'Zapis jest uszkodzony lub niekompletny.' };
+    if (!s.trasy || typeof s.trasy !== 'object' || Array.isArray(s.trasy)) s.trasy = {};   // zapisy sprzed 0.47 nie mają postępu tras
+    return { ok: true, stan: s };
+}
 export function wczytaj(storage) {
     try {
-        const t = storage.getItem(KLUCZ_ZAPISU); if (!t) return null; const s = JSON.parse(t); if (!spojny(s)) return null;
-        if (!s.trasy || typeof s.trasy !== 'object' || Array.isArray(s.trasy)) s.trasy = {};   // zapisy sprzed 0.47 nie mają postępu tras
-        return s;
+        const t = storage.getItem(KLUCZ_ZAPISU); if (!t) return null;
+        const w = przygotujZapis(JSON.parse(t)); if (!w.ok) { console.warn('Zapis gry odrzucony:', w.blad); return null; }
+        return w.stan;
     } catch (e) { return null; }
 }
-export function wczytajLubNowy(storage, opcje) { return wczytaj(storage) || nowyStanGracza(opcje); }
+export function wczytajLubNowy(storage, opcje) {
+    const s = wczytaj(storage); if (s) return s;
+    // Zapis istniał, ale się nie wczytał (uszkodzony lub z nowszej wersji): nowy stan go później nadpisze, więc najpierw kopia.
+    try { const t = storage && storage.getItem(KLUCZ_ZAPISU); if (t) { storage.setItem(KLUCZ_KOPII, t); console.warn('Nie wczytano zapisu; zachowano jego kopię pod kluczem', KLUCZ_KOPII); } } catch (e) { /* kopia jest najlepszym wysiłkiem */ }
+    return nowyStanGracza(opcje);
+}
+
+// Eksport i import zapisu (plik JSON). Eksport = koperta { format, wersjaZapisu, data, stan }. Import przyjmuje kopertę albo surowy zapis,
+// przechodzi tę samą migrację i walidację co zwykłe wczytanie i niczego nie zmienia w grze: zwraca nowy stan do podstawienia przez wołającego.
+export function eksportujZapis(stan, teraz = new Date()) {
+    return JSON.stringify({ format: FORMAT_EKSPORTU, wersjaZapisu: stan.wersja, data: teraz.toISOString(), stan }, null, 1);
+}
+export function importujZapis(tekst, katalog) {
+    if (typeof tekst !== 'string' || !tekst.trim()) return blad('Plik jest pusty.');
+    if (tekst.length > MAKS_ROZMIAR_IMPORTU) return blad('Plik jest zbyt duży na zapis gry.');
+    let obj; try { obj = JSON.parse(tekst); } catch (e) { return blad('To nie jest poprawny plik JSON.'); }
+    if (!obj || typeof obj !== 'object') return blad('Nieprawidłowa zawartość pliku.');
+    const surowy = obj.format === FORMAT_EKSPORTU ? obj.stan : (obj.wersja !== undefined && obj.pojazdy ? obj : null);
+    if (!surowy) return blad('To nie jest plik zapisu tej gry.');
+    const w = przygotujZapis(surowy); if (!w.ok) return w;
+    if (w.stan.monety < 0 || w.stan.nastepneId < 1) return blad('Zapis zawiera niepoprawne wartości.');
+    const ostrzezenia = [];
+    if (katalog) {
+        const nieznane = Object.values(w.stan.instancje).filter((i) => !pobierzTyp(katalog, i.typId)).length;
+        if (nieznane) ostrzezenia.push(`${nieznane} części w zapisie nie ma w tej wersji katalogu (zostaną w magazynie, ale nie da się ich użyć).`);
+    }
+    return { ok: true, stan: w.stan, ostrzezenia, pojazdy: Object.keys(w.stan.pojazdy).length, monety: w.stan.monety };
+}
 
 // ------------------------------------------------------------------ zdarzenia okna
 // Zdarzenia: UI → 'gra:zadanie' {typ,...}; 'gra:pytanie-stan' (UI prosi o aktualną migawkę).

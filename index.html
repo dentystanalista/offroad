@@ -29,6 +29,13 @@
             <button id="btn-garaz" type="button">Garaż</button>
             <button id="btn-instrukcja" type="button">instrukcja</button>
         </div>
+        <!-- Zapis gry: eksport i import do pliku (ui/zapis.js) -->
+        <div class="zapis-wiersz">
+            <button id="btn-zapis-eksport" type="button">Eksportuj zapis</button>
+            <button id="btn-zapis-import" type="button">Importuj zapis</button>
+            <input id="zapis-plik" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div id="zapis-komunikat" class="garaz-komunikat"></div>
     </div>
 
     <!-- WYBÓR TERENU -->
@@ -518,6 +525,7 @@
     import { inicjalizujSklep } from './ui/sklep.js';
     import { inicjalizujGaraz } from './ui/garaz.js';
     import { inicjalizujStacje } from './ui/stacja.js';
+    import { inicjalizujZapis } from './ui/zapis.js';
 
     function uruchomGre() {
         pokazEkran(null);
@@ -865,6 +873,7 @@
     inicjalizujSklep();
     inicjalizujGaraz();
     inicjalizujStacje();
+    inicjalizujZapis();
     window.dispatchEvent(new CustomEvent('gra:pytanie-stan'));
 </script>
 

@@ -253,6 +253,7 @@ function zbudujParametryOsi(os) {
     // udziały osi w napędzie i hamowaniu (0..1) z rozdziałów procentowych pojazdu; to nie są parametry nadpisywane osią
     wynik.udzialNapedu = (os === 'tyl' ? statystykiAuta.rozdzialNapeduTyl : statystykiAuta.rozdzialNapeduPrzod) / 100;
     wynik.udzialHamowania = (os === 'tyl' ? statystykiAuta.rozdzialHamowaniaTyl : statystykiAuta.rozdzialHamowaniaPrzod) / 100;
+    if (!(wynik.promienOdniesienia > 0)) wynik.promienOdniesienia = wynik.promienKola;   // brak parametru = promień odniesienia jak rzeczywisty promień koła tej osi (zachowanie bez zmian)
     return Object.freeze(wynik);
 }
 // kola[0] (strona -1) = tył, kola[1] (strona +1) = przód
@@ -397,7 +398,7 @@ function aktualizujWsteczny(dt) {
 }
 
 //TRYB DIAGNOSTYCZNY
-let diagnostykaWlaczona = false;
+let diagnostykaTryb = 0;   // F3 przełącza po kolei: 1 = tryby i zużycie, 2 = pozycja, prędkość i zawieszenie, 0 = wyłączona
 
 // Ogranicznik przeregulowania tarcia (F11 = włącz/wyłącz): patrz komentarz w sekcji PRZYCZEPNOŚĆ, krok 3.
 let ogranicznikTarcia = true;
@@ -506,7 +507,7 @@ window.addEventListener('keydown', function (e) {
 		e.preventDefault();
 
 		if (!e.repeat) {
-			diagnostykaWlaczona = !diagnostykaWlaczona;
+			diagnostykaTryb = (diagnostykaTryb + 1) % 3;
 		}
 
 		return;
@@ -647,7 +648,34 @@ SG.podlaczDoOkna(stan, katalogCzesci, window, {
     }
 });
 window.dispatchEvent(new CustomEvent('gra:pytanie-stan'));   // UI (index.html) wysłało pierwsze pytanie, zanim ten moduł ruszył: odpowiadamy z własnej inicjatywy
-window.addEventListener('pagehide', () => { try { zapiszStan(); } catch (e) { /* zapis jest najlepszym wysiłkiem */ } });
+let pomijajZapisPrzyWyjsciu = false;   // import zapisu: po podmianie danych w pamięci przeglądarki odświeżamy stronę i nie wolno ich nadpisać starym stanem
+window.addEventListener('pagehide', () => { if (pomijajZapisPrzyWyjsciu) return; try { zapiszStan(); } catch (e) { /* zapis jest najlepszym wysiłkiem */ } });
+// Eksport i import zapisu do pliku (ui/zapis.js). Import: walidacja i migracja jak przy zwykłym wczytaniu, potwierdzenie, kopia obecnego zapisu, odświeżenie strony.
+window.addEventListener('gra:eksport-zapisu', () => {
+    try { zapiszStan(); } catch (err) { /* eksport pracuje na tym, co jest w pamięci */ }
+    const d = new Date(), dwie = (n) => String(n).padStart(2, '0');
+    window.dispatchEvent(new CustomEvent('gra:zapis-plik', { detail: { nazwa: `autko-zapis-${d.getFullYear()}-${dwie(d.getMonth() + 1)}-${dwie(d.getDate())}_${dwie(d.getHours())}-${dwie(d.getMinutes())}.json`, tekst: SG.eksportujZapis(stan) } }));
+});
+window.addEventListener('gra:import-zapisu', (e) => {
+    const wynik = (ok, tekst) => window.dispatchEvent(new CustomEvent('gra:zapis-wynik', { detail: { ok, tekst } }));
+    if (stanGry === 'jazda') { wynik(false, 'Zapisu nie można wczytać podczas jazdy.'); return; }
+    if (!magazynLokalny) { wynik(false, 'Przeglądarka nie udostępnia pamięci na zapis gry.'); return; }
+    const w = SG.importujZapis(e.detail && e.detail.tekst, katalogCzesci);
+    if (!w.ok) { wynik(false, w.blad); return; }
+    const przy = (ev) => {
+        window.removeEventListener('gra:zapis-potwierdzono', przy);
+        if (!(ev.detail && ev.detail.ok)) { wynik(false, 'Anulowano wczytywanie zapisu.'); return; }
+        try {
+            const obecny = magazynLokalny.getItem(SG.KLUCZ_ZAPISU); if (obecny) magazynLokalny.setItem(SG.KLUCZ_KOPII, obecny);
+            magazynLokalny.setItem(SG.KLUCZ_ZAPISU, JSON.stringify(w.stan));
+        } catch (err) { wynik(false, 'Nie udało się zapisać wczytanego postępu w przeglądarce.'); return; }
+        pomijajZapisPrzyWyjsciu = true;
+        wynik(true, 'Zapis wczytany, odświeżam grę…');
+        location.assign(location.pathname);   // bez parametrów adresu (np. ?nowyzapis), żeby nie zaczynać od zera
+    };
+    window.addEventListener('gra:zapis-potwierdzono', przy);
+    window.dispatchEvent(new CustomEvent('gra:zapis-potwierdz', { detail: { pojazdy: w.pojazdy, monety: w.monety, ostrzezenia: w.ostrzezenia } }));
+});
 window.dispatchEvent(new CustomEvent('gra:pojazd-status', { detail: { folder: aktualnyPojazd.folder, ok: true, nazwa: aktualnyPojazd.nazwa, blad: '' } }));   // menu zaznacza pojazd startowy
 
 // Nowa gra z menu: teren jest już wczytany przy wyborze, tu tylko upewniamy się, że to ten wybrany
@@ -861,7 +889,7 @@ function hamujKolo(k, dt) {
     if (!hamulecWcisniety) return;
     const s = statystykiAuta, p = k.p;
     // siła hamowania koła = silaHamowania * udział jego osi (rozdzialHamowania w pliku pojazdu; 50/50 = po połowie)
-    const spadekObrotow = ((s.silaHamowania * p.udzialHamowania) * p.promienKola / p.momentBezwladnosciKola) * dt;
+    const spadekObrotow = ((s.silaHamowania * p.udzialHamowania) * p.promienOdniesienia / p.momentBezwladnosciKola) * dt;   // moment hamulca = siła * promień odniesienia (nie rzeczywisty promień koła)
     k.omega = (Math.abs(k.omega) <= spadekObrotow) ? 0 : k.omega - Math.sign(k.omega) * spadekObrotow;
 }
 
@@ -877,8 +905,8 @@ function krokFizyki(dt) {
 	aktualizujGaz(dt);
 	aktualizujWsteczny(dt);
     // PRZEKŁADNIA: obroty, przerwa przy zmianie biegu, automat. Wejście: prędkość obwodowa kół napędzanych (średnia ważona udziałem napędu).
-    let obwNaped = 0;
-    for (const k of kola) obwNaped += k.p.udzialNapedu * Math.abs(k.omega) * k.p.promienKola;
+    let obwNaped = 0, obwNapedZnak = 0;
+    for (const k of kola) { obwNaped += k.p.udzialNapedu * Math.abs(k.omega) * k.p.promienOdniesienia; obwNapedZnak += k.p.udzialNapedu * k.omega * k.p.promienOdniesienia; }   // obroty silnika wynikają z obrotów kół i promienia odniesienia (większe koło = niższe obroty przy tej samej prędkości jazdy)
     aktualizujPrzekladnie(przekladnia, skrzynia, dt, { gaz: auto.gaz, wsteczny: auto.wsteczny, predkoscObwodowa: obwNaped, predkoscAuta: Math.abs(auto.vx), maxObwod: statystykiAuta.maxPredkoscObwoduKola, limitObrotow });
     // przydusznie gazu przy limicie obrotów (1 = bez ograniczenia); pedał, HUD i logika skrzyni dalej widzą pełny gaz gracza
     const limFaktor = limitObrotow > 0 ? Math.max(0, Math.min(1, (limitObrotow - Math.max(przekladnia.obroty, przekladnia.obrotyKol)) / SZEROKOSC_LIMITU_OBROTOW)) : 1;
@@ -919,6 +947,16 @@ function krokFizyki(dt) {
     }
     obserwujNaped(obc, sila, obwNaped, przekladnia.obroty, przekladnia.obrotyKol, przekladnia.moment, dt, s.mocSilnika > 0 ? Math.abs(sila) / s.mocSilnika : 0);   // tylko odczyt
     sila *= wspNapedu * montazMoc * paliwoStan.mocFaktor;       // zużyte sprzęgło i skrzynia (uszkodzenia.js); przy braku zużycia = 1
+    // HAMOWANIE SILNIKIEM (silnik.hamowanieSilnikiem, 0 = wyłączone): przy puszczonym gazie obracany przez koła silnik hamuje auto.
+    // Moment hamujący = ułamek momentu szczytowego * (0,4 + 0,6 * obroty z kół), więc rośnie z obrotami; przez przełożenie (gAkt) działa jak siła napędowa:
+    // na niskim biegu (z reduktorem) silnik trzyma mocno, na wysokim słabo. Znika przy obrotach jałowych (żeby auto nie hamowało do zera ani nie szarpało),
+    // przy luzie, zmianie biegu, naciśniętym hamulcu i gdy gaz jest wciśnięty (maleje liniowo z pedałem). Nie wlicza się do obciążenia i zużycia silnika.
+    if (s.hamowanieSilnikiem > 0 && !hamulecWcisniety && napedAktywny(przekladnia) && obwNapedZnak !== 0) {
+        const pedal = Math.max(auto.gaz, auto.wsteczny);
+        const rampa = Math.min(1, Math.max(0, (przekladnia.obrotyKol - skrzynia.obrotyJalowe) / 0.1));
+        const ham = s.hamowanieSilnikiem * s.mocSilnika * gAkt * (0.4 + 0.6 * Math.min(1.5, przekladnia.obrotyKol)) * rampa * (1 - pedal);
+        sila -= Math.sign(obwNapedZnak) * ham * wspNapedu;
+    }
 
     // Podział siły napędowej między osie: każde koło dostaje sila * p.udzialNapedu (rozdzialNapedu w pliku pojazdu,
     // procenty tył/przód; 50/50 = po połowie, 100/0 = tylko tył). Dwa miejsca użycia: moment silnika w bloku ściany
@@ -985,7 +1023,7 @@ function krokFizyki(dt) {
             const rr = p.promienKola, osY = k.y;
             const vMocX = auto.vx - auto.omega * k.strona * s.rozstawKol * sin;       // prędkość mocowania zawieszenia
             const vMocY = auto.vy + auto.omega * k.strona * s.rozstawKol * cos;
-            const momSilnika = (sila * p.udzialNapedu) * rr * ogranicznikObwodu(k.omega * rr * Math.sign(sila), maxObwod);
+            const momSilnika = (sila * p.udzialNapedu) * p.promienOdniesienia * ogranicznikObwodu(k.omega * p.promienOdniesienia * Math.sign(sila), maxObwod);
             let wScianie = false;
             for (const w of grunt.sciany) {
                 // ściana: górny koniec wyżej niż oś (o MARGINES), dolny niżej niż oś, więc koło dotyka jej bokiem na wysokości osi
@@ -1141,9 +1179,9 @@ function krokFizyki(dt) {
             }
             k.slizga = kont.some(c => c.slizga);
             // ogranicznik obrotów: im szybciej obwód koła kręci się W KIERUNKU napędu, tym mniejszy moment silnika
-            const obwodWKierunkuNapedu = k.omega * p.promienKola * Math.sign(sila);
+            const obwodWKierunkuNapedu = k.omega * p.promienOdniesienia * Math.sign(sila);
             const ogranicznik = ogranicznikObwodu(obwodWKierunkuNapedu, maxObwod);
-            momentNaKole = (sila * p.udzialNapedu) * p.promienKola * ogranicznik;
+            momentNaKole = (sila * p.udzialNapedu) * p.promienOdniesienia * ogranicznik;   // moment = siła przy promieniu odniesienia * promień odniesienia; siła na gruncie = moment / rzeczywisty promień
             // opór toczenia: nacisk przesuwa się przed oś o (ugięcie * współczynnik), co daje moment hamujący obrót
             // nawierzchnia: nacisk F dzielą wagi styków, więc opór ważymy tak samo (dwa takie same materiały = wartość wprost, bez sumowania wag)
             let oporNaw = kont[0].opor;
@@ -1159,7 +1197,7 @@ function krokFizyki(dt) {
             // zmniejszane są o ten sam ułamek (ich proporcje zostają).
             if (ogranicznikTarcia) {
                 const rk = p.promienKola;
-                const zapasHamulca = hamulecWcisniety ? (s.silaHamowania * p.udzialHamowania) : 0;       // = moment hamulca / r
+                const zapasHamulca = hamulecWcisniety ? (p.promienOdniesienia === rk ? (s.silaHamowania * p.udzialHamowania) : (s.silaHamowania * p.udzialHamowania) * p.promienOdniesienia / rk) : 0;       // = moment hamulca / r
                 const f0 = (momentNaKole + poslizgSr * p.momentBezwladnosciKola / (rk * dt)) / rk;
                 const przed = silaTarcia;
                 if (poslizgSr > 0) silaTarcia = Math.min(silaTarcia, Math.max(f0, 0) + zapasHamulca);
@@ -1538,7 +1576,7 @@ function rysujPostepTrasy() {   // cienki pasek na samej górze, napis z metrami
     ctx.restore();
 }
 function rysujDiagnostyke() {
-    if (!diagnostykaWlaczona) return;
+    if (!diagnostykaTryb) return;
 
     ctx.save();
 
@@ -1640,19 +1678,6 @@ function rysujDiagnostyke() {
 	ctx.translate(0,
 	Math.round(kameraY));
     const panelY = 65;
-    const panelW = 340;
-    const panelH = 462;
-
-    ctx.fillStyle = 'rgba(0,0,0,0.78)';
-    ctx.fillRect(panelX, panelY, panelW, panelH);
-
-    ctx.fillStyle = '#00d2d3';
-    ctx.font = 'bold 16px Arial';
-    ctx.textAlign = 'left';
-    ctx.fillText('DIAGNOSTYKA FIZYKI [F3]', panelX + 12, panelY + 23);
-
-    ctx.font = '12px monospace';
-    ctx.fillStyle = '#ffffff';
 
     const wiersze = [
         `Wygładzanie [F6]: ${wygladzanieKontaktu ? 'WŁ' : 'WYŁ'}  Styk [F9]: ${pokazStyk ? 'WŁ' : 'WYŁ'}  Narożnik [F10]: ${dokladnyNarozniki ? 'WŁ' : 'WYŁ'}`,
@@ -1700,16 +1725,36 @@ function rysujDiagnostyke() {
         ];
     });
 
+    // F3: grupa 1 = tryby i zużycie (do wiersza "Nadwozie 1 s"), grupa 2 = reszta parametrów i zawieszenie kół
+    const granica = wiersze.findIndex((w) => w.startsWith('Nadwozie 1 s'));
+    // długie wiersze grupy 1 zawijamy (przy ostatnim " | " lub ", " przed szerokością panelu), żeby nie wychodziły poza ekran
+    const MAKS_ZNAKOW = 104;
+    const zawin = (w) => { const r = []; while (w.length > MAKS_ZNAKOW) { const okno = w.slice(0, MAKS_ZNAKOW); const i = Math.max(okno.lastIndexOf(' | '), okno.lastIndexOf(', ')); const c = i > 20 ? i + (okno.startsWith(' | ', i) ? 3 : 2) : MAKS_ZNAKOW; r.push(w.slice(0, c)); w = '  ' + w.slice(c); } r.push(w); return r; };
+    const wierszeWidoczne = diagnostykaTryb === 1 ? wiersze.slice(0, granica + 1).flatMap(zawin) : wiersze.slice(granica + 2);
+    const panelW = diagnostykaTryb === 1 ? 770 : 340;
+    const panelH = 43 + 14 * wierszeWidoczne.length + (diagnostykaTryb === 2 ? 14 * kolumny[0].length : 0) + 12;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.78)';
+    ctx.fillRect(panelX, panelY, panelW, panelH);
+
+    ctx.fillStyle = '#00d2d3';
+    ctx.font = 'bold 16px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('DIAGNOSTYKA FIZYKI [F3] ' + diagnostykaTryb + '/2', panelX + 12, panelY + 23);
+
+    ctx.font = '12px monospace';
+    ctx.fillStyle = '#ffffff';
+
     let y = panelY + 43;
 
-    for (const wiersz of wiersze) {
+    for (const wiersz of wierszeWidoczne) {
         ctx.fillStyle = '#ffffff';
         ctx.fillText(wiersz, panelX + 12, y);
         y += 14;
     }
 
     const SZEROKOSC_KOLUMNY = 160;
-    for (let i = 0; i < kolumny.length; i++) {
+    for (let i = 0; i < kolumny.length && diagnostykaTryb === 2; i++) {
         let yk = y;
         for (const wiersz of kolumny[i]) {
             ctx.fillStyle = (wiersz === 'Tył:' || wiersz === 'Przód:') ? '#00d2d3' : '#ffffff';
@@ -1887,4 +1932,11 @@ function petla(czas) {
     rysujKoniecGry();
     requestAnimationFrame(petla);
 }
+// <trasa-startowa>
+// Po uruchomieniu gry domyślnie wybrana jest trasa „Polne i leśne drogi” (zaznaczona też na liście tras), dopóki gracz nie wybierze innej.
+if (!window.wybranyPlikTerenu) {
+    window.wybranyPlikTerenu = './tereny/teren-lesnedrogi.js';
+    await wczytajTeren(window.wybranyPlikTerenu);
+}
+// </trasa-startowa>
 requestAnimationFrame(petla);

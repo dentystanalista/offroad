@@ -774,6 +774,18 @@ button:disabled {
     color: #ff6b81;
 }
 
+/* eksport i import zapisu w menu głównym: mały rząd pod listą przycisków */
+.zapis-wiersz {
+    display: flex;
+    gap: 8px;
+    width: 280px;
+}
+.zapis-wiersz button {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 11px;
+}
+
 /* druciarska naprawa zatartego silnika (widoczna tylko przy zatartym silniku) */
 .garaz-naprawa {
     display: flex;

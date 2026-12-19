@@ -75,7 +75,12 @@ export const SCHEMAT = {
     predkoscRozprezania: { os: true, opis: 'jak szybko koło może wyjechać w dół (px/klatkę) - "odbicie" amortyzatora' },
 };
 
-export const PARAMETRY_OSI = Object.keys(SCHEMAT).filter(k => SCHEMAT[k].os);
+// Parametry opcjonalne (brak w pliku = wartość domyślna; nie wchodzą do wymaganych kluczy SCHEMATU).
+export const SCHEMAT_OPCJONALNE = {
+    hamowanieSilnikiem: { os: false, opis: 'hamowanie silnikiem przy puszczonym gazie: ułamek momentu szczytowego (0 = wyłączone, typowo 0,1-0,3). Rośnie z obrotami i przez przełożenie: na niskim biegu hamuje mocno, na wysokim słabo' },
+    promienOdniesienia: { os: true, opis: 'px; promień koła, dla którego podane są mocSilnika, maxPredkoscObwoduKola i silaHamowania (promień odniesienia napędu i hamulców). Brak = promienKola tej osi. Koło większe od odniesienia: mniejsza siła napędowa i hamowania na gruncie, wyższa prędkość maksymalna i niższe obroty silnika przy tej samej prędkości; mniejsze: odwrotnie' }
+};
+export const PARAMETRY_OSI = [...Object.keys(SCHEMAT), ...Object.keys(SCHEMAT_OPCJONALNE)].filter(k => (SCHEMAT[k] || SCHEMAT_OPCJONALNE[k]).os);
 
 const POLA_OPISU = ['id', 'nazwa', 'opis', 'grafika', 'osie', 'skrzynia', 'momentSilnika', 'wytrzymalosc', 'paliwo', 'nawierzchnieOpon'];
 
@@ -101,7 +106,7 @@ export function zbudujPojazd(dane, adresBazowy) {
         const tresc = dane[sekcja];
         if (!tresc || typeof tresc !== 'object' || Array.isArray(tresc)) throw blad(id, `sekcja "${sekcja}" powinna być obiektem z parametrami`);
         for (const klucz of Object.keys(tresc)) {
-            if (!(klucz in SCHEMAT)) throw blad(id, `nieznany parametr "${klucz}" w sekcji "${sekcja}" (literówka?)`);
+            if (!(klucz in SCHEMAT) && !(klucz in SCHEMAT_OPCJONALNE)) throw blad(id, `nieznany parametr "${klucz}" w sekcji "${sekcja}" (literówka?)`);
             if (klucz in statystyki) throw blad(id, `parametr "${klucz}" występuje w pliku więcej niż raz`);
             if (typeof tresc[klucz] !== 'number' || !Number.isFinite(tresc[klucz])) throw blad(id, `parametr "${klucz}" musi być liczbą`);
             statystyki[klucz] = tresc[klucz];
@@ -109,6 +114,9 @@ export function zbudujPojazd(dane, adresBazowy) {
     }
     const brakujace = Object.keys(SCHEMAT).filter(k => !(k in statystyki));
     if (brakujace.length) throw blad(id, `brakuje parametrów: ${brakujace.join(', ')}`);
+    if ('hamowanieSilnikiem' in statystyki && !(statystyki.hamowanieSilnikiem >= 0 && statystyki.hamowanieSilnikiem <= 1.5)) throw blad(id, 'hamowanieSilnikiem musi być liczbą od 0 do 1,5 (ułamek momentu szczytowego)');
+    if (!('hamowanieSilnikiem' in statystyki)) statystyki.hamowanieSilnikiem = 0;
+    if ('promienOdniesienia' in statystyki && !(statystyki.promienOdniesienia > 0)) throw blad(id, 'promienOdniesienia musi być liczbą większą od 0');
 
     // rozdziały siły między osie: procenty, suma = 100
     for (const [nazwa, tyl, przod] of [['napędu', 'rozdzialNapeduTyl', 'rozdzialNapeduPrzod'], ['hamowania', 'rozdzialHamowaniaTyl', 'rozdzialHamowaniaPrzod']]) {
@@ -137,6 +145,7 @@ export function zbudujPojazd(dane, adresBazowy) {
             if (!PARAMETRY_OSI.includes(klucz)) throw blad(id, `osie.${os}.${klucz}: to nie jest parametr osiowy`);
             if (typeof osieDane[os][klucz] !== 'number' || !Number.isFinite(osieDane[os][klucz])) throw blad(id, `osie.${os}.${klucz} musi być liczbą`);
             osie[os][klucz] = osieDane[os][klucz];
+            if (klucz === 'promienOdniesienia' && !(osieDane[os][klucz] > 0)) throw blad(id, `osie.${os}.promienOdniesienia musi być liczbą większą od 0`);
         }
     }
     // opony a nawierzchnie (0.48): nawierzchnieOpon = obie osie, osie.<os>.nawierzchnie = nadpisanie danej nawierzchni dla osi
