@@ -1,0 +1,577 @@
+# AUTKO 1.0 – instrukcja
+
+Dokument ma dwie części:
+
+- **Część I – dla graczy i testerów:** jak się gra, co się dzieje z autem, ile co kosztuje.
+- **Część II – dla twórcy:** formaty plików (pojazdy, części, trasy, ekonomia), opis fizyki (skąd się bierze siła napędowa, tarcie, nacisk) i model zużycia.
+
+Wartości liczbowe w tekście pochodzą z kodu i plików gry w wersji 1.0. Gdy je zmieniasz w plikach, zmieniają się też skutki opisane niżej.
+
+---
+
+# CZĘŚĆ I – DLA GRACZA
+
+## 1. Cel gry
+
+Jedziesz terenowym autem po trasie widzianej z boku. Za dystans i zebrane monety dostajesz pieniądze, za które naprawiasz i ulepszasz auto, kupujesz paliwo i nowe pojazdy. Trasy mają metę: dojechanie do niej odblokowuje kolejną trasę kampanii i daje jednorazowy bonus.
+
+Próba (jedna jazda) kończy się, gdy:
+
+| Powód | Co się stało |
+|---|---|
+| Trasa ukończona | dojechałeś do mety |
+| Dach dotknął ziemi | wywrotka (krótkie muśnięcie dachem nie liczy się) |
+| Silnik się zatarł | zużycie silnika doszło do 100% |
+| Kierowca nie wytrzymał przeciążeń | zdrowie kierowcy doszło do zera (twarde lądowania, uderzenia) |
+| Skończyło się paliwo | pusty bak, po ok. 4 s jazdy „na oparach” silnik gaśnie |
+| Auto wypadło poza świat | zabezpieczenie, gdy auto spadnie pod mapę |
+
+## 2. Sterowanie
+
+| Klawisz | Działanie |
+|---|---|
+| **→** | gaz |
+| **←** | gaz na wstecznym |
+| **Spacja** lub **↓** | hamulec |
+| **R** | restart próby (po końcu próby także **Enter**) |
+| **Esc** | powrót do menu |
+| **T** | skrzynia: automat / ręczna |
+| **E / Q** | bieg wyżej / niżej (w ręcznej; w automacie tylko wejście z luzu na 1. bieg) |
+| **X** | luz |
+| **Z** | reduktor wł./wył. (tylko pojazdy z reduktorem i tylko przy małej prędkości, domyślnie do 3 km/h) |
+| **9 / 8** | ogranicznik obrotów silnika na 90% / 80% |
+| **0** (lub ponownie 9 / 8) | ogranicznik wyłączony |
+| **M** | wycisz / włącz dźwięk |
+
+Pedał gazu nie działa natychmiast: narasta i opada w czasie zależnym od pojazdu (np. 2 s w Ursusie), więc gaz „wchodzi” płynnie.
+
+### Ogranicznik obrotów (9 / 8)
+
+Na długich podjazdach, szczególnie w pojazdach z dużym momentem i niskimi przełożeniami (Ursus), obroty szybko dochodzą do maksimum i silnik się zużywa (zużycie rośnie przy pracy na ograniczniku). Z włączonym ogranicznikiem możesz trzymać gaz, a silnik sam przydusza moment w ostatnich 5% przed limitem. Automat zmienia wtedy bieg w górę ok. 4% przed limitem.
+
+Ogranicznik **tnie tylko moment silnika**: na zjeździe lub przy hamowaniu silnikiem obroty narzucają koła i mogą przekroczyć limit. Ustawienie zostaje między próbami.
+
+### Skrzynia i reduktor
+
+- **Automat** zmienia bieg w górę, gdy obroty przekroczą próg (domyślnie 75%), a w dół poniżej progu (domyślnie 35%, a przy mocnym gazie 21%). Między zmianami musi minąć 0,5 s.
+- Każda zmiana biegu to krótka **przerwa w napędzie** (np. 0,5 s w Ursusie). Zużyte synchronizatory ją wydłużają (do 2 razy przy pełnym zużyciu skrzyni).
+- **Reduktor** (Ursus, Samurai) mnoży przełożenie wszystkich biegów (więcej siły, mniejsza prędkość).
+
+## 3. Ekran gry (HUD)
+
+- **Górny pasek postępu** (na trasach z metą): ile zostało do mety.
+- **Monety** i kokpit z trzema licznikami: **WYSOKOŚĆ** (m względem startu), **DYSTANS** (m), **KM/H**.
+- **Obroty** i bieg, tryb skrzyni, ogranicznik (niebieska kreska na pasku obrotów i napis „LIMIT”).
+- **Paliwo**.
+- **Kafelki zużycia** części: sprężyny, amortyzatory, opony, silnik, skrzynia, sprzęgło, kierowca, hamulce tył/przód, płyn hamulcowy. Kolory: żółty od 50% zużycia, czerwony od 80%.
+
+Podczas jazdy na dole ekranu pojawiają się komunikaty o zużyciu („Silnik: traci moc”, „Opona z tyłu: przebita” itp.).
+
+## 4. Pojazdy i salon
+
+Na starcie masz **Fiata 126p**. W menu **Wybór auta** Ursus C-330 i Suzuki Samurai są zablokowane:
+
+| Pojazd | Cena |
+|---|---|
+| Fiat 126p | startowy |
+| Ursus C-330 | 8000 zł |
+| Suzuki Samurai SJ413 | 12 000 zł |
+
+Kliknij kartę zablokowanego pojazdu: pierwsze kliknięcie prosi o potwierdzenie (4 s), drugie kupuje. Po zakupie pojazd ma komplet części fabrycznych. Kupiony pojazd trzeba jeszcze wybrać. Pod listą widać saldo. Ceny zmienia się w `ekonomia.json` (sekcja `cenyPojazdow`).
+
+## 5. Pieniądze
+
+Gra liczy w „zł” (w kodzie: monety). Nowy zapis zaczyna od **0**.
+
+**Dochody z próby:**
+
+| Źródło | Ile |
+|---|---|
+| Zebrana moneta | 1 |
+| Dystans | 10 za każde pełne 100 m, plus 50 za każdy pełny 1000 m |
+| Wysokość | 5 za każde 10 m najwyższego punktu nad startem (tylko na trasach z flagą `premiaWysokosci`) |
+| Pierwsze ukończenie trasy | 200 plus 200 za każdy kilometr trasy |
+
+Na trasie jest średnio ok. 40 monet na kilometr. Przykład: pełna pierwsza trasa 5 km daje ok. 750 za dystans i 1200 bonusu (1000 + 200), czyli niecałe 2000.
+
+**Wydatki:** części, paliwo, pojazdy. Na końcu próby widać zestawienie: dystans, monety, premie, wartość spalonego paliwa i zysk netto.
+
+Ponowne ukończenie tej samej trasy daje tylko premie za dystans.
+
+## 6. Garaż i sklep
+
+**Garaż** pokazuje zamontowane części w 13 miejscach (slotach):
+
+| Grupa | Sloty |
+|---|---|
+| Napęd | silnik, skrzynia, sprzęgło |
+| Zawieszenie | sprężyna przód/tył, amortyzator przód/tył |
+| Opony i hamulce | opona przód/tył, hamulce przód/tył, płyn hamulcowy |
+| Kabina | fotel i pasy (kierowca) |
+
+- Części kupujesz w **sklepie**, potem **montujesz** w garażu. Zdjęta część wraca do magazynu **razem ze swoim zużyciem**.
+- Część pasuje tylko do wymienionych pojazdów.
+- Klasy części: **seria** (zwykła), **sport**, **hd** (wzmocniona). Efekty (np. „Wytrzymałość 135%”, „Przyczepność +40% na błocie”) pokazuje karta części.
+- **Złomuj** daje kilkadziesiąt monet za część z magazynu (zamontowanej nie da się złomować).
+- Garaż i sklep są niedostępne podczas jazdy.
+
+### Stacja paliw
+
+Z garażu: **Stacja paliw**. Tankujesz za **50, 100, 200** zł albo „do pełna”. Silnik pracuje na swoim paliwie (benzyna 8 zł/l, diesel 7 zł/l, wartości w `paliwa.json`). Nowy silnik innego rodzaju zmienia paliwo, na którym jeździ pojazd. Pusty bak oznacza, że próba nie wystartuje („Zatankuj w garażu”). Jeśli nie stać Cię nawet na litr, dostajesz awaryjnie rezerwę za darmo.
+
+### Zatarty silnik
+
+Silnik zużyty w 100% zaciera się i kończy próbę. Do kolejnej próby trzeba go **wymienić** albo zrobić **druciarską naprawę** (garaż): kosztuje 100 zł (kto ma mniej, płaci ile ma) i podnosi zdrowie silnika tylko do 20%. Każdy silnik można naprawić tak jeden raz.
+
+## 7. Zużycie części
+
+Części zużywają się od tego, jak jeździsz, i **zużycie zostaje między próbami** (zapisuje się w przeglądarce). Opisy poniżej mówią, co je przyspiesza:
+
+| Część | Co ją zużywa | Skutek zużycia |
+|---|---|---|
+| Sprężyny | wiele mocnych ugięć (zmęczenie), uderzenia w odbojnik | do 30% mniejsza sztywność |
+| Amortyzatory | praca i przegrzanie (długie wybojowanie) | do 70% mniejsze tłumienie |
+| Sprzęgło | poślizg sprzęgła (ruszanie pod górę, jazda na wysokich obrotach), przegrzanie | od 50% zużycia spadek przenoszonego momentu, do 50% |
+| Skrzynia | duży moment na niskich biegach, zmiany biegów przy różnicy obrotów, szarpnięcia napędu | do 10% mniej siły, dłuższa przerwa przy zmianie biegu |
+| Silnik | obciążenie przy wysokich obrotach, ogranicznik (praca na limicie), przegrzanie, jazda na zbyt niskich obrotach | do 30% mniej mocy; 100% = zatarcie |
+| Opony | poślizg (buksowanie, hamowanie), uderzenia w felgę | od 50% zużycia gorsza przyczepność (do 35%); przebicie: miękka opona, 25% gorsza przyczepność, 3× większy opór toczenia |
+| Klocki hamulcowe | hamowanie | od 50% zużycia do 40% mniej siły hamowania |
+| Płyn hamulcowy | seria hamowań | chwilowy spadek siły do 50% (mija po ostygnięciu) |
+| Kierowca | przeciążenia pionowe i wzdłużne powyżej 1,5 g | 100% = koniec próby; regeneruje się po próbie |
+
+Pierwsze 5 sekund próby nic się nie zużywa (lądowanie z wysokości startowej). Typowe żywotności (minuty typowej jazdy do 100%): sprężyna 25, amortyzator 30, sprzęgło 40, opony 30, silnik 60, skrzynia 90, kierowca 10 (na jedną próbę). Części typu „hd” lub „sport” mnożą te czasy, a pojazd może mieć własne mnożniki (np. Ursus: sprzęgło zużywa się szybciej).
+
+Miękkie zawieszenie jest łagodniejsze dla kierowcy (przeciążenie rozkłada się w czasie), ale zużywa się inaczej niż twarde.
+
+## 8. Nawierzchnie i opony
+
+Pod kołem jest zawsze jakaś **nawierzchnia**, która zmienia przyczepność i opór toczenia (w tabeli wartości względem gleby = 1,00):
+
+| Nawierzchnia | Przyczepność (stat./ślizg.) | Sztywność poślizgu | Opór toczenia |
+|---|---|---|---|
+| gleba | 1,00 / 1,00 | 1,00 | 1,00 |
+| piasek | 0,80 / 0,75 | 0,75 | 2,50 |
+| błoto | 0,55 / 0,45 | 0,60 | 2,00 |
+| skała | 1,25 / 1,15 | 1,20 | 0,80 |
+| żwir | 0,90 / 0,85 | 0,90 | 1,40 |
+| śnieg | 0,45 / 0,35 | 0,50 | 1,80 |
+| lód | 0,15 / 0,10 | 0,35 | 0,60 |
+| asfalt | 1,30 / 1,20 | 1,15 | 0,85 |
+
+Każda opona ma własne „czynniki bieżnika” dla nawierzchni. Opona terenowa w błocie lub piasku (np. jodełka błotna do Ursusa) przyczepia się lepiej, ale na twardej glebie czy lodzie bywa gorsza. Na trasach mieszanych opłaca się dobrać oponę do tego, co dominuje.
+
+## 9. Trasy
+
+Kampania odblokowuje trasy po kolei (kolejność w `trasy.json`). Trasy spoza listy są zawsze dostępne. Trasa ma długość (`dlugoscM`) i metę; pasek postępu u góry pokazuje, ile zostało. Parametry testowe w adresie:
+
+| Parametr | Efekt |
+|---|---|
+| `?nowyzapis` | zacznij od zera |
+| `?monety=N` | ustaw monety |
+| `?odblokuj` | odblokuj wszystkie pojazdy |
+| `?trasy=wszystkie` | odblokuj wszystkie trasy |
+| `?litry=N` | ustaw ilość paliwa w baku |
+| `?skalapaliwa=X` | skala zużycia paliwa (domyślnie 10) |
+| `?nawierzchnie=0` | wszystkie nawierzchnie jak gleba (porównania A/B) |
+
+## 10. Porady
+
+- Na stromym podjeździe nie dociskaj gazu na wysokich obrotach: włącz ogranicznik (9 lub 8) albo wrzuć niższy bieg i reduktor.
+- Hopki i doły pokonuj wolniej: przy dużej prędkości twardo lądujesz, a to męczy kierowcę i zawieszenie.
+- Przed długą trasą zatankuj i sprawdź kafelki zużycia.
+- Dobór opon do nawierzchni to często największy wzrost przyczepności.
+
+---
+
+# CZĘŚĆ II – DLA TWÓRCY
+
+## 11. Struktura projektu
+
+| Plik / folder | Rola |
+|---|---|
+| `index.html`, `style.css` | menu, garaż, sklep, stacja, instrukcja w grze |
+| `main.js` | **cała fizyka**, pętla gry, kamera, monety, koniec próby, rozliczenie |
+| `skrzynia.js` | skrzynia, reduktor, obroty silnika, krzywa momentu |
+| `uszkodzenia.js` | model zużycia i skutki |
+| `obciazenia.js` | tylko odczyt: zbiera obciążenia z fizyki do modelu zużycia (i CSV pod Shift+F4) |
+| `paliwo.js` | zużycie paliwa |
+| `nawierzchnie.js` | tabela nawierzchni i czynniki opon |
+| `pojazd.js` | schemat parametrów i wczytywanie pojazdu |
+| `stanGracza.js` | monety, pojazdy, magazyn, zamontowane części, katalog części, zapis |
+| `ekonomia.js`, `ekonomia.json` | premie, ceny, naprawy |
+| `paliwa.json` | ceny i parametry paliw |
+| `dzwiek.js` | dźwięk silnika |
+| `render/*`, `interface.js`, `ui/*` | rysowanie (teren, auto, koła, HUD) i ekrany menu |
+| `teren.js` | teren domyślny |
+| `tereny/*.js`, `trasy.json` | trasy i kolejność kampanii |
+| `pojazdy/<Folder>/` | pojazd (JSON + grafiki) |
+| `czesci/*.json`, `czesci/katalog.json`, `czesci/grafiki/` | części do sklepu |
+
+Zasada: **fizyka jest tylko w `main.js`**. Moduły logiki nie znają DOM-u (oprócz `podlaczDoOkna` w `stanGracza.js`), UI niczego nie zmienia samo: wysyła zdarzenie `gra:zadanie` i dostaje `gra:zadanie-wynik` oraz `gra:stan-gracza`.
+
+## 12. Jednostki
+
+- **Skala:** 50 px = 1 m. Oś Y rośnie w dół (mniejsze `y` = wyżej).
+- **Czas:** 1 klatka = 1/60 s. Jeden krok fizyki to 1/24 klatki (**24 podkroki na klatkę**, stała `PODKROKI_NA_KLATKE`). Wartości „na klatkę” (px/klatkę) trzeba mnożyć przez 60.
+- **Prędkość:** 1 px/klatkę = 4,32 km/h. Parametr `maxPredkoscObwoduKola` itp. podawane są w px/klatkę.
+- **Masa** i **siły** są w jednostkach gry (nie w kg i N). W HUD „kg” to `masa × 171`.
+- **Koła:** `kola[0]` = tył, `kola[1]` = przód.
+
+## 13. Plik pojazdu (`pojazdy/<Folder>/pojazd.json`)
+
+**Nazwa folderu** jest identyfikatorem pojazdu w grze (np. `Fiat126p`, `UrsusC330`, `samurai`) i pojawia się w `czesci/*.json` w polu `pasuje` (wielkość liter ma znaczenie!). Pole `id` w pliku jest inną rzeczą (np. do dźwięku).
+
+Układ pliku:
+
+```
+id, nazwa, opis
+grafika { nadwozie, kolo, szerokosc, wysokosc, przesuniecieY, przesuniecieX?, podglad? }
+pojazd, silnik, naped, hamulce, swiat, kola, opony, przyczepnosc, zawieszenie   ← sekcje z parametrami
+osie { tyl: {...}, przod: {...} }          ← nadpisania parametrów osiowych
+skrzynia {...}  momentSilnika {...}  paliwo {...}  wytrzymalosc {...}  nawierzchnieOpon {...}
+```
+
+Nazwy sekcji służą porządkowi pliku: program je spłaszcza. Każdy parametr ma unikalną nazwę, a **brak parametru, literówka albo wartość nie-liczbowa** to błąd wczytywania z czytelnym komunikatem. Parametr `os: true` można nadpisać osobno dla tyłu i przodu w `osie`.
+
+### Parametry (sekcja → nazwa: znaczenie)
+
+**pojazd:** `masa`, `momentBezwladnosci` (większy = mniej chętnie się obraca), `rozstawKol` (odległość koła od środka masy wzdłuż osi auta), `opory` (opór toczenia/powietrza proporcjonalny do prędkości), `wplywStoku` (1 = fizycznie), `momentWPowietrzu` (jak mocno gaz/hamulec obraca auto w locie), `dachWysokosc`, `dachPolDlugosc` (punkty kolizji dachu), `tolerancjaDachu` (klatki, zanim gra się skończy).
+
+**silnik:** `hamowanieSilnikiem` (opcjonalny, domyślnie 0 = brak: ułamek momentu szczytowego, który hamuje auto przy puszczonym gazie; typowo 0,05–0,3), `mocSilnika` (siła napędowa w szczycie momentu), `maxPredkoscWPrzod`, `maxPredkoscWTyl` (bez krzywej momentu), `maxPredkoscObwoduKola` (ogranicznik: moment na kole spada do zera przy tej prędkości obwodowej, px/klatkę; `Infinity` wyłącza), `czasNarastaniaGazu`, `czasOpadaniaGazu` (s).
+
+**naped:** `rozdzialNapeduTyl`, `rozdzialNapeduPrzod` (procenty, suma 100; 100/0 = tylko tył).
+
+**hamulce:** `silaHamowania`, `rozdzialHamowaniaTyl`, `rozdzialHamowaniaPrzod` (suma 100).
+
+**swiat:** `grawitacja`.
+
+**kola (osiowe):** `promienKola`, `momentBezwladnosciKola`, opcjonalnie `promienOdniesienia` (px): promień koła, dla którego podane są `mocSilnika`, `maxPredkoscObwoduKola` i `silaHamowania`. Brak = `promienKola` danej osi (zachowanie jak dotąd). Koło większe od odniesienia: mniejsza siła napędowa i hamowania na gruncie, wyższa prędkość maksymalna na biegu i niższe obroty silnika przy tej samej prędkości jazdy; mniejsze: odwrotnie. Hamulec o danej sile ma więc stały moment i trudniej zablokować nim większe koło.
+
+**opony (osiowe):** `cisnienieOpony`, `szerokoscOpony`, `grubloscOpony` (maksymalne ugięcie opony), `wspSztywnosciOpony`, `sztywnoscFelgi`, `tlumienieOpony`, `dlugoscStykuOdniesienia`, `wplywStykuNaPrzyczepnosc`, `wplywStykuNaSztywnoscPoslizgu`, `oporToczeniaOpony`.
+
+**przyczepnosc (osiowe):** `przyczepnosc` (μ statyczne), `przyczepnoscSlizgowa` (μ w poślizgu), `sztywnoscPoslizgu`, `sztywnoscPoslizguHamulca`.
+
+**zawieszenie (osiowe):** `dlugoscSprezyny`, `skokSprezyny`, `sztywnoscSprezyny`, `tlumienieAmortyzatora`, `sztywnoscOdbojnika`, `tlumienieOdbojnika`, `predkoscRozprezania`.
+
+### Sekcje opcjonalne
+
+**`skrzynia`** (brak = jeden bieg, bez reduktora i przerwy):
+
+| Pole | Znaczenie |
+|---|---|
+| `przelozeniaBiegow` | lista 1–10 realnych przełożeń, np. `[3.096, 1.597, 1.0]` |
+| `biegOdniesienia` | numer biegu (od 1), dla którego obowiązują liczby z reszty pliku (domyślnie ostatni) |
+| `przelozenieWsteczne` | domyślnie jak bieg odniesienia |
+| `czasZmianyBiegu` | s, przerwa w napędzie (0–3) |
+| `biegStartowy` | domyślnie 1 |
+| `reduktor` | `{ przelozenie, maxPredkoscZmianyKmh }` albo brak |
+| `automat` | `{ obrotyWGore, obrotyWDol }`, domyślnie 0,75 i 0,35 |
+| `obrotyJalowe` | 0–0,5, tylko bez `momentSilnika` |
+
+Efektywne przełożenie biegu *i*: `g = przelozenie_i / przelozenie_odniesienia` (razy przełożenie reduktora, jeśli włączony). Dla `g = 1` pojazd zachowuje się dokładnie jak „bez skrzyni”.
+
+**`momentSilnika`** (krzywa): `{ obrotyMaxRpm, obrotyJaloweRpm, punkty: [[obr/min, Nm], ...] }`. Obroty w punktach rosnąco, ostatni punkt najlepiej 0 Nm przy `obrotyMaxRpm` (ogranicznik). Gra **normalizuje krzywą do maksimum = 1**, więc `mocSilnika` to siła w szczycie momentu.
+
+**`paliwo`:** `{ pojemnoscBakuL, rezerwaL, rodzaj: "benzyna"|"diesel", jalowyLNaH, bsfcGNaKWh?, mocBezKrzywejKW? }`. Pojazd bez sekcji nie zużywa paliwa.
+
+**`wytrzymalosc`:** mnożniki żywotności części pojazdu (> 0, 1 = bazowo): `sprezyna`, `tlumik`, `sprzeglo`, `skrzynia`, `silnik`, `klocki`, `opona`, `oponaUderzenia`, `kierowca`.
+
+**`nawierzchnieOpon`** (oraz `osie.<os>.nawierzchnie`): czynniki opon pojazdu na nawierzchniach, np. `{ "blotko": { "przyczepnosc": 1.2 } }`. Pola: `przyczepnosc` (skrót: statyczna i ślizgowa naraz), `przyczepnoscStatyczna`, `przyczepnoscSlizgowa`, `sztywnoscPoslizgu`, `oporToczenia`; zakres 0,1–5, brak = 1. Szczegóły: `instrukcja-opony-nawierzchnie.md`.
+
+## 14. Fizyka: skąd się bierze ruch
+
+Wszystko dzieje się w funkcji `krokFizyki(dt)` w `main.js` (dt w klatkach, 1/24 klatki w jednym wywołaniu). Poniżej kolejność obliczeń.
+
+### 14.1. Gaz i obroty silnika
+
+1. **Pedał:** `auto.gaz` rośnie od 0 do 1 w czasie `czasNarastaniaGazu` (s), opada w `czasOpadaniaGazu`. Tak samo `auto.wsteczny`.
+2. **Przekładnia** (`aktualizujPrzekladnie`): obroty silnika to liczba 0–1 (`obroty` = rpm / `obrotyMaxRpm`).
+   - Obroty z kół: `obrotyKol = prędkośćObwodowaNapędzanychKół · g / maxPredkoscObwoduKola` (obwód średnia ważona `udzialNapedu` osi).
+   - Obroty „na gazie”: `wolne = jałowe + gaz · (1 − jałowe) · 0,35` (w luzie i podczas zmiany biegu współczynnik 1, czyli silnik kręci się swobodnie).
+   - Cel: `max(obrotyKol, wolne)`, a obroty doganiają cel z bezwładnością (stała czasowa 0,10 s w górę, 0,25 s w dół).
+3. Napęd jest odcięty w **luzie** i podczas **przerwy** na zmianie biegu.
+
+### 14.2. Siła napędowa
+
+```
+mom   = momentWzgledny(krzywa, obroty)            (0…1, krzywa znormalizowana)
+sila  = gaz · mocSilnika · g · mom                (z krzywą momentu)
+sila  = gaz · mocSilnika · g · max(0, 1 − vx / (maxPredkoscWPrzod / g))   (bez krzywej)
+```
+
+Wstecz analogicznie z `wsteczny` i znakiem minus. Siła jest **zerowa, gdy wciśnięty jest hamulec** (hamulec ma pierwszeństwo). Potem:
+
+```
+sila *= limFaktor                 ogranicznik obrotów gracza (klawisze 9/8)
+sila *= wspNapedu · montazMoc · mocFaktorPaliwa
+```
+
+- `wspNapedu` – sprzęgło, skrzynia i silnik po zużyciu (`uszkodzenia.js`, 1 = bez zużycia).
+- `montazMoc` – mnożnik `mocSilnika` z zamontowanej części.
+- `mocFaktorPaliwa` – spada do 0 po wyczerpaniu paliwa (przez 4 s).
+
+### 14.3. Podział na koła i ogranicznik obwodu
+
+Każde koło dostaje `sila · udzialNapedu` (udział osi z `rozdzialNaped*`/100). Moment na kole (z promieniem odniesienia, który domyślnie równa się promieniowi koła):
+
+```
+momentNaKole = sila · udzialNapedu · promienOdniesienia · ogranicznik
+obwód        = omega · promienOdniesienia
+ogranicznik  = 1 − obwód / maxObwod   (w ostatnich 3% przy krzywej momentu; liniowo w całym zakresie bez krzywej)
+maxObwod     = maxPredkoscObwoduKola / g
+```
+
+Dzięki temu na niższym biegu (większe `g`) siła rośnie, a limit prędkości maleje. Siła na gruncie to moment podzielony przez rzeczywisty promień koła, więc większe koło daje mniejszą siłę, a obroty silnika wynikają z `omega · promienOdniesienia`.
+
+### 14.3b. Hamowanie silnikiem
+
+Przy puszczonym gazie obracany przez koła silnik hamuje auto, jeśli w `silnik` jest `hamowanieSilnikiem` > 0:
+
+```
+ham = hamowanieSilnikiem · mocSilnika · g · (0,4 + 0,6 · min(1,5; obrotyZKół)) · rampa · (1 − pedał)
+rampa = clamp((obrotyZKół − obrotyJałowe) / 0,1; 0; 1)
+sila −= znak(prędkość kół) · ham · wspNapedu
+```
+
+Działa na osiach z napędem (przez `udzialNapedu`), tylko na biegu (nie w luzie ani w przerwie zmiany biegu) i bez naciśniętego hamulca; maleje liniowo z pedałem gazu. Moment rośnie z obrotami, a przez `g` na niskim biegu (z reduktorem) hamuje mocno, na wysokim słabo. Nie wlicza się do obciążenia i zużycia silnika, a spalanie spada do biegu jałowego. Tuning (zjazd 25%, 1. bieg): Samurai z reduktorem ok. 0,15–0,2, Ursus ok. 0,05–0,1; Fiat ma tak małą `mocSilnika`, że potrzebuje wyższych wartości.
+
+### 14.4. Nacisk koła na teren (zawieszenie + opona)
+
+Koło nie ma masy. Dla każdego koła w każdym kroku:
+
+1. **Długość zawieszenia** `d`: grunt może ją skrócić od razu, rozprężać się może tylko z prędkością `predkoscRozprezania`.
+2. **Całkowite ściśnięcie** `X = dlugoscSprezyny − d` dzieli się na ugięcie **zawieszenia** (`sc`) i **opony** (`delta`): `X = sc + delta`.
+3. Obie sprężyny dźwigają tę samą siłę `F`. `delta` znajdowane jest **połowieniem przedziału** (24 iteracje) z warunku równości sił:
+   ```
+   siła opony       = kOpony · delta + sztywnoscFelgi · max(0, delta − grubloscOpony) + tlumienieOpony · d(delta)/dt
+   kOpony           = cisnienieOpony · szerokoscOpony · wspSztywnosciOpony
+   siła zawieszenia = sztywnoscSprezyny · sc  + (odbojnik, gdy sc > skokSprezyny)  + tlumienieAmortyzatora · v
+   ```
+4. `F = siła zawieszenia` (nie mniej niż 0: sprężyna tylko pcha). To jest **nacisk koła**.
+
+Zawieszenie pracuje prostopadle do osi nadwozia (`cosOgr = max(cos kąta, 0.7)`).
+
+### 14.5. Styk z terenem
+
+`gruntPodKolem` szuka najniższego punktu „obwiedni”: dla 11 punktów terenu pod kołem (co `promień/5`) liczy, jak nisko może zejść środek koła. Przy ostrych uskokach dokłada dokładny narożnik (bisekcja), a styków może być **dwa** (np. narożnik i podłoga). Każdy styk ma **wagę** (proporcjonalną do penetracji) i własne nachylenie, wyliczone z geometrii koła (a nie z terenu), dzięki czemu na krawędzi nie ma nieskończonego nachylenia. Nachylenie jest wygładzane (zmiana najwyżej 0,15 na podkrok).
+
+**Ściany** (F12/F2): gdy punkt terenu leży wyżej niż oś koła, nie podnosi osi, tylko działa jako ściana: siła normalna ze sztywnością i tłumieniem, plus tarcie pionowe (koło „wspina się”).
+
+### 14.6. Tarcie (przyczepność) i poślizg
+
+Dla każdego styku:
+
+```
+poślizg      = omega · promienKola − prędkośćTerenu          (>0: koło kręci się szybciej niż jedzie)
+prędkośćTerenu = rzut prędkości auta na styczną do terenu
+zadana siła  = sztywnoscPoslizgu · mnożniki · waga · poślizg
+nacisk       = F · waga · dlStycznej
+maxStatyczne = przyczepnosc          · mnożnikStyku · nacisk · (nawierzchnia · opona)
+maxŚlizgowe  = przyczepnoscSlizgowa  · mnożnikStyku · nacisk · (nawierzchnia · opona)
+```
+
+- Gdy `|zadana| > maxStatyczne`, styk przechodzi w **poślizg** i trzyma słabiej (`maxŚlizgowe`). Wraca do przyczepności dopiero, gdy żądana siła spadnie poniżej limitu ślizgowego (**histereza**, żeby nie drgało).
+- `tarcie = clamp(zadana, −max, +max)`.
+- `mnożnikStyku = (dlugośćStyku / dlugoscStykuOdniesienia)^wplyw…`: dłuższy styk (miękka, ugięta opona) trzyma lepiej.
+- **Zablokowane koło** (hamulec trzyma je w miejscu) ma sztywność `sztywnoscPoslizguHamulca` (nie więcej niż 3 × masa), dzięki czemu auto nie pełza po stoku.
+- **Nawierzchnia** (`mat.*`) i **bieżnik opony** (`cS, cG, cK, cO`) mnożą przyczepność, sztywność poślizgu i opór toczenia dla materiału pod danym stykiem.
+- **Ogranicznik przeregulowania tarcia** (F11): koło ma małą bezwładność, więc suma tarcia nie może przekroczyć wartości, która w tym podkroku **zeruje poślizg**. Zapobiega drganiom (chatter) i „wystrzeliwaniu” nadwozia.
+
+### 14.7. Obrót koła
+
+```
+omega += ( momentNaKole − tarcie · promienKola − oporToczenia ) / momentBezwladnosciKola · dt
+oporToczenia = F · oporToczeniaOpony · oporNawierzchni · delta · promienKola · tanh(omega / 0,05)
+```
+
+Potem **hamulec** (`hamujKolo`): `omega` maleje o `silaHamowania · udzialHamowania · promienOdniesienia / momentBezwladnosciKola · dt` (moment hamulca nie zależy od rzeczywistego promienia koła), ale nie poniżej zera (koło się blokuje). Działa także na koło w powietrzu.
+
+Tarcie jest więc **jedyną siłą, która popycha auto do przodu**: silnik kręci kołem, a poślizg koła względem terenu daje siłę tarcia ograniczoną przez `μ · nacisk`.
+
+### 14.8. Siły na nadwozie
+
+Dla każdego koła, w każdym styku:
+
+```
+siła normalna (prostopadle do terenu):   fy = −F ,   fx = F · nachylenie · wplywStoku
+siła tarcia (wzdłuż terenu):             fx += tarcie / dlStycznej ,   fy += tarcie · nachylenie / dlStycznej
+```
+
+Razem z oporami i grawitacją:
+
+```
+Fx = −opory · vx · masa  + Σ fx
+Fy =  masa · grawitacja  + Σ fy
+M  =  Σ ( rx · fy − ry · fx )          (moment względem środka masy, rx, ry = położenie koła względem niego)
+```
+
+Całkowanie to **semi-implicit Euler**: najpierw prędkości (`vx += Fx/masa · dt`, `vy`, `omega += M/I · dt`), potem pozycje i kąt. W powietrzu (żadne koło nie dotyka) gaz obraca auto o `momentWPowietrzu` (przód w górę), wsteczny w drugą stronę, a obrót powoli wygasa (1% na klatkę).
+
+### 14.9. Paliwo
+
+```
+przepływ [l/h] = ( jalowyLNaH + bsfc · P[kW] / (1000 · gęstość) ) · skala · mnożnikCzęści
+P              = moment[Nm] · ω[rad/s]       (moment z krzywej × gaz × mnożnik mocy, obroty z przekładni)
+```
+
+`skala` = `SKALA_PALIWA` (10 w `main.js`): przy 1 zużycie jest realistyczne, przy 10 pełny bak starcza na ok. 30 min ciągłej jazdy. Pusty bak: `mocFaktor` spada do 0 przez `PALIWO_OPARY_S` (4 s), potem koniec próby.
+
+### 14.10. Koniec próby i rozliczenie
+
+W każdym podkroku `sprawdzKolizjeNadwozia` sprawdza trzy punkty dachu względem terenu (wywrotka po `tolerancjaDachu` klatek), a raz na klatkę sprawdzane są: meta, zdrowie kierowcy, zatarcie silnika i paliwo. `rozliczPrzejazd` liczy premie (`ekonomia.js`), zapisuje wynik trasy, zużycie części i monety, a następnie wysyła `gra:koniec-proby`.
+
+## 15. Model zużycia (`uszkodzenia.js`, `obciazenia.js`)
+
+`obciazenia.js` **tylko odczytuje**: z 24 podkroków każdej klatki zbiera szczyty, energie (siła · px) i czasy, i przekazuje je modelowi zużycia. Model nie zmienia fizyki, tylko liczy zużycie `D` (0–1) i na granicy klatki podmienia **współczynniki** parametrów osi (sztywność sprężyny, tłumienie, siła hamulca, przyczepność i ciśnienie opony, opór toczenia) oraz siłę napędową.
+
+Stałe i opisy wszystkich parametrów są w `PARAMETRY_DOMYSLNE` na początku `uszkodzenia.js` (żywotności, progi, skutki).
+
+Skrót mechanizmów:
+
+- **Sprężyna:** zmęczenie metodą Minera (liczba cykli do zniszczenia zależy od amplitudy do potęgi −5) i osobny składnik udarowy od uderzeń w odbojnik.
+- **Amortyzator:** energia tłumika (z filtrem pików) i „temperatura” (stygnięcie 10 s).
+- **Sprzęgło:** energia poślizgu sprzęgła (różnica obrotów silnik–koła ponad 15%) i przegrzanie.
+- **Skrzynia:** zębatki (`(L/Lref)^3`, L = moment × przełożenie), synchronizatory (różnica obrotów przy zmianie biegu) i udary (nagłe tarcie napędzanych kół).
+- **Silnik:** `moment · obroty²`, czas na ograniczniku (>97% obrotów), jazda na zbyt niskich obrotach, przegrzanie (stygnięcie 20 s).
+- **Hamulce:** energia hamowania osi (klocki) i „temperatura” płynu (stygnięcie 90 s).
+- **Opony:** energia poślizgu (bieżnik) i uderzenia w felgę (przebicie).
+- **Kierowca:** `Σ (g − 1,5)² · czas` z filtrowanego przeciążenia, regeneracja po próbie.
+
+Żywotność całkowita to iloczyn: bazowa żywotność × mnożnik `wytrzymalosc` pojazdu × mnożnik `efekty.wytrzymalosc` zamontowanej części (części `hd` i `sport` zwykle ją podnoszą).
+
+## 16. Pliki części (`czesci/<id>.json`)
+
+Wzór: `czesci/_wzor-czesci.json`. Każda część to osobny plik, a jej `id` (litery, cyfry, `_`) musi być wpisany w `czesci/katalog.json` na liście `czesci`.
+
+```json
+{
+  "id": "silnik_hd",
+  "kod": "KOD-1",
+  "slot": "silnik",
+  "nazwa": "Nazwa w sklepie",
+  "klasa": "seria",
+  "cena": 900,
+  "zlom": 150,
+  "pasuje": ["Fiat126p", "samurai"],
+  "opis": "Krótki opis (bez efektów, UI generuje je z pola efekty).",
+  "grafika": "czesci/grafiki/silnik_hd.png",
+  "efekty": {
+    "wytrzymalosc": 1.35,
+    "parametry": { "mocSilnika": 1.05 },
+    "ulepszenia": {},
+    "paliwo": { "rodzaj": "diesel", "mnoznikZuzycia": 0.9 },
+    "nawierzchnie": { "blotko": { "przyczepnosc": 1.5 } }
+  }
+}
+```
+
+| Pole | Reguły |
+|---|---|
+| `slot` | jeden z 13: `silnik`, `skrzynia`, `sprzeglo`, `sprezynaPrzod`, `sprezynaTyl`, `amortyzatorPrzod`, `amortyzatorTyl`, `oponaPrzod`, `oponaTyl`, `hamulecPrzod`, `hamulecTyl`, `hamulecPlyn`, `kierowca` |
+| `klasa` | `seria`, `sport`, `hd` (domyślnie `seria`) |
+| `cena`, `zlom` | monety ≥ 0 |
+| `pasuje` | niepusta lista **nazw folderów pojazdów** (wielkość liter!) albo `["*"]` (wszystkie) |
+| `grafika` | ścieżka **względem `index.html`**, np. `czesci/grafiki/<id>.png` (256×256 px, PNG) |
+| `efekty.wytrzymalosc` | mnożnik żywotności części (1 = bazowo) |
+| `efekty.parametry` | mnożniki parametrów dozwolonych dla slotu (patrz niżej) |
+| `efekty.ulepszenia` | `trwaloscKlockow`, `odpornoscPlynu` (hamulce) |
+| `efekty.paliwo` | tylko slot `silnik`: `rodzaj`, `mnoznikZuzycia` |
+| `efekty.nawierzchnie` | tylko sloty opon: czynniki na nawierzchniach (zakres 0,1–5) |
+
+Parametry mnożone przez część w danym slocie: `silnik` → `mocSilnika`; `sprezyna*` → `sztywnoscSprezyny`; `amortyzator*` → `tlumienieAmortyzatora`; `opona*` → `przyczepnosc`, `przyczepnoscSlizgowa`, `cisnienieOpony`, `oporToczeniaOpony`; `hamulec*` → `udzialHamowania`. Wartość ≤ 0 lub parametr spoza listy to błąd (część nie wczyta się, błąd widać w konsoli).
+
+Wersja bez pliku: **część fabryczna** (`fabryczna:<pojazd>:<slot>`), każdy pojazd startuje z kompletem takich części.
+
+## 17. Pliki tras (`tereny/*.js`)
+
+Moduł ES z eksportami:
+
+```js
+export const opisTerenu = {
+    nazwa: 'Błotnisty las',
+    opis: 'Opis na karcie trasy.',
+    motyw: 'blotko',            // wygląd tła: gleba|piasek|skala|zwir|blotko|snieg|lod|asfalt
+    dlugoscM: 7000,             // meta w metrach (brak = trasa bez mety)
+    premiaWysokosci: true       // opcjonalnie: premia za wysokość (trasy wspinaczkowe)
+};
+export function wysokoscTerenu(x) { /* wysokość terenu w px dla x w px (Y w dół) */ }
+export function rodzajPodloza(x)  { /* 'gleba' | 'blotko' | ... dla x w px */ }
+// opcjonalnie: export const nawierzchnie = { blotko: { przyczepnoscStatyczna: 0.5 } };  // nadpisania tabeli dla tej trasy
+// opcjonalnie: export function parametryNawierzchni(x) { ... }                          // pełne przejęcie (czysta funkcja x)
+```
+
+- `x` to pozycja w pikselach (50 px = 1 m), start auta jest przy `x = 0` (płaski odcinek startowy). **Nazwa** pliku bez `.js` jest id trasy (postęp i kampania).
+- `rodzajPodloza(x)` wybiera nawierzchnię fizyczną **i** rysuje teren tym samym materiałem, więc wygląd i fizyka się nie rozjeżdżają.
+- `wysokoscTerenu` powinna być ciągła; skoki wysokości (ściany) są dozwolone, ale ostre uskoki > 3 px na próbkę uruchamiają dokładne szukanie narożnika.
+- Trasa ładowana w grze to **moduł importowany z `trasy.json`/karty**: błąd w pliku zostawia poprzedni teren i pokazuje komunikat.
+
+**`trasy.json`:** `{ "wersja": 1, "kampania": ["tereny/a.js", "tereny/b.js", ...] }`: kolejność odblokowywania (pierwsza otwarta od początku, kolejna po ukończeniu poprzedniej). Trasy spoza listy są zawsze dostępne.
+
+**Karta trasy** w `index.html`:
+
+```html
+<button class="btn-teren" data-teren="./tereny/blotyTeren.js" data-obrazek="tereny/blotyTeren.jpg">…</button>
+```
+
+Nazwa i opis na karcie są nadpisywane z `opisTerenu` po wczytaniu pliku, a `data-obrazek` jest miniaturą (480×270 px). Brak obrazka nie psuje gry (zostaje napis zastępczy).
+
+## 18. Ekonomia (`ekonomia.json`) i paliwa (`paliwa.json`)
+
+`ekonomia.json` (brak pliku lub zła wartość = domyślna z `ekonomia.js`):
+
+| Sekcja | Pola | Domyślnie |
+|---|---|---|
+| `premiaDystansu` | `coMetrow`, `kwota`, `coWiekszyDystans`, `kwotaWiekszego` | 100 m → 10, 1000 m → 50 |
+| `premiaWysokosci` | `coMetrow`, `kwota` | 10 m → 5 |
+| `naprawaSilnika` | `cena`, `zdrowie` | 100 zł, do 20% zdrowia |
+| `cenyPojazdow` | `{ "<Folder>": cena }` | Ursus 8000, Samurai 12 000 |
+| `ukonczenieTrasy` | `bonus`, `bonusZaKm` | 200 + 200 za km |
+
+Klucz `uwaga` w sekcjach jest ignorowany (komentarz). Pojazd bez wpisu w `cenyPojazdow` nie jest do kupienia.
+
+`paliwa.json`: `{ "paliwa": { "benzyna": { "nazwa", "cenaZaLitr", "gestosc", "bsfc" }, "diesel": {…} } }` (cena w zł/l, gęstość kg/l, `bsfc` w g/kWh).
+
+## 19. Dodawanie nowego pojazdu: lista kontrolna
+
+1. Skopiuj folder istniejącego pojazdu (np. `pojazdy/samurai`), nadaj mu nazwę bez spacji (to będzie jego identyfikator).
+2. Edytuj `pojazd.json` (id, nazwa, opis, grafiki z rozmiarami i `przesuniecieY`, wszystkie parametry; **żaden nie może brakować**), dodaj `skrzynia`, `momentSilnika`, `paliwo`, `wytrzymalosc`.
+3. Dopisz folder w `main.js` do listy `POJAZDY_W_GRZE` (lista pojazdów, które da się odblokować).
+4. W `index.html` dodaj kartę `<button class="btn-pojazd" data-pojazd="<Folder>">` w menu „Wybór auta”.
+5. Domyślnie odblokowany jest tylko Fiat126p. Pojazd, który ma być do kupienia, wymaga wpisu w `ekonomia.json` → `cenyPojazdow`; aby `?odblokuj` go odblokowywał, dopisz folder też do `POJAZDY_W_GRZE`.
+6. Dodaj części: skopiuj `_wzor-czesci.json`, ustaw `pasuje: ["<Folder>"]` i dopisz id do `katalog.json`.
+7. Sprawdź w konsoli przeglądarki, czy nie ma ostrzeżeń o błędach wczytywania.
+
+## 20. Diagnostyka (klawisze)
+
+| Klawisz | Działanie |
+|---|---|
+| **F3** | diagnostyka w trzech stanach: 1 = tryby (F6–F12), zużycie, paliwo, skrzynia i obciążenia; 2 = pozycja, prędkość i zawieszenie kół; trzecie naciśnięcie wyłącza |
+| **F4** / **Shift+F4** | pobranie rejestratora kontaktu (CSV) / obciążeń na klatkę (CSV) |
+| **F6** | wygładzanie kierunku kontaktu wł./wył. |
+| **F7** | odmrożenie rejestratora |
+| **F8** | dwa punkty styku wł./wył. |
+| **Shift+F8** | skutki zużycia zawieszenia wł./wył. (zużycie dalej się liczy) |
+| **F9** | pokaż styk koła |
+| **Shift+F9** | nawierzchnie wł./wył. (wył. = wszędzie jak gleba) |
+| **F10** | dokładny narożnik uskoku wł./wył. |
+| **F11** | ogranicznik przeregulowania tarcia wł./wył. |
+| **F12** / **F2** | ściany (wspinanie) wł./wył. |
+
+Przełączniki F6/F8/F10/F11/F12 służą do porównań A/B przy strojeniu fizyki.
+
+## 21. Zapis gry
+
+Stan gracza (monety, odblokowane pojazdy, magazyn, zamontowane części, zużycie, postęp tras, ilość paliwa) jest w `localStorage` pod kluczem `autko.stanGracza`. Zapis jest związany z przeglądarką i adresem, z którego uruchomiono grę. `?nowyzapis` zaczyna od zera.
+
+**Eksport i import:** w menu głównym przyciski „Eksportuj zapis” i „Importuj zapis”. Eksport pobiera plik JSON `autko-zapis-RRRR-MM-DD_GG-MM.json` (koperta: `format`, `wersjaZapisu`, `data`, `stan`). Import sprawdza plik tą samą walidacją co zwykłe wczytanie, pyta o potwierdzenie, zachowuje poprzedni zapis w `autko.stanGracza.kopia` i odświeża grę. Import jest zablokowany podczas jazdy.
+
+**Wersje zapisu:** `WERSJA_ZAPISU` w `stanGracza.js`. Przy zmianie struktury zapisu podnieś ją i dopisz funkcję w `MIGRACJE[poprzedniaWersja]`, która przerabia zapis na nową wersję (funkcja dostaje kopię zapisu i zwraca zapis; wersję podnosi sama migracja). Zapis nowszy niż gra jest odrzucany, a zapis, którego nie da się wczytać, jest przed nadpisaniem kopiowany do `autko.stanGracza.kopia`.
+
+**Testy:** `node tests/zapis.test.mjs` z katalogu głównego gry.
+
+## 22. Testy fizyki
+
+- `node tests/fizyka/ab.mjs`: 45 przebiegów (3 pojazdy × 3 trasy × 5 skryptów wejść) porównywanych z zapisanym odniesieniem z wersji 1.0 (`tests/dane/fizyka-odniesienie.json`) bit w bit. Zmiana, która ma nie zmieniać zachowania gry, musi to przejść. Po celowej zmianie zachowania odniesienie zapisuje się na nowo: `node tests/fizyka/ab.mjs --zapisz`. Opcja `--baza <folder>` porównuje na żywo z inną kopią gry.
+- `node tests/fizyka/promien.test.mjs`: test promienia odniesienia (napęd i walidacja).
+- `node tests/fizyka/hamsilnik.test.mjs`: test hamowania silnikiem (zjazd, luz, walidacja).
+- Harness (`tests/fizyka/harness.mjs`) uruchamia prawdziwy `main.js` w Node z atrapami DOM i dźwięku, ze stałym krokiem czasu i deterministycznym `Math.random`.
