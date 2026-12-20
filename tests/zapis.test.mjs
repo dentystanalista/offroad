@@ -10,9 +10,20 @@ const test = (nazwa, f) => { try { f(); ok++; console.log('  ok  ', nazwa); } ca
 const kopia = (x) => JSON.parse(JSON.stringify(x));
 const zapis10 = wczyt('zapis-1.0.json');
 const oczekiwany = JSON.parse(wczyt('zapis-1.0.wczytany.json'));
+// Od wersji 2 (1.2b) migracja dodaje fabryczne felgi. Porównanie ze stanem z 1.0: odejmujemy felgi, wersję i licznik id.
+const bezFelg = (st) => { const k = kopia(st); for (const p of Object.values(k.pojazdy)) for (const sl of ['felgaPrzod', 'felgaTyl']) { delete k.instancje[p.zamontowane[sl]]; delete p.zamontowane[sl]; } k.wersja = 1; k.nastepneId = oczekiwany.nastepneId; return k; };
 
 test('zapis z 1.0 wczytuje się identycznie jak w 1.0', () => {
-    assert.deepEqual(SG.wczytaj(pamiec({ [SG.KLUCZ_ZAPISU]: zapis10 })), oczekiwany);
+    const w = SG.wczytaj(pamiec({ [SG.KLUCZ_ZAPISU]: zapis10 }));
+    assert.equal(w.wersja, 2); assert.deepEqual(bezFelg(w), oczekiwany);
+});
+test('migracja 1→2: każdy pojazd ma zamontowane fabryczne felgi, id instancji nie kolidują, stare części bez zmian', () => {
+    const w = SG.wczytaj(pamiec({ [SG.KLUCZ_ZAPISU]: zapis10 })); const ids = Object.keys(w.instancje);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const [pid, p] of Object.entries(w.pojazdy)) for (const sl of ['felgaPrzod', 'felgaTyl']) {
+        const i = w.instancje[p.zamontowane[sl]]; assert.equal(i.typId, `fabryczna:${pid}:${sl}`); assert.equal(i.zamontowanaW, pid);
+    }
+    for (const [id, i] of Object.entries(oczekiwany.instancje)) assert.deepEqual(w.instancje[id], i);
 });
 test('zapisy uszkodzone dalej są odrzucane tak jak w 1.0 (null)', () => {
     const s = JSON.parse(zapis10);
@@ -55,11 +66,11 @@ test('migracja: brak funkcji, błąd w funkcji i zapis nowszy dają błąd', () 
 test('eksport → import: pełna zgodność stanu', () => {
     const s = SG.wczytaj(pamiec({ [SG.KLUCZ_ZAPISU]: zapis10 }));
     const tekst = SG.eksportujZapis(s, new Date('2026-12-17T20:00:00Z'));
-    const k = JSON.parse(tekst); assert.equal(k.format, 'autko-zapis'); assert.equal(k.wersjaZapisu, 1); assert.equal(k.data, '2026-12-17T20:00:00.000Z');
-    const w = SG.importujZapis(tekst); assert.ok(w.ok); assert.deepEqual(w.stan, s); assert.equal(w.pojazdy, 2); assert.equal(w.monety, 4345);
+    const k = JSON.parse(tekst); assert.equal(k.format, 'autko-zapis'); assert.equal(k.wersjaZapisu, 2); assert.equal(k.data, '2026-12-17T20:00:00.000Z');
+    const w = SG.importujZapis(tekst); assert.ok(w.ok); assert.deepEqual(w.stan, s); assert.equal(w.stan.wersja, 2); assert.equal(w.pojazdy, 2); assert.equal(w.monety, 4345);
 });
 test('import przyjmuje też surowy zapis (np. skopiowany z narzędzi przeglądarki)', () => {
-    const w = SG.importujZapis(zapis10); assert.ok(w.ok); assert.deepEqual(w.stan, oczekiwany);
+    const w = SG.importujZapis(zapis10); assert.ok(w.ok); assert.deepEqual(bezFelg(w.stan), oczekiwany);
 });
 test('import odrzuca śmieci z czytelnym komunikatem', () => {
     const s = JSON.parse(zapis10);
@@ -83,7 +94,7 @@ test('uzupełnienie postępu tras dla zapisów sprzed 0.47 działa też przy imp
 });
 test('zapis stanu po imporcie jest wczytywalny (pełny obieg przez magazyn)', () => {
     const w = SG.importujZapis(zapis10); const m = pamiec(); assert.ok(SG.zapisz(w.stan, m));
-    assert.deepEqual(SG.wczytajLubNowy(m), oczekiwany);
+    const wc = SG.wczytajLubNowy(m); assert.deepEqual(wc, w.stan); assert.deepEqual(bezFelg(wc), oczekiwany);
 });
 console.log(`\nWynik: ${ok} ok, ${zle} błędów`);
 process.exit(zle ? 1 : 0);

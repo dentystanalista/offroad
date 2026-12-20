@@ -1,8 +1,8 @@
 {
   "id": "opona_tyl_seria",
   "kod": "TIR-R1",
-  "slot": "oponaTyl",
-  "nazwa": "Opona tylna seryjna",
+  "slot": "opona",
+  "nazwa": "Opona seryjna",
   "klasa": "seria",
   "cena": 120,
   "zlom": 10,
@@ -13,5 +13,6 @@
   "efekty": {
     "wytrzymalosc": 1
   },
-  "grafika": "czesci/grafiki/opona_tyl_seria.png"
+  "grafika": "czesci/grafiki/opona_tyl_seria.png",
+  "wSklepie": false
 }

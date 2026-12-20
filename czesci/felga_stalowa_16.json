@@ -1,0 +1,19 @@
+{
+  "id": "felga_stalowa_16",
+  "kod": "RIM-S16",
+  "slot": "felga",
+  "nazwa": "Felga stalowa 16″",
+  "klasa": "seria",
+  "cena": 70,
+  "zlom": 9,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Stalowa felga 16 cali.",
+  "rozmiar": {
+    "felgaCale": 16
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  }
+}

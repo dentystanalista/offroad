@@ -77,5 +77,22 @@ await test('opona za duża (235/75 R15) i opona na inną felgę (205/70 R16) są
     assert.equal(JSON.stringify(h.api.gracz.pojazdy.samurai.zamontowane), przed);
     const r = h.api.kola[0].p.promienKola; h.koniec(); assert.equal(r, stock.r);
 });
+await test('1.2b: komplet felga + opona 16″ (części ogólne) założony na przód zmienia geometrię tylko przedniej osi', async () => {
+    dodajCzesc('test_g_op16', 'opona', { rozmiar: R(205, 70, 16), rodzina: RODZINA });
+    dodajCzesc('test_g_fe16', 'felga', { rozmiar: { felgaCale: 16 } });
+    fs.writeFileSync(katalogPlik, JSON.stringify(katalog));
+    const h = await start(); await wMenu(h);
+    const kup = async (id) => { h.zdarzenie('gra:zadanie', { typ: 'kup', czescId: id }); await h.czekaj(); return Object.values(h.api.gracz.instancje).filter((i) => i.typId === id).pop().id; };
+    const o = await kup('test_g_op16'), f = await kup('test_g_fe16');
+    let wyn = null; const nas = (e) => { wyn = e.detail; }; h.okno.addEventListener('gra:zadanie-wynik', nas);
+    h.zdarzenie('gra:zadanie', { typ: 'zamontuj', instancjaId: f, os: 'przod' }); await h.czekaj();
+    assert.equal(wyn.ok, false, 'sama felga 16″ na oponę 15″ nie przechodzi');
+    h.zdarzenie('gra:zadanie', { typ: 'zamontuj-kolo', felgaInstancjaId: f, oponaInstancjaId: o, os: 'przod' }); await h.czekaj(); h.okno.removeEventListener('gra:zadanie-wynik', nas);
+    assert.equal(wyn.ok, true, JSON.stringify(wyn));
+    await nowaJazda(h); h.klatka(3);
+    const g = geometria(R(205, 70, 16));
+    const rP = h.api.kola[1].p.promienKola, rT = h.api.kola[0].p.promienKola; h.koniec();
+    assert.ok(Math.abs(rP - g.promienKola) < 1e-9, `przód ${rP} vs ${g.promienKola}`); assert.equal(rT, stock.r, 'tył bez zmian');
+});
 fs.rmSync(tmp, { recursive: true, force: true });
 wy(`\nWynik: ${ok} ok, ${zle} błędów`); process.exit(zle ? 1 : 0);

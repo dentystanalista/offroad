@@ -1,8 +1,8 @@
 {
   "id": "opona_przod_seria",
   "kod": "TIR-F1",
-  "slot": "oponaPrzod",
-  "nazwa": "Opona przednia seryjna",
+  "slot": "opona",
+  "nazwa": "Opona seryjna",
   "klasa": "seria",
   "cena": 120,
   "zlom": 10,

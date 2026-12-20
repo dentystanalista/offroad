@@ -397,3 +397,30 @@ F3 panel · F4 zapis CSV · F6 wygładzanie · F7 odmrożenie · F8 dwa styki ·
 - `PODKROKI_NA_KLATKE` = 24; generator terenu bez zmian.
 - Nastawy użytkownika nie są zmieniane: `silaHamowania` 0,5, `momentBezwladnosci` 500, `sztywnoscOdbojnika` 2–3.
 - Hamowanie i wcześniejsze poprawki zostają.
+
+## 1.2 (w toku) – pauza (klawisz P)
+
+- **P** włącza i wyłącza pauzę w trakcie jazdy: fizyka, licznik przejazdu, monety i chmury stoją, silnik milknie, scena rysuje się dalej z nakładką „PAUZA”. Pauza kończy się sama po wyjściu do menu (Esc), restarcie (R) lub końcu próby. P poza jazdą nic nie robi.
+- Bez pauzy zachowanie gry bez zmian (A/B 45/45 bit w bit). Nowy test: `tests/fizyka/pauza.test.mjs`.
+
+## 1.2 (w toku) – koła, krok 1.2b-1/2: opony i felgi niezależne od osi, zapis v2
+
+- Nowe sloty `felgaPrzod`, `felgaTyl`. Części `"slot": "opona"` / `"felga"` pasują na dowolną oś (os wskazuje gracz); stare `oponaPrzod`/`oponaTyl` działają jak dotąd. Części fabryczne zostają na swojej osi.
+- Felga ma tylko rozmiar (`felgaCale`). Opona i felga muszą mieć tę samą średnicę osadzenia oraz mieścić się w limitach pojazdu; sprawdzane przy każdym montażu.
+- Nowe zadanie `zamontuj-kolo` (felga + opona naraz, atomowo) – do zmiany średnicy felgi. `zamontuj` przyjmuje `os`.
+- Migawka dla UI: `rodzaj`, `sloty`, `osie`, `pasujeNaOsi`, `powodyNaOsi`, `partnerzy`; wpisy `czesci` pojazdu mają `os` i `rodzaj`.
+- Zapis gry: wersja 2, migracja 1→2 dodaje fabryczne felgi (zapisy z 1.0/1.1 wczytują się bez zmian opon i części).
+- Fizyka bez zmian (A/B 45/45 bit w bit). Testy: `tests/kola-czesci.test.mjs` (12), rozszerzony `tests/zapis.test.mjs` i `tests/fizyka/opony-czesci.test.mjs`.
+
+## 1.2 (w toku) – koła, krok 1.2b-3: katalog opon ogólnych, felgi, kontrakt UI
+
+- Pliki opon w `czesci/` zmienione na części ogólne (`"slot": "opona"`), nazwy bez „przód/tył”. Id zostały, więc zapisy graczy działają. Zdublowane `opona_tyl_seria` i `opona_tyl_mt` mają `"wSklepie": false` (nie są już sprzedawane).
+- Nowe części: `felga_stalowa_12`, `felga_stalowa_15`, `felga_stalowa_16`.
+- `pasujeDoAktywnego` dla opon i felg znaczy teraz: mieści się w limitach pojazdu (nadkole, najmniejsza felga). Czy pasuje do aktualnie założonego drugiego elementu koła mówią `pasujeNaOsi` i `wymagaKompletu`, więc sklep pokazuje też felgi o innej średnicy (do kupienia w komplecie).
+- Nowy test `tests/ui-kontrakt.test.mjs`: sprawdza, że UI używa tylko zdarzeń, zadań i pól migawki, które istnieją w rdzeniu.
+- Uwaga: garaż po tej zmianie wymaga nowej wersji `ui/garaz.js` (wybór osi, `zamontuj-kolo`); stary garaż nie zamontuje opon i felg ogólnych (brak `os`).
+
+## 1.2b – zamknięcie: interfejs kół (Gemini) + kontrakt UI
+
+- Garaż: wybór osi (Przód/Tył), montaż w komplecie z wyborem partnera (`zamontuj-kolo`), rozmiary opon i felg w garażu i sklepie, felgi bez paska zużycia. Sprawdzone w przeglądarce (Samurai: felga 16″ + opona 205/70 R16 na przód, felga 15″ na tył).
+- `tests/ui-kontrakt.test.mjs` obejmuje teraz pola rozmiaru i wynik `zamontuj-kolo`; lista pól DOM/JS w `tests/dane/ui-pola-dom.json`.

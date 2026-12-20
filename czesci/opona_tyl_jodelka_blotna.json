@@ -1,18 +1,27 @@
 {
   "id": "opona_tyl_jodelka_blotna",
   "kod": "TIR-R-LUG",
-  "slot": "oponaTyl",
-  "nazwa": "Opona tylna z głębokim bieżnikiem (jodełka)",
+  "slot": "opona",
+  "nazwa": "Opona z głębokim bieżnikiem (jodełka)",
   "klasa": "hd",
   "cena": 260,
   "zlom": 30,
-  "pasuje": ["UrsusC330"],
+  "pasuje": [
+    "UrsusC330"
+  ],
   "opis": "Głęboka jodełka rolnicza: w błocie i piasku gryzie i się nie zapycha, na twardej glebie i lodzie nie daje nic ponad zwykłą oponę.",
   "efekty": {
     "wytrzymalosc": 1.2,
     "nawierzchnie": {
-      "blotko": { "przyczepnosc": 1.5, "sztywnoscPoslizgu": 1.5, "oporToczenia": 0.5 },
-      "piasek": { "przyczepnosc": 1.3, "oporToczenia": 0.5 }
+      "blotko": {
+        "przyczepnosc": 1.5,
+        "sztywnoscPoslizgu": 1.5,
+        "oporToczenia": 0.5
+      },
+      "piasek": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 0.5
+      }
     }
   },
   "grafika": "czesci/grafiki/opona_tyl_jodelka_blotna.png"

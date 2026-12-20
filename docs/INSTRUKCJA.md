@@ -42,6 +42,7 @@ Próba (jedna jazda) kończy się, gdy:
 | **9 / 8** | ogranicznik obrotów silnika na 90% / 80% |
 | **0** (lub ponownie 9 / 8) | ogranicznik wyłączony |
 | **M** | wycisz / włącz dźwięk |
+| **P** | pauza (tylko w trakcie jazdy; ponowne P wznawia) |
 
 Pedał gazu nie działa natychmiast: narasta i opada w czasie zależnym od pojazdu (np. 2 s w Ursusie), więc gaz „wchodzi” płynnie.
 
@@ -533,6 +534,15 @@ Parametry mnożone przez część w danym slocie: `silnik` → `mocSilnika`; `sp
 
 Wersja bez pliku: **część fabryczna** (`fabryczna:<pojazd>:<slot>`), każdy pojazd startuje z kompletem takich części.
 
+### 16.x Opony i felgi niezależne od osi (od 1.2b)
+
+- `"slot": "opona"` albo `"slot": "felga"` = część na dowolną oś (komplet na jedną oś). Gracz wskazuje oś przy montażu (`os: "przod" | "tyl"`). Stare pliki z `oponaPrzod` / `oponaTyl` działają dalej, tylko na swojej osi.
+- Opona: `rozmiar {szerokoscMm, profilProc, felgaCale}` jak dotąd. Felga: `"rozmiar": {"felgaCale": 16}` (tylko średnica w calach; masa i inne parametry w 1.2d).
+- Opona pasuje do felgi, gdy mają tę samą średnicę osadzenia, a koło mieści się w limitach pojazdu (`zabudowaKol`: `felgaMinCale`, nadkole). Opony i felgi fabryczne zostają na swojej osi (ich rozmiar to `zabudowaKol.seryjne`).
+- Felgę o innej średnicy niż założona opona montuje się razem z pasującą oponą: zadanie `zamontuj-kolo` (`felgaInstancjaId`, `oponaInstancjaId`, `os`) – albo obie, albo żadna.
+- Pole opcjonalne `"wSklepie": false` ukrywa część w sklepie, ale zostawia ją w katalogu (stare zapisy nadal ją znają). Użyte dla zdublowanych opon przód/tył (`opona_tyl_seria`, `opona_tyl_mt`).
+- Zapis gry ma wersję 2 (dodane sloty `felgaPrzod`, `felgaTyl`; migracja z wersji 1 dodaje fabryczne felgi).
+
 ## 17. Pliki tras (`tereny/*.js`)
 
 Moduł ES z eksportami:
@@ -628,8 +638,11 @@ Stan gracza (monety, odblokowane pojazdy, magazyn, zamontowane części, zużyci
 - `node tests/fizyka/promien.test.mjs`: test promienia odniesienia (napęd i walidacja).
 - `node tests/fizyka/opony-czesci.test.mjs`: opony z rozmiarem jako części (jawne parametry = identyczny przebieg, większa opona, odrzucenie niepasującej).
 - `node tests/kola.test.mjs`: rozmiary opon, kompatybilność, serie, sekcja `zabudowaKol`.
+- `node tests/ui-kontrakt.test.mjs`: UI (`ui/*.js`) używa tylko zdarzeń, rodzajów zadań i pól migawki, które zna rdzeń (pola DOM/JS są w `tests/dane/ui-pola-dom.json`).
+- `node tests/kola-czesci.test.mjs`: opony i felgi jako części ogólne (oś, para opona+felga, `zamontuj-kolo`, migawka).
 - `node tests/fizyka/nadwozie.test.mjs`: obrys i prześwit nadwozia (walidacja, zgodność nominalnego ze zmierzonym).
 - `node tests/fizyka/nadwozie-kolizje.test.mjs`: kolizje bryły (zawieszenie na słupie, stabilność, tarcie).
 - `node tests/fizyka/nadwozie-trasy.mjs`: przejazdy 3 aut × 3 tras z kolizją nadwozia i bez, pilnuje stabilności.
 - `node tests/fizyka/hamsilnik.test.mjs`: test hamowania silnikiem (zjazd, luz, walidacja).
+- `node tests/fizyka/pauza.test.mjs`: test pauzy (P zatrzymuje fizykę, wznawia, kończy się z jazdą).
 - Harness (`tests/fizyka/harness.mjs`) uruchamia prawdziwy `main.js` w Node z atrapami DOM i dźwięku, ze stałym krokiem czasu i deterministycznym `Math.random`.

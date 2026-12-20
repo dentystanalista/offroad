@@ -1,0 +1,19 @@
+{
+  "id": "felga_stalowa_15",
+  "kod": "RIM-S15",
+  "slot": "felga",
+  "nazwa": "Felga stalowa 15″",
+  "klasa": "seria",
+  "cena": 60,
+  "zlom": 8,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Stalowa felga 15 cali.",
+  "rozmiar": {
+    "felgaCale": 15
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  }
+}

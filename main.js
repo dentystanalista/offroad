@@ -520,7 +520,9 @@ function obsluzKlawiszPrzekladni(klawisz) {
     if (klawisz === 't') { przelaczAutomat(przekladnia); return true; }
     return false;
 }
+let pauza = false;   // P = pauza (tylko w trakcie jazdy; fizyka, czas i dźwięk stoją, scena nadal się rysuje)
 window.addEventListener('keydown', function (e) {
+	if ((e.key === 'p' || e.key === 'P') && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) { if (stanGry === 'jazda') pauza = !pauza; return; }
 	if ((e.key === 'm' || e.key === 'M') && !e.repeat) { if (dzwiekDziala) przelaczWyciszenie(); return; }   // M = wycisz / włącz dźwięk
 	// SKRZYNIA: E bieg w górę, Q w dół, X luz, Z reduktor, T automat/ręczna (tylko podczas jazdy, bez Ctrl/Alt)
 	if (stanGry === 'jazda' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && obsluzKlawiszPrzekladni(e.key.toLowerCase())) return;
@@ -672,7 +674,7 @@ SG.podlaczDoOkna(stan, katalogCzesci, window, {
     przed: zapiszZuzycieDoStanu,
     naprawaSilnika: () => ({ cena: ekonomia.naprawaSilnika.cena, zdrowie: ekonomia.naprawaSilnika.zdrowie, dane: daneZuzyciaSilnika }),
     po: (w) => {
-        if (w.typ === 'zamontuj' || w.typ === 'napraw-silnik') zastosujCzesciPojazdu();
+        if (w.typ === 'zamontuj' || w.typ === 'zamontuj-kolo' || w.typ === 'napraw-silnik') zastosujCzesciPojazdu();
         else if (w.typ === 'tankuj') { const ef = SG.efekty(stan, katalogCzesci, aktualnyPojazd.folder); ladujPaliwo(ef && ef.paliwo.rodzaj); }
         else if (w.typ === 'ustaw-pojazd' && stan.aktywnyPojazd !== aktualnyPojazd.folder) {
             // stan.aktywnyPojazd jest już nowy (UI od razu go pokaże); model przełącza się po wczytaniu pliku pojazdu
@@ -735,6 +737,7 @@ function wrocDoMenu() {
 }
 // Nowa próba: auto wraca na start, świat monet generuje się od nowa (monety zostają w stanie gracza)
 function restartGry() {
+    pauza = false;
     przeliczParametryKol();      // nowa próba bierze aktualną konfigurację osi
     ustawObciazeniaPojazdu(); resetujObciazenia(obc); rozpocznijPrzejazd(uszk, ZUZYCIE_TRWALE); zastosujUszkodzenia();
     resetujPrzekladnie(przekladnia, skrzynia);   // bieg startowy, reduktor wyłączony, obroty jałowe
@@ -1571,7 +1574,7 @@ function rysujIZbierajMonety() {
 function rysujChmury() {
     for (const ch of chmury) {
         // 1. Chmury płyną same na wietrze (ruch własny)
-        ch.x += ch.predkoscWlasna;
+        if (!pauza) ch.x += ch.predkoscWlasna;
         
         // 🔮 PARALAKSA zintegrowana z nowym kodem:
         // Czytamy aktualną pozycję auta w świecie (auto.x) zamiast przesuniecieTrasy!
@@ -1951,7 +1954,7 @@ function odswiezHud() {
 function odswiezDzwiek() {
     if (!dzwiekDziala) return;
     const d = stanDzwieku;
-    d.stanGry = stanGry;
+    d.stanGry = pauza ? 'pauza' : stanGry;   // w pauzie silnik milczy
     d.pojazdId = aktualnyPojazd.id;
     d.gaz = auto.gaz;
     d.wsteczny = auto.wsteczny;
@@ -2007,6 +2010,19 @@ function aktualizujKamere(natychmiast) {
     kameraY = natychmiast ? cel : kameraY + (cel - kameraY) * 0.08;   // 0.08 = płynność (większe = sztywniej)
 }
 
+function rysujPauze() {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 56px Arial';
+    ctx.fillText('PAUZA', canvas.width / 2, canvas.height / 2);
+    ctx.font = '20px Arial';
+    ctx.fillText('P: wznów     R: restart     Esc: menu', canvas.width / 2, canvas.height / 2 + 40);
+    ctx.restore();
+}
+
 function petla(czas) {
     if (poprzedniCzas === null) poprzedniCzas = czas;
     // ile "klatek fizyki" minęło od ostatniego rysowania (limit po powrocie z innej karty)
@@ -2014,14 +2030,15 @@ function petla(czas) {
     poprzedniCzas = czas;
 
     // czas dzielimy na małe, równe podkroki - ruch jest płynny na 60, 120 i 144 Hz
+    if (stanGry !== 'jazda') pauza = false;   // pauza kończy się razem z jazdą (menu, koniec próby)
     const podkroki = Math.max(1, Math.ceil(dtKlatek * PODKROKI_NA_KLATKE));
-    for (let i = 0; i < podkroki && stanGry === 'jazda'; i++) {   // po końcu gry fizyka stoi
+    for (let i = 0; i < podkroki && stanGry === 'jazda' && !pauza; i++) {   // po końcu gry fizyka stoi
         krokFizyki(dtKlatek / podkroki);
         zarzadzajMonetami(); // Logika monet liczy się w każdym kroku fizyki!
         sprawdzKolizjeNadwozia(dtKlatek / podkroki);
     }
-    if (stanGry === 'jazda') { sledzPostepPrzejazdu(); sprawdzMete(); }
-    if (stanGry === 'jazda' || obc.dtSuma > 0) zamknijObcKlatke();
+    if (stanGry === 'jazda' && !pauza) { sledzPostepPrzejazdu(); sprawdzMete(); }
+    if ((stanGry === 'jazda' && !pauza) || obc.dtSuma > 0) zamknijObcKlatke();
 	
 	if (!gradientNieba || gradientNiebaWysokosc !== canvas.height) {   // gradient nieba tworzymy raz (nie co klatkę)
         gradientNieba = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -2049,6 +2066,7 @@ function petla(czas) {
 	rysujInterfejs(ctx, canvas, auto, stan.monety, odswiezHud(), daneUszkodzen);
 	rysujPostepTrasy();
     rysujKoniecGry();
+    if (pauza) rysujPauze();
     requestAnimationFrame(petla);
 }
 // <trasa-startowa>

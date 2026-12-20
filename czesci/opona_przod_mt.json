@@ -1,8 +1,8 @@
 {
   "id": "opona_przod_mt",
   "kod": "TIR-F",
-  "slot": "oponaPrzod",
-  "nazwa": "Opona terenowa M/T przód",
+  "slot": "opona",
+  "nazwa": "Opona terenowa M/T",
   "klasa": "hd",
   "cena": 220,
   "zlom": 25,

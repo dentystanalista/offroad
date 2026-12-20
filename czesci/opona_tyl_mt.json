@@ -1,8 +1,8 @@
 {
   "id": "opona_tyl_mt",
   "kod": "TIR-R",
-  "slot": "oponaTyl",
-  "nazwa": "Opona terenowa M/T tył",
+  "slot": "opona",
+  "nazwa": "Opona terenowa M/T",
   "klasa": "hd",
   "cena": 220,
   "zlom": 25,
@@ -13,5 +13,6 @@
   "efekty": {
     "wytrzymalosc": 1.3
   },
-  "grafika": "czesci/grafiki/opona_tyl_mt.png"
+  "grafika": "czesci/grafiki/opona_tyl_mt.png",
+  "wSklepie": false
 }
