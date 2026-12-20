@@ -1,5 +1,7 @@
 let migawka = null;
 let wybranyInstancjaId = null;
+let wybranaOs = null;
+let wybranyPartnerId = null;
 let aktywnyFiltrGrupy = 'wszystkie';
 let oczekujePotwierdzeniaZlom = false;
 let komunikatGarazu = null;
@@ -13,6 +15,27 @@ function kolorZdrowia(procent) {
 function pobierzAktywnyPojazd(stan) {
     if (!stan || !Array.isArray(stan.pojazdy) || stan.pojazdy.length === 0) return null;
     return stan.pojazdy.find((p) => p.id === stan.aktywnyPojazd || p.aktywny) || stan.pojazdy[0];
+}
+
+function formatujRozmiar(rozmiar, rodzaj) {
+    if (!rozmiar || typeof rozmiar !== 'object') return '';
+    if (rodzaj === 'felga' || (rozmiar.felgaCale !== undefined && rozmiar.szerokoscMm === undefined)) {
+        return rozmiar.felgaCale !== undefined ? `${rozmiar.felgaCale}″` : '';
+    }
+    const szer = rozmiar.szerokoscMm;
+    const prof = rozmiar.profilProc;
+    const felga = rozmiar.felgaCale;
+    if (szer !== undefined && prof !== undefined && felga !== undefined) {
+        return `${szer}/${prof} R${felga}`;
+    }
+    if (felga !== undefined) return `${felga}″`;
+    return '';
+}
+
+function etykietaOsi(os) {
+    if (os === 'przod') return 'Przód';
+    if (os === 'tyl') return 'Tył';
+    return '';
 }
 
 function przejdzDoEkranu(nazwaEkranu) {
@@ -40,11 +63,12 @@ function renderujZuzycie(aktywnyPojazd) {
         const slot = wpis.slot || '';
         const etykietaSlotu = wpis.slotEtykieta || slot;
         const inst = wpis.instancja || null;
+        const rodzaj = wpis.rodzaj || inst?.rodzaj || null;
+        const jestFelga = rodzaj === 'felga';
         const jestPlyn = slot === 'hamulecPlyn';
 
-        const zdrowieProc = jestPlyn
-            ? 100
-            : Math.max(0, Math.min(100, Math.round(Number(inst?.zdrowieProcent ?? ((Number(inst?.zdrowie ?? 1)) * 100)))));
+        const rozmiarTekst = formatujRozmiar(inst?.rozmiar, rodzaj);
+        const zdrowieProc = Math.max(0, Math.min(100, Math.round(Number(inst?.zdrowieProcent ?? ((Number(inst?.zdrowie ?? 1)) * 100)))));
         const kolor = kolorZdrowia(zdrowieProc);
 
         const wiersz = document.createElement('div');
@@ -60,26 +84,37 @@ function renderujZuzycie(aktywnyPojazd) {
 
         const procSpan = document.createElement('span');
         procSpan.className = 'garaz-procent-czesci';
-        procSpan.style.color = kolor;
-        procSpan.textContent = jestPlyn ? '100% (stały)' : `${zdrowieProc}%`;
-        if (inst?.zatarta) {
+
+        if (jestFelga) {
+            procSpan.style.color = '#fbbf24';
+            procSpan.textContent = rozmiarTekst || '—';
+        } else if (jestPlyn) {
+            procSpan.style.color = kolor;
+            procSpan.textContent = '100% (stały)';
+        } else if (inst?.zatarta) {
             procSpan.textContent = 'ZATARTY';
             procSpan.style.color = '#ef4444';
             wiersz.classList.add('zatarty');
+        } else {
+            procSpan.style.color = kolor;
+            procSpan.textContent = `${zdrowieProc}%`;
         }
 
         naglowek.appendChild(nazwaSpan);
         naglowek.appendChild(procSpan);
         wiersz.appendChild(naglowek);
 
-        if (inst?.nazwa) {
+        const podtytulParts = [];
+        if (inst?.nazwa) podtytulParts.push(inst.nazwa);
+        if (rodzaj === 'opona' && rozmiarTekst) podtytulParts.push(rozmiarTekst);
+        if (podtytulParts.length > 0) {
             const podtytul = document.createElement('div');
             podtytul.className = 'garaz-podtytul-czesci';
-            podtytul.textContent = inst.nazwa;
+            podtytul.textContent = podtytulParts.join(' · ');
             wiersz.appendChild(podtytul);
         }
 
-        if (!jestPlyn) {
+        if (!jestFelga && !jestPlyn) {
             const pasekTlo = document.createElement('div');
             pasekTlo.className = 'garaz-pasek-zdrowia-tlo';
 
@@ -159,6 +194,7 @@ function renderujFiltryGrup() {
             e.currentTarget.blur();
             aktywnyFiltrGrupy = grp.klucz;
             oczekujePotwierdzeniaZlom = false;
+            wybranyPartnerId = null;
             renderuj();
         });
         filtrEl.appendChild(btn);
@@ -168,6 +204,25 @@ function renderujFiltryGrup() {
 function pobierzWybranaInstancje() {
     const magazyn = Array.isArray(migawka?.magazyn) ? migawka.magazyn : [];
     return magazyn.find((m) => m.instancjaId === wybranyInstancjaId) || null;
+}
+
+function wyznaczOsDlaInstancji(inst) {
+    if (!inst) return null;
+    const osie = Array.isArray(inst.osie) ? inst.osie : [];
+    if (osie.length === 0) return null;
+    if (wybranaOs && osie.includes(wybranaOs)) return wybranaOs;
+
+    const pasujeNaOsi = inst.pasujeNaOsi || {};
+    const wymagaKompletu = inst.wymagaKompletu || {};
+    const pasujeDoPojazdu = inst.pasujeDoPojazduNaOsi || {};
+
+    for (const os of osie) {
+        if (pasujeNaOsi[os] || wymagaKompletu[os]) return os;
+    }
+    for (const os of osie) {
+        if (pasujeDoPojazdu[os]) return os;
+    }
+    return osie[0];
 }
 
 function renderujMagazyn() {
@@ -188,17 +243,23 @@ function renderujMagazyn() {
     if (filtrowane.length === 0) {
         siatkaEl.innerHTML = '<div class="garaz-opis-czesci" style="grid-column: 1 / -1;">Magazyn jest pusty.</div>';
         wybranyInstancjaId = null;
+        wybranaOs = null;
+        wybranyPartnerId = null;
         return;
     }
 
     if (!filtrowane.some((m) => m.instancjaId === wybranyInstancjaId)) {
         wybranyInstancjaId = filtrowane[0].instancjaId;
+        wybranaOs = null;
+        wybranyPartnerId = null;
     }
 
     for (const inst of filtrowane) {
         const pasuje = inst.pasujeDoAktywnego !== false;
+        const jestFelga = inst.rodzaj === 'felga';
         const zdrowieProc = Math.max(0, Math.min(100, Math.round(Number(inst.zdrowieProcent ?? ((Number(inst.zdrowie ?? 1)) * 100)))));
         const kolor = kolorZdrowia(zdrowieProc);
+        const rozmiarTekst = formatujRozmiar(inst.rozmiar, inst.rodzaj);
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -233,24 +294,46 @@ function renderujMagazyn() {
         nazwaSpan.className = 'garaz-kafelek-nazwa';
         nazwaSpan.textContent = inst.nazwa || inst.id;
 
-        const procSpan = document.createElement('span');
-        procSpan.className = 'garaz-kafelek-zdrowie';
-        procSpan.style.color = kolor;
-        procSpan.textContent = inst.zatarta ? 'ZATARTY' : `${zdrowieProc}%`;
-
         btn.appendChild(ikonaBox);
         btn.appendChild(nazwaSpan);
-        btn.appendChild(procSpan);
+
+        if (rozmiarTekst) {
+            const rozSpan = document.createElement('span');
+            rozSpan.className = 'garaz-rozmiar-etykieta';
+            rozSpan.textContent = rozmiarTekst;
+            btn.appendChild(rozSpan);
+        } else {
+            const procSpan = document.createElement('span');
+            procSpan.className = 'garaz-kafelek-zdrowie';
+            procSpan.style.color = kolor;
+            procSpan.textContent = inst.zatarta ? 'ZATARTY' : `${zdrowieProc}%`;
+            btn.appendChild(procSpan);
+        }
+
+        if (jestFelga && rozmiarTekst) {
+            btn.title = `${inst.nazwa || inst.id} (${rozmiarTekst})`;
+        }
 
         btn.addEventListener('click', (e) => {
             e.currentTarget.blur();
             wybranyInstancjaId = inst.instancjaId;
+            wybranaOs = null;
+            wybranyPartnerId = null;
             oczekujePotwierdzeniaZlom = false;
             renderuj();
         });
 
         siatkaEl.appendChild(btn);
     }
+}
+
+function znajdzPartnerow(inst, os) {
+    if (!inst || !os) return [];
+    const ids = Array.isArray(inst.partnerzy?.[os]) ? inst.partnerzy[os] : [];
+    const magazyn = Array.isArray(migawka?.magazyn) ? migawka.magazyn : [];
+    return ids
+        .map((id) => magazyn.find((m) => m.instancjaId === id))
+        .filter(Boolean);
 }
 
 function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
@@ -260,6 +343,10 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
     const potwEl = document.getElementById('garaz-potwierdzenie-zlom');
     const potwTekstEl = document.getElementById('garaz-potwierdzenie-tekst');
     const komEl = document.getElementById('garaz-komunikat');
+    const osBoxEl = document.getElementById('garaz-wybor-osi');
+    const kompletBoxEl = document.getElementById('garaz-komplet-kolo');
+    const kompletTekstEl = document.getElementById('garaz-komplet-tekst');
+    const partnerzyEl = document.getElementById('garaz-lista-partnerow');
 
     if (komEl) {
         komEl.textContent = komunikatGarazu?.tekst || '';
@@ -274,6 +361,8 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
             zlomujBtn.textContent = 'Złomuj';
         }
         if (potwEl) potwEl.classList.add('ukryte');
+        if (osBoxEl) osBoxEl.classList.add('ukryte');
+        if (kompletBoxEl) kompletBoxEl.classList.add('ukryte');
         return;
     }
 
@@ -286,34 +375,103 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
             zlomujBtn.textContent = 'Złomuj';
         }
         if (potwEl) potwEl.classList.add('ukryte');
+        if (osBoxEl) osBoxEl.classList.add('ukryte');
+        if (kompletBoxEl) kompletBoxEl.classList.add('ukryte');
         return;
     }
 
-    const zdrowieProc = Math.max(0, Math.min(100, Math.round(Number(inst.zdrowieProcent ?? ((Number(inst.zdrowie ?? 1)) * 100)))));
-    const pasuje = inst.pasujeDoAktywnego !== false;
-    const zlomKwota = Number(inst.zlom) || 0;
+    const jestKolo = inst.rodzaj === 'opona' || inst.rodzaj === 'felga';
+    const osie = Array.isArray(inst.osie) ? inst.osie : [];
+    const aktywnaOs = jestKolo ? wyznaczOsDlaInstancji(inst) : null;
+    if (jestKolo) wybranaOs = aktywnaOs;
 
-    const wpisSlotu = Array.isArray(aktywnyPojazd.czesci)
-        ? aktywnyPojazd.czesci.find((c) => c.slot === inst.slot)
-        : null;
+    if (osBoxEl) {
+        const pokazOs = jestKolo && osie.length > 1;
+        osBoxEl.classList.toggle('ukryte', !pokazOs);
+        if (pokazOs) {
+            osBoxEl.querySelectorAll('.garaz-btn-os').forEach((btn) => {
+                const os = btn.dataset.os;
+                const dostepna = osie.includes(os);
+                btn.disabled = !dostepna;
+                btn.classList.toggle('aktywna', os === aktywnaOs);
+            });
+        }
+    }
+
+    const zdrowieProc = Math.max(0, Math.min(100, Math.round(Number(inst.zdrowieProcent ?? ((Number(inst.zdrowie ?? 1)) * 100)))));
+    const pasujeDoPojazdu = inst.pasujeDoAktywnego !== false;
+    const zlomKwota = Number(inst.zlom) || 0;
+    const rozmiarTekst = formatujRozmiar(inst.rozmiar, inst.rodzaj);
+
+    const czesciPojazdu = Array.isArray(aktywnyPojazd.czesci) ? aktywnyPojazd.czesci : [];
+    const slotyInst = Array.isArray(inst.sloty) && inst.sloty.length > 0 ? inst.sloty : [inst.slot];
+    const pasujaceWpisy = czesciPojazdu.filter((c) => slotyInst.includes(c.slot));
+    const wpisSlotu = (jestKolo && aktywnaOs)
+        ? (pasujaceWpisy.find((c) => c.os === aktywnaOs) || pasujaceWpisy[0] || null)
+        : (pasujaceWpisy[0] || null);
     const aktualnaCzesc = wpisSlotu?.instancja || null;
     const aktualneZdrowie = aktualnaCzesc
         ? Math.max(0, Math.min(100, Math.round(Number(aktualnaCzesc.zdrowieProcent ?? ((Number(aktualnaCzesc.zdrowie ?? 1)) * 100)))))
         : 0;
 
+    const pasujeNaOsi = !jestKolo
+        ? pasujeDoPojazdu
+        : Boolean(aktywnaOs && inst.pasujeNaOsi?.[aktywnaOs]);
+    const wymagaKompletu = Boolean(jestKolo && aktywnaOs && inst.wymagaKompletu?.[aktywnaOs]);
+    const powodOsi = (jestKolo && aktywnaOs)
+        ? (inst.powodyNaOsi?.[aktywnaOs] || inst.powodNiezgodnosci || '')
+        : (inst.powodNiezgodnosci || '');
+
+    const partnerzy = wymagaKompletu ? znajdzPartnerow(inst, aktywnaOs) : [];
+    if (wymagaKompletu) {
+        if (!partnerzy.some((p) => p.instancjaId === wybranyPartnerId)) {
+            wybranyPartnerId = partnerzy[0]?.instancjaId || null;
+        }
+    } else {
+        wybranyPartnerId = null;
+    }
+
+    if (kompletBoxEl && kompletTekstEl && partnerzyEl) {
+        kompletBoxEl.classList.toggle('ukryte', !wymagaKompletu);
+        partnerzyEl.innerHTML = '';
+        if (wymagaKompletu) {
+            const drugaNazwa = inst.rodzaj === 'felga' ? 'opony' : 'felgi';
+            if (partnerzy.length === 0) {
+                kompletTekstEl.textContent = `Brakuje pasującej ${drugaNazwa} w magazynie (kup ją w sklepie).`;
+            } else {
+                kompletTekstEl.textContent = `Wymaga montażu w komplecie na osi: ${etykietaOsi(aktywnaOs)}. Wybierz partnera:`;
+                for (const p of partnerzy) {
+                    const pRoz = formatujRozmiar(p.rozmiar, p.rodzaj);
+                    const pBtn = document.createElement('button');
+                    pBtn.type = 'button';
+                    pBtn.className = 'garaz-partner-btn' + (p.instancjaId === wybranyPartnerId ? ' wybrany' : '');
+                    pBtn.textContent = `${p.nazwa || p.instancjaId}${pRoz ? ` (${pRoz})` : ''}`;
+                    pBtn.addEventListener('click', (e) => {
+                        e.currentTarget.blur();
+                        wybranyPartnerId = p.instancjaId;
+                        renderujSzczegolyIPrzyciski(aktywnyPojazd);
+                    });
+                    partnerzyEl.appendChild(pBtn);
+                }
+            }
+        }
+    }
+
     if (opisEl) {
         const efekty = Array.isArray(inst.efektyOpis) && inst.efektyOpis.length > 0
             ? `Efekty: ${inst.efektyOpis.join(', ')}. `
             : '';
+        const osLabel = jestKolo && aktywnaOs ? ` [${etykietaOsi(aktywnaOs)}]` : '';
         const zamontowanaInfo = aktualnaCzesc
-            ? `Zamontowana teraz: ${aktualnaCzesc.nazwa || '—'} (${aktualneZdrowie}%).`
+            ? `Zamontowana teraz${osLabel}: ${aktualnaCzesc.nazwa || '—'}${aktualnaCzesc.rodzaj === 'felga' ? '' : ` (${aktualneZdrowie}%)`}.`
             : 'Slot obecnie pusty.';
 
         opisEl.innerHTML = '';
         const nagl = document.createElement('div');
         nagl.style.fontWeight = '700';
         nagl.style.color = '#f3f4f6';
-        nagl.textContent = `${inst.nazwa || inst.id} — ${inst.slotEtykieta || inst.slot} (${zdrowieProc}%)`;
+        const stanCzesci = inst.rodzaj === 'felga' ? (rozmiarTekst || 'felga') : `${zdrowieProc}%`;
+        nagl.textContent = `${inst.nazwa || inst.id} — ${inst.slotEtykieta || inst.slot}${rozmiarTekst ? ` · ${rozmiarTekst}` : ''} (${stanCzesci})`;
 
         const por = document.createElement('div');
         por.style.color = '#fbbf24';
@@ -335,11 +493,23 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
             zat.textContent = 'Silnik zatarty: nadaje się tylko na złom.';
             opisEl.appendChild(zat);
         }
+        if (!pasujeNaOsi && !wymagaKompletu && powodOsi) {
+            const pow = document.createElement('div');
+            pow.style.color = '#fca5a5';
+            pow.textContent = `Nie można zamontować: ${powodOsi}`;
+            opisEl.appendChild(pow);
+        }
         opisEl.appendChild(op);
     }
 
     if (zamontujBtn) {
-        zamontujBtn.disabled = !pasuje;
+        if (wymagaKompletu) {
+            zamontujBtn.textContent = 'Zamontuj komplet';
+            zamontujBtn.disabled = partnerzy.length === 0 || !wybranyPartnerId;
+        } else {
+            zamontujBtn.textContent = 'Zamontuj';
+            zamontujBtn.disabled = !pasujeNaOsi;
+        }
     }
 
     if (zlomujBtn) {
@@ -358,8 +528,6 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
     }
 }
 
-// Druciarska naprawa zatartego silnika (0.46): blok jest widoczny tylko, gdy zamontowany silnik jest zatarty.
-// Dane z rdzenia: migawka.naprawaSilnika = { zatarty, mozliwa, koszt, darmowa, zdrowiePoNaprawie, powod, ... }.
 function renderujNaprawe() {
     const box = document.getElementById('garaz-naprawa');
     const tekstEl = document.getElementById('garaz-naprawa-tekst');
@@ -409,6 +577,7 @@ export function inicjalizujGaraz() {
     window.addEventListener('gra:stan-gracza', (e) => {
         migawka = e.detail || null;
         oczekujePotwierdzeniaZlom = false;
+        wybranyPartnerId = null;
         renderuj();
     });
 
@@ -419,14 +588,30 @@ export function inicjalizujGaraz() {
         if (wynik.typ === 'zamontuj') {
             if (wynik.ok) {
                 const zdj = wynik.zdjetaCzesc || wynik.zdjeta;
+                const osInfo = wynik.os ? ` (${etykietaOsi(wynik.os)})` : '';
                 if (zdj && (zdj.nazwa || zdj.zdrowieProcent !== undefined)) {
                     const proc = Math.round(Number(zdj.zdrowieProcent ?? ((Number(zdj.zdrowie ?? 1)) * 100)));
-                    komunikatGarazu = { tekst: `Zdjęto: ${zdj.nazwa || 'część'} (${proc}%) → magazyn`, blad: false };
+                    komunikatGarazu = { tekst: `Zamontowano${osInfo}. Zdjęto: ${zdj.nazwa || 'część'} (${proc}%) → magazyn`, blad: false };
                 } else {
-                    komunikatGarazu = { tekst: 'Zamontowano część.', blad: false };
+                    komunikatGarazu = { tekst: `Zamontowano część${osInfo}.`, blad: false };
                 }
             } else {
                 komunikatGarazu = { tekst: wynik.blad || 'Nie udało się zamontować części.', blad: true };
+            }
+            renderujSzczegolyIPrzyciski(pobierzAktywnyPojazd(migawka));
+        } else if (wynik.typ === 'zamontuj-kolo') {
+            if (wynik.ok) {
+                const zdjete = [wynik.zdjeteFelga, wynik.zdjetaOpona]
+                    .filter(Boolean)
+                    .map((z) => `${z.nazwa || 'część'} (${Math.round(Number(z.zdrowieProcent ?? 100))}%)`);
+                const zdjeteTekst = zdjete.length > 0 ? ` Zdjęto: ${zdjete.join(', ')} → magazyn.` : '';
+                const osTekst = wynik.os ? ` (${etykietaOsi(wynik.os)})` : '';
+                komunikatGarazu = {
+                    tekst: `Zamontowano komplet: ${wynik.nazwa || 'koło'}${osTekst}.${zdjeteTekst}`,
+                    blad: false
+                };
+            } else {
+                komunikatGarazu = { tekst: wynik.blad || 'Nie udało się zamontować kompletu.', blad: true };
             }
             renderujSzczegolyIPrzyciski(pobierzAktywnyPojazd(migawka));
         } else if (wynik.typ === 'napraw-silnik') {
@@ -454,14 +639,53 @@ export function inicjalizujGaraz() {
         }
     });
 
+    document.querySelectorAll('#garaz-wybor-osi .garaz-btn-os').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.currentTarget.blur();
+            const os = btn.dataset.os;
+            if (!os) return;
+            wybranaOs = os;
+            wybranyPartnerId = null;
+            komunikatGarazu = null;
+            renderujSzczegolyIPrzyciski(pobierzAktywnyPojazd(migawka));
+        });
+    });
+
     const zamontujBtn = document.getElementById('btn-garaz-zamontuj');
     if (zamontujBtn) {
         zamontujBtn.addEventListener('click', (e) => {
             e.currentTarget.blur();
             const inst = pobierzWybranaInstancje();
-            if (!inst || inst.pasujeDoAktywnego === false) return;
+            if (!inst) return;
             oczekujePotwierdzeniaZlom = false;
             komunikatGarazu = null;
+
+            const jestKolo = inst.rodzaj === 'opona' || inst.rodzaj === 'felga';
+            if (jestKolo) {
+                const os = wyznaczOsDlaInstancji(inst);
+                if (!os) return;
+                if (inst.wymagaKompletu?.[os]) {
+                    if (!wybranyPartnerId) return;
+                    const felgaId = inst.rodzaj === 'felga' ? inst.instancjaId : wybranyPartnerId;
+                    const oponaId = inst.rodzaj === 'opona' ? inst.instancjaId : wybranyPartnerId;
+                    window.dispatchEvent(new CustomEvent('gra:zadanie', {
+                        detail: {
+                            typ: 'zamontuj-kolo',
+                            felgaInstancjaId: felgaId,
+                            oponaInstancjaId: oponaId,
+                            os
+                        }
+                    }));
+                    return;
+                }
+                if (!inst.pasujeNaOsi?.[os]) return;
+                window.dispatchEvent(new CustomEvent('gra:zadanie', {
+                    detail: { typ: 'zamontuj', instancjaId: inst.instancjaId, os }
+                }));
+                return;
+            }
+
+            if (inst.pasujeDoAktywnego === false) return;
             window.dispatchEvent(new CustomEvent('gra:zadanie', {
                 detail: { typ: 'zamontuj', instancjaId: inst.instancjaId }
             }));
@@ -515,6 +739,8 @@ export function inicjalizujGaraz() {
         const cel = pojazdy[nastIdx];
         if (!cel) return;
         oczekujePotwierdzeniaZlom = false;
+        wybranaOs = null;
+        wybranyPartnerId = null;
         komunikatGarazu = null;
         window.dispatchEvent(new CustomEvent('gra:zadanie', {
             detail: { typ: 'ustaw-pojazd', pojazdId: cel.id }

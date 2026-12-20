@@ -15,6 +15,21 @@ function formatujKwote(kwota) {
     return bezpieczne.toLocaleString('pl-PL') + ' zł';
 }
 
+function formatujRozmiar(rozmiar, rodzaj) {
+    if (!rozmiar || typeof rozmiar !== 'object') return '';
+    if (rodzaj === 'felga' || (rozmiar.felgaCale !== undefined && rozmiar.szerokoscMm === undefined)) {
+        return rozmiar.felgaCale !== undefined ? `${rozmiar.felgaCale}″` : '';
+    }
+    const szer = rozmiar.szerokoscMm;
+    const prof = rozmiar.profilProc;
+    const felga = rozmiar.felgaCale;
+    if (szer !== undefined && prof !== undefined && felga !== undefined) {
+        return `${szer}/${prof} R${felga}`;
+    }
+    if (felga !== undefined) return `${felga}″`;
+    return '';
+}
+
 function pobierzAktywnyPojazd(stan) {
     if (!stan || !Array.isArray(stan.pojazdy) || stan.pojazdy.length === 0) return null;
     return stan.pojazdy.find((p) => p.id === stan.aktywnyPojazd || p.aktywny) || stan.pojazdy[0];
@@ -83,7 +98,6 @@ function renderujKatalog(aktywnyPojazd) {
         return;
     }
 
-    // Sklep pokazuje tylko części pasujące do aktywnego pojazdu (czesc.pasuje: lista id pojazdów albo ["*"]).
     const katalog = (Array.isArray(migawka.sklep) ? migawka.sklep : []).filter((c) => c.pasujeDoAktywnego !== false);
     const filtrowane = aktywnaGrupa === 'wszystkie'
         ? katalog
@@ -102,6 +116,8 @@ function renderujKatalog(aktywnyPojazd) {
 
     for (const czesc of filtrowane) {
         const zgodna = czesc.pasujeDoAktywnego !== false;
+        const rozmiarTekst = formatujRozmiar(czesc.rozmiar, czesc.rodzaj);
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className =
@@ -144,15 +160,28 @@ function renderujKatalog(aktywnyPojazd) {
         const dol = document.createElement('div');
         dol.className = 'sklep-karta-dol';
 
+        const lewaDol = document.createElement('div');
+        lewaDol.style.display = 'flex';
+        lewaDol.style.alignItems = 'center';
+        lewaDol.style.gap = '6px';
+
         const klasaBadge = document.createElement('span');
         klasaBadge.className = 'sklep-klasa-badge ' + (czesc.klasa || 'seria');
         klasaBadge.textContent = ETYKIETY_KLASY[czesc.klasa] || czesc.klasa || 'Seria';
+        lewaDol.appendChild(klasaBadge);
+
+        if (rozmiarTekst) {
+            const rozBadge = document.createElement('span');
+            rozBadge.className = 'sklep-rozmiar-badge';
+            rozBadge.textContent = rozmiarTekst;
+            lewaDol.appendChild(rozBadge);
+        }
 
         const cenaTag = document.createElement('span');
         cenaTag.className = 'sklep-cena-tag';
         cenaTag.textContent = formatujKwote(czesc.cena);
 
-        dol.appendChild(klasaBadge);
+        dol.appendChild(lewaDol);
         dol.appendChild(cenaTag);
 
         btn.appendChild(gora);
@@ -206,6 +235,11 @@ function renderujSzczegoly(aktywnyPojazd) {
             ['Klasa:', ETYKIETY_KLASY[czesc.klasa] || czesc.klasa || 'Seria'],
             ['Cena:', formatujKwote(czesc.cena)]
         ];
+        const rozmiarTekst = formatujRozmiar(czesc.rozmiar, czesc.rodzaj);
+        if (czesc.rozmiar !== null && czesc.rozmiar !== undefined && rozmiarTekst) {
+            wiersze.splice(1, 0, ['Rozmiar:', rozmiarTekst]);
+        }
+
         for (const [etykieta, wartosc] of wiersze) {
             const w = document.createElement('div');
             w.className = 'sklep-param-wiersz';
