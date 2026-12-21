@@ -94,6 +94,7 @@ function ustawObciazeniaPojazdu() {
 }
 const obcKontekst = { x: 0, y: 0, vx_kmh: 0, vy: 0, kat_deg: 0, nachylenie_terenu: 0, gaz: 0, wsteczny: 0, hamulec: 0, bieg: 0, reduktor: false, przerwa: 0, automat: 0, obroty: 0, rpm: 0, moment: 0, kola_na_ziemi: 0, dach_licznik: 0 };
 let aktualnyPojazd = { folder: startowy.folder, id: pojazd.id, nazwa: pojazd.nazwa };
+let grafikaAkt = pojazd.grafika;           // grafika aktywnego pojazdu (opcjonalne: felga, bieznik – wygląd kół po wymianie części)
 let zabudowaKolAkt = pojazd.zabudowaKol;   // sekcja zabudowaKol aktywnego pojazdu (limity nadkoli, najmniejsza felga, seryjne rozmiary) albo null
 let oponaAbs = [null, null];            // parametry opon zamontowanych jako części z rozmiarem [tył, przód] (kola.js, 1.2a); null = opona fabryczna z pliku pojazdu
 let nadwozieDane = pojazd.nadwozie;   // { przeswit, obrys } z pliku pojazdu (może być null/null = domyślny obrys)
@@ -366,9 +367,21 @@ function kontekstPaliwa(pojazdId) {   // dla stanGracza.js (tankowanie, wymiana 
     return { pojemnoscL: konfPaliwa.pojemnoscL, rezerwaL: konfPaliwa.rezerwaL, rodzaj: (ef && ef.paliwo.rodzaj) || konfPaliwa.rodzaj };
 }
 function zapiszStan() { zapiszZuzycieDoStanu(); SG.zapisz(stan, magazynLokalny); }
+// Wygląd kół w grze (1.2c). Indeks jak w kola[]: 0 = tył, 1 = przód. null = koło fabryczne (rysowane z kola.png jak dotąd).
+let wygladKol = [null, null];
+function przeliczWygladKol(ef) {
+    const g = grafikaAkt, seryjne = zabudowaKolAkt && zabudowaKolAkt.seryjne;
+    wygladKol = ['tyl', 'przod'].map((os) => {
+        const w = ef.kola[os]; if (!w || !w.zmienione) return null;
+        const bz = w.bieznik || { styl: g.bieznik || 'seria', grafika: null };
+        const fc = w.felgaCale || (seryjne && seryjne[os] ? seryjne[os].felgaCale : null);
+        return { bieznik: bz, felga: { grafika: w.felgaGrafika || g.felga || null }, felgaCale: fc };
+    });
+}
 function zastosujCzesciPojazdu() {
     const folder = aktualnyPojazd.folder, ef = SG.efekty(stan, katalogCzesci, folder);
     if (!ef) return;
+    przeliczWygladKol(ef);
     const noweOpony = [ef.opony.oponaTyl, ef.opony.oponaPrzod];
     if (JSON.stringify(noweOpony) !== JSON.stringify(oponaAbs)) { oponaAbs = noweOpony; przeliczParametryKol(); ustawObciazeniaPojazdu(); }   // inne opony: nowa geometria osi (zużycie i montaż nakłada niżej zastosujUszkodzenia)
     ustawWytrzymaloscSlotow(uszk, ef.wytrzymalosc);
@@ -621,7 +634,7 @@ function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
     wymiaryNadwozia = { szerokosc: nowy.grafika.szerokosc, wysokosc: nowy.grafika.wysokosc, przesuniecieY: nowy.grafika.przesuniecieY, przesuniecieX: nowy.grafika.przesuniecieX };
     aktualnyPojazd = { folder, id: nowy.id, nazwa: nowy.nazwa };
     nadwozieDane = nowy.nadwozie;
-    zabudowaKolAkt = nowy.zabudowaKol; oponaAbs = [null, null];   // opony z części nowego pojazdu wczytuje zastosujCzesciPojazdu
+    grafikaAkt = nowy.grafika; zabudowaKolAkt = nowy.zabudowaKol; oponaAbs = [null, null];   // opony z części nowego pojazdu wczytuje zastosujCzesciPojazdu
     czynnikiPojazdu = [nowy.nawierzchnieOpon.tyl, nowy.nawierzchnieOpon.przod]; przeliczCzynnikiOpon();
     skrzynia = nowaSkrzynia;
     momentSilnika = nowyMoment;
@@ -2057,7 +2070,7 @@ function petla(czas) {
     rysujTerenWarstwa();
 	rysujIZbierajMonety();
 	rysujMete();
-    rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wymiaryNadwozia);
+    rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wymiaryNadwozia, wygladKol);
 	rysujObrysNadwozia();
 	rysujDiagnostyke();
 	ctx.restore();

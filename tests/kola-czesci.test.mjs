@@ -1,7 +1,9 @@
 // Opony i felgi jako części niezależne od osi (krok 1.2b): node tests/kola-czesci.test.mjs
 import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict'; import { fileURLToPath } from 'node:url';
 import * as SG from '../stanGracza.js';
-import { sprawdzZabudoweKol } from '../kola.js';
+import { sprawdzZabudoweKol, STYLE_BIEZNIKA } from '../kola.js';
+import { zbudujPojazd } from '../pojazd.js';
+import { STYLE_BIEZNIKA as STYLE_RENDER } from '../render/opona.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dane = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'dane', 'kola-dane-pojazdow.json'), 'utf8'));
 let ok = 0, zle = 0; const test = (n, f) => { try { f(); ok++; console.log('  ok  ', n); } catch (e) { zle++; console.log('  BŁĄD', n, '\n       ', e.message.split('\n')[0]); } };
@@ -100,5 +102,31 @@ test('bez danych o pojeździe (brak opcje.kola) części fabryczne nie blokują,
     const s = start(); const o16 = kupId(s, 'op16'); assert.ok(SG.zamontuj(s, katalog, 'samurai', o16, { os: 'przod' }).ok);   // felga fabryczna o nieznanym rozmiarze
     const f16 = kupId(s, 'fe16'); assert.ok(SG.zamontuj(s, katalog, 'samurai', f16, { os: 'przod' }).ok);
     assert.ok(!SG.zamontuj(s, katalog, 'samurai', kupId(s, 'fe15'), { os: 'przod' }).ok);
+});
+
+test('1.2c: walidacja pól wyglądu (bieznik tylko dla opon, grafikaKola tylko dla felg, styl znany, "obraz" wymaga grafiki)', () => {
+    const k = SG.utworzKatalog([op('a', R(205, 70, 15), { bieznik: { styl: 'mt' } }), op('b', R(205, 70, 15), { bieznik: { styl: 'obraz', grafika: 'x.png' } }), fe('c', 15, { grafikaKola: 'czesci/grafiki/f.png' }),
+        op('d', R(205, 70, 15), { bieznik: { styl: 'xx' } }), op('e', R(205, 70, 15), { bieznik: { styl: 'obraz' } }), fe('f', 15, { bieznik: { styl: 'mt' } }), op('g', R(205, 70, 15), { grafikaKola: 'x.png' }), fe('h', 15, { grafikaKola: '' })]);
+    assert.deepEqual([...k.typy.keys()].sort(), ['a', 'b', 'c']); assert.equal(k.bledy.length, 5);
+    assert.deepEqual(k.typy.get('a').bieznik, { styl: 'mt', grafika: null }); assert.equal(k.typy.get('c').grafikaKola, 'czesci/grafiki/f.png');
+    assert.deepEqual([...STYLE_RENDER], [...STYLE_BIEZNIKA]);
+});
+test('1.2c: efekty().kola – koło fabryczne nie jest "zmienione", wymiana opony lub felgi tak (z bieżnikiem, grafiką i rozmiarem felgi)', () => {
+    const kat = SG.utworzKatalog([op('mt16', R(205, 70, 16), { bieznik: { styl: 'mt' } }), fe('alu16', 16, { grafikaKola: 'czesci/grafiki/alu.png' }), op('gola', R(205, 70, 15))]);
+    const s = start(); let ef = SG.efekty(s, kat, 'samurai');
+    assert.deepEqual(ef.kola, { przod: { zmienione: false, bieznik: null, felgaGrafika: null, felgaCale: null }, tyl: { zmienione: false, bieznik: null, felgaGrafika: null, felgaCale: null } });
+    const kupK = (id) => { const w = SG.kup(s, kat, id); assert.ok(w.ok, w.blad); return w.instancjaId; };
+    const w = SG.zamontujKolo(s, kat, 'samurai', kupK('alu16'), kupK('mt16'), 'przod', opcje); assert.ok(w.ok, w.blad);
+    ef = SG.efekty(s, kat, 'samurai');
+    assert.deepEqual(ef.kola.przod, { zmienione: true, bieznik: { styl: 'mt', grafika: null }, felgaGrafika: 'czesci/grafiki/alu.png', felgaCale: 16 }); assert.equal(ef.kola.tyl.zmienione, false);
+    assert.ok(SG.zamontuj(s, kat, 'samurai', kupK('gola'), { ...opcje, os: 'tyl' }).ok); ef = SG.efekty(s, kat, 'samurai');
+    assert.deepEqual(ef.kola.tyl, { zmienione: true, bieznik: null, felgaGrafika: null, felgaCale: 15 });   // goła opona: styl dobiera gra (bieznik pojazdu albo "seria")
+});
+test('1.2c: pojazd – opcjonalne grafika.felga i grafika.bieznik (walidacja, adresy)', () => {
+    const baza = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'dane', 'pojazdy-1.0', 'Fiat126p', 'pojazd.json'), 'utf8'));
+    assert.equal(zbudujPojazd(baza, 'http://x/p/').grafika.felga, null);
+    const z = zbudujPojazd({ ...baza, grafika: { ...baza.grafika, felga: 'felga.png', bieznik: 'mt' } }, 'http://x/p/'); assert.equal(z.grafika.felga, 'http://x/p/felga.png'); assert.equal(z.grafika.bieznik, 'mt');
+    assert.throws(() => zbudujPojazd({ ...baza, grafika: { ...baza.grafika, bieznik: 'xx' } }, 'http://x/p/'), /grafika\.bieznik/);
+    assert.throws(() => zbudujPojazd({ ...baza, grafika: { ...baza.grafika, felga: 5 } }, 'http://x/p/'), /grafika\.felga/);
 });
 console.log(`\nWynik: ${ok} ok, ${zle} błędów`); process.exit(zle ? 1 : 0);

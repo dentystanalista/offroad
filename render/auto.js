@@ -1,6 +1,6 @@
 import { rysujKolo } from './kolo.js';
 
-export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wymiaryNadwozia) {
+export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wymiaryNadwozia, wygladKol) {
     const s = statystykiAuta;
     const cos = Math.cos(auto.kat);
     const sin = Math.sin(auto.kat);
@@ -27,7 +27,8 @@ export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE
     // =====================================================
     // WARSTWA 2: AMORTYZATORY I KOŁA (Rysowane na samym końcu, na wierzchu!)
     // =====================================================
-    for (const k of kola) {
+    for (let ik = 0; ik < kola.length; ik++) {
+        const k = kola[ik];
         const mocowanieX = 400 + k.strona * s.rozstawKol * cos;
         const mocowanieY = auto.y + k.strona * s.rozstawKol * sin;
         const kolo_sx = 400 + (k.x - auto.x);
@@ -37,6 +38,6 @@ export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE
         ctx.beginPath(); ctx.moveTo(mocowanieX, mocowanieY); ctx.lineTo(kolo_sx, k.y); ctx.stroke();
         
         // Rysujemy oponę z felgą sportową (na sam wierzch obrazu)
-        rysujKolo(ctx, kolo_sx, k.y, k.obrot, k, k.p.promienKola, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo);
+        rysujKolo(ctx, kolo_sx, k.y, k.obrot, k, k.p.promienKola, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wygladKol ? wygladKol[ik] : null);
     }
-}
+}

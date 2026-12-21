@@ -7,6 +7,8 @@
 // względem rozmiaru odniesienia RODZINY opon (ta sama rodzina = ten sam bieżnik i ta sama przyczepność, różne rozmiary).
 // Ta sama opona (rodzina + rozmiar) ma więc te same parametry w każdym pojeździe; pojazd określa tylko, co do niego pasuje.
 
+// Style bieżnika opony rysowanej kodem (render/opona.js); 'obraz' = opona jako obrazek (bieznik.grafika)
+export const STYLE_BIEZNIKA = Object.freeze(['seria', 'mt', 'jodelka', 'zima', 'piasek', 'obraz']);
 export const MM_NA_PX = 20;
 export const CAL_MM = 25.4;
 export const TOLERANCJA_MM = 1;          // zapas przy porównaniu z limitami nadkola (dane limitów są szacunkowe)

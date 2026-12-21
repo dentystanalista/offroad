@@ -15,6 +15,16 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.2c (krok 1+2) – koło składane: opona rysowana proceduralnie + obraz felgi
+
+- **Nowy `render/opona.js`:** koło z wymienionej opony lub felgi rysuje się jako pierścień opony (style bieżnika: `seria`, `mt`, `jodelka`, `zima` z kolcami, `piasek` z łopatkami, `obraz` = opona jako obrazek) plus obraz felgi (kwadratowy PNG, środek = oś, krawędź felgi dotyka brzegu obrazu). Brak obrazu felgi = felga zastępcza rysowana proceduralnie. Bufory w cache, supersampling x3.
+- **Koła fabryczne bez zmian:** dopóki ani opona, ani felga nie została wymieniona, koło rysuje się z `kola.png` jak dotąd. Test pikselowy: 12 przypadków (3 układy styku x 4 obroty) – 0 różniących się pikseli względem 1.2b.
+- **Nowe pola części:** opona `bieznik {styl, grafika?}` (dla `obraz` wymagana `grafika`), felga `grafikaKola`. Opcjonalnie w JSON pojazdu `grafika.felga` i `grafika.bieznik` (wygląd opony/felgi fabrycznej, gdy tylko jedna część jest wymieniona).
+- `efekty()` zwraca `kola: {przod, tyl}`; `main.js` przelicza wygląd kół przy każdej zmianie części; `render/kolo.js` i `render/auto.js` przekazują wygląd.
+- Podgląd: `tests/render/arkusz.html` (arkusz kół: 4 rozmiary x 5 stylów).
+- Testy: `kola-czesci` 15 (nowe: walidacja pól, `efekty().kola`, `grafika` pojazdu); A/B 45/45 bit w bit; jazda w przeglądarce z kołem złożonym (Samuraj, felga 16″ + M/T 205/70 R16) bez błędów JS.
+- Fizyka bez zmian.
+
 ## 1.1 (w toku) – fundament A: zapis gry
 
 - **Migracja zapisu:** zapis ma wersję (`WERSJA_ZAPISU`), a przejścia między wersjami opisują funkcje w `MIGRACJE` (`stanGracza.js`). Zapis w starszej wersji jest migrowany krok po kroku zamiast kasowany; zapis nowszy niż gra jest odrzucany z komunikatem. Na razie wersja zapisu to nadal 1, więc zapisy z 1.0 wczytują się dokładnie jak dotąd (sprawdzone testem na prawdziwym zapisie 1.0).

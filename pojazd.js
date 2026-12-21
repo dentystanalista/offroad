@@ -19,7 +19,7 @@
 import { przygotujPaliwo } from './paliwo.js';
 import { znormalizujCzynnikiOpony } from './nawierzchnie.js';
 import { sprawdzNadwozie } from './nadwozie.js';
-import { sprawdzZabudoweKol } from './kola.js';
+import { sprawdzZabudoweKol, STYLE_BIEZNIKA } from './kola.js';
 
 export const SCHEMAT = {
     // --- pojazd ---
@@ -99,6 +99,8 @@ export function zbudujPojazd(dane, adresBazowy) {
     const grafika = dane.grafika || {};
     for (const pole of ['nadwozie', 'kolo']) if (typeof grafika[pole] !== 'string' || !grafika[pole]) throw blad(id, `brak grafika.${pole} (nazwa pliku)`);
     for (const pole of ['szerokosc', 'wysokosc']) if (typeof grafika[pole] !== 'number' || !(grafika[pole] > 0)) throw blad(id, `grafika.${pole} musi być liczbą większą od 0 (rozmiar nadwozia w px)`);
+    if (grafika.felga !== undefined && (typeof grafika.felga !== 'string' || !grafika.felga)) throw blad(id, 'grafika.felga: nazwa pliku obrazka felgi (opcjonalne)');
+    if (grafika.bieznik !== undefined && !STYLE_BIEZNIKA.includes(grafika.bieznik)) throw blad(id, `grafika.bieznik: nieznany styl "${grafika.bieznik}" (dozwolone: ${STYLE_BIEZNIKA.join(', ')})`);
     if (typeof grafika.przesuniecieY !== 'number' || !Number.isFinite(grafika.przesuniecieY)) throw blad(id, 'grafika.przesuniecieY musi być liczbą (px)');
     const adres = (plik) => adresBazowy ? new URL(plik, adresBazowy).href : plik;
 
@@ -167,7 +169,8 @@ export function zbudujPojazd(dane, adresBazowy) {
         id: dane.id, nazwa: dane.nazwa, opis: dane.opis || '',
         grafika: {
             nadwozie: adres(grafika.nadwozie), kolo: adres(grafika.kolo), podglad: grafika.podglad ? adres(grafika.podglad) : null,
-            szerokosc: grafika.szerokosc, wysokosc: grafika.wysokosc, przesuniecieY: grafika.przesuniecieY, przesuniecieX: grafika.przesuniecieX || 0
+            szerokosc: grafika.szerokosc, wysokosc: grafika.wysokosc, przesuniecieY: grafika.przesuniecieY, przesuniecieX: grafika.przesuniecieX || 0,
+            felga: grafika.felga ? adres(grafika.felga) : null, bieznik: grafika.bieznik || null   // opcjonalnie: felga fabryczna (obrazek) i styl opony fabrycznej – używane, gdy gracz wymieni samą oponę albo samą felgę
         },
         statystykiAuta: statystyki,
         osie,

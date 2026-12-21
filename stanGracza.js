@@ -5,7 +5,7 @@
 
 import { znormalizujCzynnikiOpony, pomnozCzynnikiOpony, nazwaNawierzchni } from './nawierzchnie.js';
 import { RODZAJE_PALIW, PALIWA_DOMYSLNE } from './paliwo.js';
-import { PARAMETRY_OPONY, sprawdzRozmiar, geometria, parametryOpony, czyPasuje } from './kola.js';
+import { STYLE_BIEZNIKA, PARAMETRY_OPONY, sprawdzRozmiar, geometria, parametryOpony, czyPasuje } from './kola.js';
 
 export const WERSJA_ZAPISU = 2;
 export const KLUCZ_ZAPISU = 'autko.stanGracza';
@@ -103,6 +103,23 @@ export function walidujTypCzesci(o) {
             if (p.mnoznikZuzycia !== undefined && (!jestLiczba(p.mnoznikZuzycia) || p.mnoznikZuzycia <= 0)) bledy.push('efekty.paliwo.mnoznikZuzycia: liczba > 0 (mnożnik, 0.8 = pali 20% mniej)');
         }
     }
+    let bieznik = null, grafikaKola = null;   // wygląd koła w grze (1.2c): opona = styl bieżnika, felga = obrazek
+    if (o.bieznik !== undefined) {
+        const b = o.bieznik;
+        if (rodzaj !== 'opona') bledy.push('bieznik: tylko dla opon');
+        else if (!b || typeof b !== 'object' || Array.isArray(b)) bledy.push('bieznik: obiekt {"styl": ..., "grafika": ...}');
+        else {
+            if (!STYLE_BIEZNIKA.includes(b.styl)) bledy.push(`bieznik.styl: "${b.styl}" nieznany (dozwolone: ${STYLE_BIEZNIKA.join(', ')})`);
+            else if (b.styl === 'obraz' && (typeof b.grafika !== 'string' || !b.grafika)) bledy.push('bieznik.grafika: styl "obraz" wymaga ścieżki do obrazka');
+            else if (b.grafika !== undefined && typeof b.grafika !== 'string') bledy.push('bieznik.grafika: tekst (ścieżka)');
+            else bieznik = { styl: b.styl, grafika: b.styl === 'obraz' ? b.grafika : null };
+        }
+    }
+    if (o.grafikaKola !== undefined) {
+        if (rodzaj !== 'felga') bledy.push('grafikaKola: tylko dla felg');
+        else if (typeof o.grafikaKola !== 'string' || !o.grafikaKola) bledy.push('grafikaKola: ścieżka do obrazka felgi (tekst)');
+        else grafikaKola = o.grafikaKola;
+    }
     if (o.wSklepie !== undefined && typeof o.wSklepie !== 'boolean') bledy.push('wSklepie: true albo false (false = część tylko dla starych zapisów, nie jest sprzedawana)');
     for (const pole of ['kod', 'opis', 'grafika']) if (o[pole] !== undefined && typeof o[pole] !== 'string') bledy.push(`${pole}: tekst`);
     let czynnikiNaw = {};
@@ -149,7 +166,7 @@ export function walidujTypCzesci(o) {
         opis: o.opis || '', grafika: o.grafika || null, wSklepie: o.wSklepie !== false,
         efekty: { nawierzchnie: czynnikiNaw, wytrzymalosc: ef.wytrzymalosc === undefined ? 1 : ef.wytrzymalosc, parametry: { ...(ef.parametry || {}) }, ulepszenia: { ...(ef.ulepszenia || {}) },
             paliwo: { rodzaj: (ef.paliwo && ef.paliwo.rodzaj) || null, mnoznikZuzycia: (ef.paliwo && ef.paliwo.mnoznikZuzycia) || 1 } },
-        opona, felga, rodzaj, sloty: ogolny ? OSIE.map((os) => RODZAJE_KOL[o.slot][os]) : [o.slot], osFabryczna: null, fabryczna: false
+        opona, felga, bieznik, grafikaKola, rodzaj, sloty: ogolny ? OSIE.map((os) => RODZAJE_KOL[o.slot][os]) : [o.slot], osFabryczna: null, fabryczna: false
     };
     return { typ, bledy, ostrzezenia };
 }
@@ -505,7 +522,7 @@ export function zapiszWynikTrasy(stan, id, dystansM, ukonczona) {
 
 export function efekty(stan, katalog, pojazdId) {
     const poj = stan.pojazdy[pojazdId]; if (!poj) return null;
-    const wynik = { nawierzchnie: {}, wytrzymalosc: {}, parametry: {}, ulepszenia: {}, opony: { oponaPrzod: null, oponaTyl: null }, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } };
+    const wynik = { nawierzchnie: {}, wytrzymalosc: {}, parametry: {}, ulepszenia: {}, opony: { oponaPrzod: null, oponaTyl: null }, kola: { przod: null, tyl: null }, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } };
     for (const s of SLOTY) {
         const id = poj.zamontowane[s.klucz]; const typ = id && pobierzTyp(katalog, stan.instancje[id].typId);
         wynik.wytrzymalosc[s.klucz] = typ ? typ.efekty.wytrzymalosc : 1;
@@ -514,6 +531,13 @@ export function efekty(stan, katalog, pojazdId) {
         if (typ && typ.opona && s.klucz in wynik.opony) wynik.opony[s.klucz] = { ...typ.opona.parametry };   // parametry bezwzględne opony: nadpisują wartości osi z pliku pojazdu
         if (typ) for (const [k, v] of Object.entries(typ.efekty.ulepszenia)) wynik.ulepszenia[k] = (wynik.ulepszenia[k] || 1) * v;
         if (typ && s.klucz === 'silnik' && typ.efekty.paliwo) wynik.paliwo = { rodzaj: typ.efekty.paliwo.rodzaj, mnoznikZuzycia: typ.efekty.paliwo.mnoznikZuzycia };
+    }
+    // Wygląd kół (1.2c): oś jest "zmieniona", gdy opona albo felga nie jest fabryczna; wtedy koło rysuje się ze składników (render/opona.js).
+    for (const os of OSIE) {
+        const op = typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.opona[os]), fe = typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.felga[os]);
+        const opZm = !!op && !op.fabryczna, feZm = !!fe && !fe.fabryczna;
+        wynik.kola[os] = { zmienione: opZm || feZm, bieznik: opZm && op.bieznik ? { ...op.bieznik } : null, felgaGrafika: feZm ? fe.grafikaKola : null,
+            felgaCale: fe && fe.felga ? fe.felga.felgaCale : (op && op.opona ? op.opona.rozmiar.felgaCale : null) };
     }
     return wynik;
 }

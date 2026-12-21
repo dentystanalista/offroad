@@ -1,3 +1,5 @@
+import { rysujKoloZlozone, promienFelgiPx } from './opona.js';
+
 // k = koło z fizyki. Opona jest ucięta cięciwą po stronie każdego styku z terenem (lub ścianą):
 // dla styku o głębokości d cięciwa leży w odległości (r - d) od osi, prostopadle do kierunku od osi do punktu styku.
 // Jej długość 2*sqrt(2*r*d - d*d) to dokładnie długość styku z fizyki (dlStyku). Dwa styki dają dwie cięciwy,
@@ -41,7 +43,7 @@ function cieciwyKola(k, r, POWIEKSZENIE_UGIECIA_OPONY) {
     return cieciwy;
 }
 
-export function rysujKolo(ctx, sx, sy, obrot, k, r, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo) {
+export function rysujKolo(ctx, sx, sy, obrot, k, r, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wyglad) {
     const cieciwy = cieciwyKola(k, r, POWIEKSZENIE_UGIECIA_OPONY);
     ctx.save();
     ctx.translate(sx, sy);
@@ -58,7 +60,10 @@ export function rysujKolo(ctx, sx, sy, obrot, k, r, POWIEKSZENIE_UGIECIA_OPONY, 
         ctx.closePath();
         ctx.clip();
     }
-    narysujObrazKola(ctx, imgKolo, r, obrot);
+    if (wyglad) {   // koło złożone (po wymianie opony lub felgi): opona z bieżnikiem + felga
+        const rF = Math.min(wyglad.felgaCale ? promienFelgiPx(wyglad.felgaCale) : r * 0.58, r * 0.92);
+        rysujKoloZlozone(ctx, r, rF, obrot, wyglad);
+    } else narysujObrazKola(ctx, imgKolo, r, obrot);   // koło fabryczne: jeden obrazek jak dotąd
     ctx.restore();
 
     // długość styku: odcinek terenu (lub ściany), na którym leży opona (F9 wyłącza)

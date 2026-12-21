@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><title>Arkusz kół (podgląd rysowania)</title>
+<body style="margin:0;background:#3a3f45"><canvas id="c" width="1400" height="700"></canvas>
+<script type="module">
+// Narzędzie developerskie: pokazuje koła złożone w różnych rozmiarach i stylach bieżnika (powiększone x4 i w skali gry).
+import { rysujKoloZlozone, promienFelgiPx, STYLE_BIEZNIKA } from '../../render/opona.js';
+import { geometria } from '../../kola.js';
+const ctx = document.getElementById('c').getContext('2d');
+const rozmiary = [['Fiat 135/80 R12', 135, 80, 12], ['Samurai 205/70 R15', 205, 70, 15], ['Ursus 6.00-16', 152, 100, 16], ['Ursus 12.4-28', 315, 87, 28]];
+const style = STYLE_BIEZNIKA.filter((s) => s !== 'obraz');
+const params = new URLSearchParams(location.search), felgaGrafika = params.get('felga') || null;
+ctx.fillStyle = '#e8e8e8'; ctx.font = '14px Arial';
+style.forEach((st, i) => { ctx.fillText(st, 20 + i * 270, 24); });
+rozmiary.forEach(([nazwa, sz, pr, fe], j) => {
+    const g = geometria({ szerokoscMm: sz, profilProc: pr, felgaCale: fe }), r = g.promienKola, rf = promienFelgiPx(fe);
+    ctx.fillStyle = '#e8e8e8'; ctx.fillText(`${nazwa}  (r = ${r.toFixed(1)} px, felga ${rf.toFixed(1)} px)`, 20, 52 + j * 166);
+    style.forEach((st, i) => {
+        const cx = 90 + i * 270, cy = 120 + j * 166;
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(2, 2); rysujKoloZlozone(ctx, r, rf, i * 0.7 + j, { bieznik: { styl: st }, felga: { grafika: felgaGrafika } }); ctx.restore();   // x2
+        ctx.save(); ctx.translate(cx + 120, cy); rysujKoloZlozone(ctx, r, rf, i * 0.7 + j, { bieznik: { styl: st }, felga: { grafika: felgaGrafika } }); ctx.restore();             // skala gry
+    });
+});
+document.title = 'gotowe';
+</script></body></html>

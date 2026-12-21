@@ -543,6 +543,14 @@ Wersja bez pliku: **część fabryczna** (`fabryczna:<pojazd>:<slot>`), każdy p
 - Pole opcjonalne `"wSklepie": false` ukrywa część w sklepie, ale zostawia ją w katalogu (stare zapisy nadal ją znają). Użyte dla zdublowanych opon przód/tył (`opona_tyl_seria`, `opona_tyl_mt`).
 - Zapis gry ma wersję 2 (dodane sloty `felgaPrzod`, `felgaTyl`; migracja z wersji 1 dodaje fabryczne felgi).
 
+### 16.y Wygląd koła złożonego (od 1.2c)
+
+- Koło fabryczne rysuje się z `kola.png`. Po wymianie opony lub felgi koło jest składane: opona to pierścień rysowany proceduralnie, felga to obraz.
+- Opona: `"bieznik": {"styl": "seria|mt|jodelka|zima|piasek|obraz", "grafika": "plik.png"}` (`grafika` tylko dla `obraz`).
+- Felga: `"grafikaKola": "plik.png"` – kwadratowy PNG z przezroczystością, widok na wprost, krawędź felgi dotyka brzegu obrazu, środek obrazu = oś, bez opony i cienia (np. 512x512). Brak = felga zastępcza.
+- Pojazd (opcjonalnie): `"grafika": {"felga": "felga.png", "bieznik": "mt"}` – wygląd części fabrycznej, gdy wymieniona jest tylko druga część.
+- Podgląd stylów: otwórz `tests/render/arkusz.html`.
+
 ## 17. Pliki tras (`tereny/*.js`)
 
 Moduł ES z eksportami:
