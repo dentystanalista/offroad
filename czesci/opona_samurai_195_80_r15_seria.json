@@ -1,0 +1,25 @@
+{
+  "id": "opona_samurai_195_80_r15_seria",
+  "kod": "TIR-SAMURAI-195-80-R15-SERIA",
+  "slot": "opona",
+  "nazwa": "Opona szosowa 195/80 R15",
+  "klasa": "seria",
+  "cena": 180,
+  "zlom": 18,
+  "pasuje": [
+    "samurai"
+  ],
+  "opis": "Ogumienie terenowe do Samuraia; większe rozmiary wymagają odpowiedniego stopnia liftu.",
+  "rozmiar": {
+    "szerokoscMm": 195,
+    "profilProc": 80,
+    "felgaCale": 15
+  },
+  "masa": 13.7,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.0
+  }
+}

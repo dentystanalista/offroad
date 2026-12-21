@@ -1,0 +1,25 @@
+{
+  "id": "opona_fiat_145_70_r12_seria",
+  "kod": "TIR-FIAT-145-70-R12-SERIA",
+  "slot": "opona",
+  "nazwa": "Opona szosowa 145/70 R12",
+  "klasa": "seria",
+  "cena": 130,
+  "zlom": 13,
+  "pasuje": [
+    "Fiat126p"
+  ],
+  "opis": "Alternatywne ogumienie do lekkiego auta; dobierz rozmiar do nadkola i zastosowanego liftu.",
+  "rozmiar": {
+    "szerokoscMm": 145,
+    "profilProc": 70,
+    "felgaCale": 12
+  },
+  "masa": 5.5,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.0
+  }
+}

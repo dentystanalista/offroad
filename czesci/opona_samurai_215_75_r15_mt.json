@@ -1,0 +1,41 @@
+{
+  "id": "opona_samurai_215_75_r15_mt",
+  "kod": "TIR-SAMURAI-215-75-R15-MT",
+  "slot": "opona",
+  "nazwa": "Opona M/T 215/75 R15",
+  "klasa": "hd",
+  "cena": 270,
+  "zlom": 27,
+  "pasuje": [
+    "samurai"
+  ],
+  "opis": "Ogumienie terenowe do Samuraia; większe rozmiary wymagają odpowiedniego stopnia liftu.",
+  "rozmiar": {
+    "szerokoscMm": 215,
+    "profilProc": 75,
+    "felgaCale": 15
+  },
+  "masa": 17.7,
+  "bieznik": {
+    "styl": "mt"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.15,
+    "nawierzchnie": {
+      "blotko": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 1.1
+      },
+      "zwir": {
+        "przyczepnosc": 1.1
+      },
+      "skala": {
+        "przyczepnosc": 1.08
+      },
+      "asfalt": {
+        "przyczepnosc": 0.95,
+        "oporToczenia": 1.05
+      }
+    }
+  }
+}

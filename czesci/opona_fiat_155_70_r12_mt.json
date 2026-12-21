@@ -1,0 +1,41 @@
+{
+  "id": "opona_fiat_155_70_r12_mt",
+  "kod": "TIR-FIAT-155-70-R12-MT",
+  "slot": "opona",
+  "nazwa": "Opona M/T 155/70 R12",
+  "klasa": "hd",
+  "cena": 190,
+  "zlom": 19,
+  "pasuje": [
+    "Fiat126p"
+  ],
+  "opis": "Alternatywne ogumienie do lekkiego auta; dobierz rozmiar do nadkola i zastosowanego liftu.",
+  "rozmiar": {
+    "szerokoscMm": 155,
+    "profilProc": 70,
+    "felgaCale": 12
+  },
+  "masa": 6.2,
+  "bieznik": {
+    "styl": "mt"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.15,
+    "nawierzchnie": {
+      "blotko": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 1.1
+      },
+      "zwir": {
+        "przyczepnosc": 1.1
+      },
+      "skala": {
+        "przyczepnosc": 1.08
+      },
+      "asfalt": {
+        "przyczepnosc": 0.95,
+        "oporToczenia": 1.05
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "lift_5cm",
+  "kod": "LIFT-05",
+  "slot": "lift",
+  "nazwa": "Zestaw podnoszący 5 cm",
+  "klasa": "sport",
+  "cena": 450,
+  "zlom": 45,
+  "pasuje": [
+    "Fiat126p",
+    "samurai"
+  ],
+  "opis": "Zestaw zwiększający prześwit i miejsce na większe ogumienie.",
+  "lift": {
+    "liftCm": 5
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  }
+}

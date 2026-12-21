@@ -16,5 +16,6 @@
   "grafika": "czesci/grafiki/opona_przod_mt.png",
   "bieznik": {
     "styl": "mt"
-  }
+  },
+  "wSklepie": false
 }

@@ -1,21 +1,23 @@
 {
   "id": "felga_c330_24",
-  "kod": "RIM-T24",
+  "kod": "RIM-C330-24",
   "slot": "felga",
-  "nazwa": "Felga ciągnikowa 24″ (tył)",
-  "klasa": "seria",
-  "cena": 160,
-  "zlom": 20,
+  "nazwa": "Felga ciągnikowa 24″ (alternatywna)",
+  "klasa": "hd",
+  "cena": 260,
+  "zlom": 31,
   "pasuje": [
     "UrsusC330"
   ],
-  "opis": "Duża felga ciągnikowa 24 cale, tylna oś.",
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
   "rozmiar": {
     "felgaCale": 24
   },
+  "masa": 28.0,
   "efekty": {
     "wytrzymalosc": 1
   },
   "grafika": "czesci/grafiki/felga_c330_tyl.png",
-  "grafikaKola": "czesci/grafiki/felga_c330_tyl.png"
+  "grafikaKola": "czesci/grafiki/felga_c330_tyl.png",
+  "wSklepie": false
 }

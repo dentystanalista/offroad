@@ -30,5 +30,6 @@
   "grafika": "czesci/grafiki/opona_tyl_lodowa.png",
   "bieznik": {
     "styl": "zima"
-  }
+  },
+  "wSklepie": false
 }

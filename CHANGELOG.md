@@ -15,6 +15,17 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.2d – dane kół, masy, części fabryczne w sklepie, zestawy podnoszące
+
+- **Katalog opon z rozmiarami** (dane ChatGPT): 28 opon dla Fiata, Samuraja i C330 (przód/tył Ursusa mają różne rozmiary), style bieżnika, realne masy. Stare opony bez rozmiaru (`opona_przod_*`, `opona_tyl_*`) są ukryte w sklepie (`wSklepie: false`), ale zostają w katalogu dla starych zapisów.
+- **Felgi:** masy, nowe: aluminiowe 12/13/15/16″, stalowe 13″, terenowa 16″, ciągnikowe 16″ (przód) i 28″ (tył); 24″ ukryta. Grafiki: `felga_stalowa`, `felga_alu`, `felga_offroad`, `felga_c330_przod`, `felga_c330_tyl` (zastępcze do czasu grafik Gemini).
+- **Masa koła:** pole `masa` (kg) w oponie i feldze. Moment bezwładności koła osi mnożony przez (masa·promień²) zamontowanej opony i felgi względem fabrycznych (`efekty().kola[os].momentMnoznik`). Koło fabryczne = dokładnie 1.
+- **Części fabryczne w sklepie:** pole `fabrycznaDla {pojazd, osie}`; opony i felgi fabryczne każdego pojazdu można kupić i założyć na dowolną oś, na której mieszczą się rozmiarem (bez rozróżnienia przód/tył). Koło z takich części wygląda jak seryjne.
+- **Zestaw podnoszący:** nowy slot `lift` (pole `lift {liftCm}`), stopnie 5/8/10 cm w katalogu. Podnosi nadwozie (rysunek, obrys, dach) o liftCm/2 px względem osi; zawieszenie, masa i środek masy bez zmian. Wybiera dokładny stopień z tablicy `zabudowaKol.nadkoleZLiftem` (stary pojedynczy obiekt nadal działa). Zestawu nie da się zdjąć ani zamienić na niższy, gdy opony przestałyby się mieścić (komunikat po polsku). Pojazd startuje z wirtualną częścią „Bez zestawu podnoszącego”.
+- **Zapis gry v3:** migracja 2→3 dodaje slot `lift` każdemu pojazdowi.
+- Testy: `tests/kola-1.2d.test.mjs` (10), `tests/fizyka/lift-masa.test.mjs` (6, prawdziwa gra); dane odniesienia `tests/dane/zabudowa-1.2d.json`. A/B 45/45 bit w bit.
+- Do wpisania w JSON-ach pojazdów: bloki `zabudowaKol` (Fiat 135/80 R12 zamiast wpisanego 135/70, Samuraj, Ursus). Promień Ursusa z fabrycznych opon: przód 18,4 px, tył 31,5 px.
+
 ## 1.2c (krok 3) – dane kół: bieżniki i felgi
 
 - Wszystkie opony z katalogu mają `bieznik` (seria, mt, jodelka, zima). Felgi mają `grafikaKola` (i tę samą grafikę jako miniaturę w sklepie).

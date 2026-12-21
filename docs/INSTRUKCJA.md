@@ -551,6 +551,13 @@ Wersja bez pliku: **część fabryczna** (`fabryczna:<pojazd>:<slot>`), każdy p
 - Pojazd (opcjonalnie): `"grafika": {"felga": "felga.png", "bieznik": "mt"}` – wygląd części fabrycznej, gdy wymieniona jest tylko druga część.
 - Podgląd stylów: otwórz `tests/render/arkusz.html`.
 
+### 16.z Masa, części fabryczne i zestawy podnoszące (od 1.2d)
+
+- `"masa": 11.5` (kg, jedna sztuka) w oponie i feldze. Moment bezwładności koła osi skaluje się o (masa·promień²) zamontowanych części względem fabrycznych; koło fabryczne daje mnożnik 1.
+- `"fabrycznaDla": {"pojazd": "samurai", "osie": ["przod", "tyl"]}` oznacza oponę lub felgę fabryczną pojazdu (rozmiar i masa odniesienia do skalowania momentu; koło z takich części rysuje się z `kola.png`). Można je kupić w sklepie i założyć na dowolną pasującą oś.
+- Zestaw podnoszący: `"slot": "lift", "lift": {"liftCm": 5}`. Podnosi nadwozie o liftCm/2 px (1 px = 20 mm) względem osi; limity nadkola bierze ze stopnia `zabudowaKol.nadkoleZLiftem` o tym samym `liftCm`: `[{"liftCm": 5, "maxSrednicaMm": 820, "maxSzerokoscMm": 235}, ...]` (może być też pojedynczy obiekt). Nie da się zdjąć zestawu, gdy opony przestałyby się mieścić.
+- Zapis gry ma wersję 3 (slot `lift`).
+
 ## 17. Pliki tras (`tereny/*.js`)
 
 Moduł ES z eksportami:
@@ -648,6 +655,8 @@ Stan gracza (monety, odblokowane pojazdy, magazyn, zamontowane części, zużyci
 - `node tests/kola.test.mjs`: rozmiary opon, kompatybilność, serie, sekcja `zabudowaKol`.
 - `node tests/ui-kontrakt.test.mjs`: UI (`ui/*.js`) używa tylko zdarzeń, rodzajów zadań i pól migawki, które zna rdzeń (pola DOM/JS są w `tests/dane/ui-pola-dom.json`).
 - `node tests/kola-czesci.test.mjs`: opony i felgi jako części ogólne (oś, para opona+felga, `zamontuj-kolo`, migawka).
+- `node tests/kola-1.2d.test.mjs`: katalog z danymi 1.2d, masy, części fabryczne, zestawy podnoszące (stopnie nadkola), migracja zapisu 2→3.
+- `node tests/fizyka/lift-masa.test.mjs`: w prawdziwej grze: lift podnosi obrys o liftCm/2 px, masa koła zmienia moment osi.
 - `node tests/fizyka/nadwozie.test.mjs`: obrys i prześwit nadwozia (walidacja, zgodność nominalnego ze zmierzonym).
 - `node tests/fizyka/nadwozie-kolizje.test.mjs`: kolizje bryły (zawieszenie na słupie, stabilność, tarcie).
 - `node tests/fizyka/nadwozie-trasy.mjs`: przejazdy 3 aut × 3 tras z kolizją nadwozia i bez, pilnuje stabilności.

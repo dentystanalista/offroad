@@ -1,0 +1,22 @@
+{
+  "id": "felga_c330_28",
+  "kod": "RIM-C330-28",
+  "slot": "felga",
+  "nazwa": "Felga ciągnikowa 28″",
+  "klasa": "hd",
+  "cena": 320,
+  "zlom": 38,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
+  "rozmiar": {
+    "felgaCale": 28
+  },
+  "masa": 35.0,
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/felga_c330_tyl.png",
+  "grafikaKola": "czesci/grafiki/felga_c330_tyl.png"
+}

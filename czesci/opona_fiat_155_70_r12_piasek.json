@@ -1,0 +1,39 @@
+{
+  "id": "opona_fiat_155_70_r12_piasek",
+  "kod": "TIR-FIAT-155-70-R12-PIASEK",
+  "slot": "opona",
+  "nazwa": "Opona piaskowa 155/70 R12",
+  "klasa": "hd",
+  "cena": 190,
+  "zlom": 19,
+  "pasuje": [
+    "Fiat126p"
+  ],
+  "opis": "Alternatywne ogumienie do lekkiego auta; dobierz rozmiar do nadkola i zastosowanego liftu.",
+  "rozmiar": {
+    "szerokoscMm": 155,
+    "profilProc": 70,
+    "felgaCale": 12
+  },
+  "masa": 6.2,
+  "bieznik": {
+    "styl": "piasek"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.05,
+    "nawierzchnie": {
+      "piasek": {
+        "przyczepnosc": 1.5,
+        "sztywnoscPoslizgu": 1.2,
+        "oporToczenia": 0.75
+      },
+      "blotko": {
+        "przyczepnosc": 0.9
+      },
+      "asfalt": {
+        "przyczepnosc": 0.92,
+        "oporToczenia": 1.08
+      }
+    }
+  }
+}

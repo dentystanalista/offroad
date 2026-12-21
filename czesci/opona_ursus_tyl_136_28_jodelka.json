@@ -1,0 +1,40 @@
+{
+  "id": "opona_ursus_tyl_136_28_jodelka",
+  "kod": "TIR-URSUS-TYL-136-28-JODELKA",
+  "slot": "opona",
+  "nazwa": "Opona rolnicza 13.6-28 jodełka",
+  "klasa": "hd",
+  "cena": 340,
+  "zlom": 34,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Szerokie ogumienie napędowe na tylną oś Ursusa C-330.",
+  "rozmiar": {
+    "szerokoscMm": 345,
+    "profilProc": 85,
+    "felgaCale": 28
+  },
+  "masa": 50.0,
+  "bieznik": {
+    "styl": "jodelka"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.2,
+    "nawierzchnie": {
+      "blotko": {
+        "przyczepnosc": 1.5,
+        "sztywnoscPoslizgu": 1.5,
+        "oporToczenia": 0.5
+      },
+      "piasek": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 0.5
+      },
+      "asfalt": {
+        "przyczepnosc": 0.9,
+        "oporToczenia": 1.1
+      }
+    }
+  }
+}

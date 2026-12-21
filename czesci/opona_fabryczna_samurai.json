@@ -1,0 +1,32 @@
+{
+  "id": "opona_fabryczna_samurai",
+  "kod": "TIR-FAB-SAM",
+  "slot": "opona",
+  "nazwa": "Opona fabryczna Suzuki Samurai",
+  "klasa": "seria",
+  "cena": 160,
+  "zlom": 16,
+  "pasuje": [
+    "samurai"
+  ],
+  "opis": "Fabryczne ogumienie terenowego Samuraia.",
+  "rozmiar": {
+    "szerokoscMm": 205,
+    "profilProc": 70,
+    "felgaCale": 15
+  },
+  "masa": 13.2,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "fabrycznaDla": {
+    "pojazd": "samurai",
+    "osie": [
+      "przod",
+      "tyl"
+    ]
+  }
+}

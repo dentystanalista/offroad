@@ -1,0 +1,29 @@
+{
+  "id": "felga_fabryczna_fiat126p",
+  "kod": "RIM-FABRYCZNA-FIAT126P",
+  "slot": "felga",
+  "nazwa": "Felga fabryczna Fiat 126p 12″",
+  "klasa": "seria",
+  "cena": 70,
+  "zlom": 8,
+  "pasuje": [
+    "Fiat126p"
+  ],
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
+  "rozmiar": {
+    "felgaCale": 12
+  },
+  "masa": 6.5,
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/felga_stalowa.png",
+  "grafikaKola": "czesci/grafiki/felga_stalowa.png",
+  "fabrycznaDla": {
+    "pojazd": "Fiat126p",
+    "osie": [
+      "przod",
+      "tyl"
+    ]
+  }
+}

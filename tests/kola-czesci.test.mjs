@@ -114,13 +114,13 @@ test('1.2c: walidacja pól wyglądu (bieznik tylko dla opon, grafikaKola tylko d
 test('1.2c: efekty().kola – koło fabryczne nie jest "zmienione", wymiana opony lub felgi tak (z bieżnikiem, grafiką i rozmiarem felgi)', () => {
     const kat = SG.utworzKatalog([op('mt16', R(205, 70, 16), { bieznik: { styl: 'mt' } }), fe('alu16', 16, { grafikaKola: 'czesci/grafiki/alu.png' }), op('gola', R(205, 70, 15))]);
     const s = start(); let ef = SG.efekty(s, kat, 'samurai');
-    assert.deepEqual(ef.kola, { przod: { zmienione: false, bieznik: null, felgaGrafika: null, felgaCale: null }, tyl: { zmienione: false, bieznik: null, felgaGrafika: null, felgaCale: null } });
+    assert.deepEqual(ef.kola, { przod: { zmienione: false, bieznik: null, felgaGrafika: null, felgaCale: null, momentMnoznik: 1 }, tyl: { zmienione: false, bieznik: null, felgaGrafika: null, felgaCale: null, momentMnoznik: 1 } });
     const kupK = (id) => { const w = SG.kup(s, kat, id); assert.ok(w.ok, w.blad); return w.instancjaId; };
     const w = SG.zamontujKolo(s, kat, 'samurai', kupK('alu16'), kupK('mt16'), 'przod', opcje); assert.ok(w.ok, w.blad);
     ef = SG.efekty(s, kat, 'samurai');
-    assert.deepEqual(ef.kola.przod, { zmienione: true, bieznik: { styl: 'mt', grafika: null }, felgaGrafika: 'czesci/grafiki/alu.png', felgaCale: 16 }); assert.equal(ef.kola.tyl.zmienione, false);
+    assert.deepEqual(ef.kola.przod, { zmienione: true, bieznik: { styl: 'mt', grafika: null }, felgaGrafika: 'czesci/grafiki/alu.png', felgaCale: 16, momentMnoznik: 1 }); assert.equal(ef.kola.tyl.zmienione, false);
     assert.ok(SG.zamontuj(s, kat, 'samurai', kupK('gola'), { ...opcje, os: 'tyl' }).ok); ef = SG.efekty(s, kat, 'samurai');
-    assert.deepEqual(ef.kola.tyl, { zmienione: true, bieznik: null, felgaGrafika: null, felgaCale: 15 });   // goła opona: styl dobiera gra (bieznik pojazdu albo "seria")
+    assert.deepEqual(ef.kola.tyl, { zmienione: true, bieznik: null, felgaGrafika: null, felgaCale: 15, momentMnoznik: 1 });   // goła opona: styl dobiera gra (bieznik pojazdu albo "seria")
 });
 test('1.2c: pojazd – opcjonalne grafika.felga i grafika.bieznik (walidacja, adresy)', () => {
     const baza = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'dane', 'pojazdy-1.0', 'Fiat126p', 'pojazd.json'), 'utf8'));

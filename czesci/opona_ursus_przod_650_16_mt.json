@@ -1,0 +1,41 @@
+{
+  "id": "opona_ursus_przod_650_16_mt",
+  "kod": "TIR-URSUS-PRZOD-650-16-MT",
+  "slot": "opona",
+  "nazwa": "Opona rolnicza 6.50-16 przód",
+  "klasa": "hd",
+  "cena": 205,
+  "zlom": 20,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Rolnicza opona kierowana na przednią oś Ursusa.",
+  "rozmiar": {
+    "szerokoscMm": 165,
+    "profilProc": 107,
+    "felgaCale": 16
+  },
+  "masa": 10.0,
+  "bieznik": {
+    "styl": "mt"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.15,
+    "nawierzchnie": {
+      "blotko": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 1.1
+      },
+      "zwir": {
+        "przyczepnosc": 1.1
+      },
+      "skala": {
+        "przyczepnosc": 1.08
+      },
+      "asfalt": {
+        "przyczepnosc": 0.95,
+        "oporToczenia": 1.05
+      }
+    }
+  }
+}

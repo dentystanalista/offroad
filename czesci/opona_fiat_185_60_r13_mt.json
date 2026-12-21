@@ -1,0 +1,41 @@
+{
+  "id": "opona_fiat_185_60_r13_mt",
+  "kod": "TIR-FIAT-185-60-R13-MT",
+  "slot": "opona",
+  "nazwa": "Opona M/T 185/60 R13",
+  "klasa": "hd",
+  "cena": 250,
+  "zlom": 25,
+  "pasuje": [
+    "Fiat126p"
+  ],
+  "opis": "Alternatywne ogumienie do lekkiego auta; dobierz rozmiar do nadkola i zastosowanego liftu.",
+  "rozmiar": {
+    "szerokoscMm": 185,
+    "profilProc": 60,
+    "felgaCale": 13
+  },
+  "masa": 7.8,
+  "bieznik": {
+    "styl": "mt"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.15,
+    "nawierzchnie": {
+      "blotko": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 1.1
+      },
+      "zwir": {
+        "przyczepnosc": 1.1
+      },
+      "skala": {
+        "przyczepnosc": 1.08
+      },
+      "asfalt": {
+        "przyczepnosc": 0.95,
+        "oporToczenia": 1.05
+      }
+    }
+  }
+}

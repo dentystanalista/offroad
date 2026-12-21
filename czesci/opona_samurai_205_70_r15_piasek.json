@@ -1,0 +1,39 @@
+{
+  "id": "opona_samurai_205_70_r15_piasek",
+  "kod": "TIR-SAMURAI-205-70-R15-PIASEK",
+  "slot": "opona",
+  "nazwa": "Opona piaskowa 205/70 R15",
+  "klasa": "hd",
+  "cena": 230,
+  "zlom": 23,
+  "pasuje": [
+    "samurai"
+  ],
+  "opis": "Ogumienie terenowe do Samuraia; większe rozmiary wymagają odpowiedniego stopnia liftu.",
+  "rozmiar": {
+    "szerokoscMm": 205,
+    "profilProc": 70,
+    "felgaCale": 15
+  },
+  "masa": 13.2,
+  "bieznik": {
+    "styl": "piasek"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.05,
+    "nawierzchnie": {
+      "piasek": {
+        "przyczepnosc": 1.5,
+        "sztywnoscPoslizgu": 1.2,
+        "oporToczenia": 0.75
+      },
+      "blotko": {
+        "przyczepnosc": 0.9
+      },
+      "asfalt": {
+        "przyczepnosc": 0.92,
+        "oporToczenia": 1.08
+      }
+    }
+  }
+}

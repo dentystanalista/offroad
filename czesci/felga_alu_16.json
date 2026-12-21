@@ -1,18 +1,19 @@
 {
   "id": "felga_alu_16",
-  "kod": "RIM-A16",
+  "kod": "RIM-ALU-16",
   "slot": "felga",
   "nazwa": "Felga aluminiowa 16″",
-  "klasa": "hd",
-  "cena": 140,
-  "zlom": 25,
+  "klasa": "sport",
+  "cena": 160,
+  "zlom": 19,
   "pasuje": [
     "*"
   ],
-  "opis": "Lekka felga aluminiowa 16 cali.",
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
   "rozmiar": {
     "felgaCale": 16
   },
+  "masa": 8.0,
   "efekty": {
     "wytrzymalosc": 1
   },

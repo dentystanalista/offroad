@@ -1,0 +1,20 @@
+{
+  "id": "lift_10cm",
+  "kod": "LIFT-10",
+  "slot": "lift",
+  "nazwa": "Zestaw podnoszący 10 cm",
+  "klasa": "hd",
+  "cena": 950,
+  "zlom": 95,
+  "pasuje": [
+    "Fiat126p",
+    "samurai"
+  ],
+  "opis": "Zestaw zwiększający prześwit i miejsce na większe ogumienie.",
+  "lift": {
+    "liftCm": 10
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  }
+}

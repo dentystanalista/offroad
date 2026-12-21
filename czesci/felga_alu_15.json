@@ -1,18 +1,19 @@
 {
   "id": "felga_alu_15",
-  "kod": "RIM-A15",
+  "kod": "RIM-ALU-15",
   "slot": "felga",
   "nazwa": "Felga aluminiowa 15″",
-  "klasa": "hd",
-  "cena": 120,
-  "zlom": 25,
+  "klasa": "sport",
+  "cena": 145,
+  "zlom": 17,
   "pasuje": [
     "*"
   ],
-  "opis": "Lekka felga aluminiowa 15 cali.",
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
   "rozmiar": {
     "felgaCale": 15
   },
+  "masa": 7.0,
   "efekty": {
     "wytrzymalosc": 1
   },

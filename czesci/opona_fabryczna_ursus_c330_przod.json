@@ -1,0 +1,31 @@
+{
+  "id": "opona_fabryczna_ursus_c330_przod",
+  "kod": "TIR-FAB-C330-F",
+  "slot": "opona",
+  "nazwa": "Opona fabryczna Ursus C-330 przód",
+  "klasa": "seria",
+  "cena": 140,
+  "zlom": 14,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Wąskie ogumienie kierowane przedniej osi ciągnika.",
+  "rozmiar": {
+    "szerokoscMm": 152,
+    "profilProc": 108,
+    "felgaCale": 16
+  },
+  "masa": 9.1,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "fabrycznaDla": {
+    "pojazd": "UrsusC330",
+    "osie": [
+      "przod"
+    ]
+  }
+}

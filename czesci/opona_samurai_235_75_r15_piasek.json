@@ -1,0 +1,39 @@
+{
+  "id": "opona_samurai_235_75_r15_piasek",
+  "kod": "TIR-SAMURAI-235-75-R15-PIASEK",
+  "slot": "opona",
+  "nazwa": "Opona piaskowa 235/75 R15",
+  "klasa": "hd",
+  "cena": 300,
+  "zlom": 30,
+  "pasuje": [
+    "samurai"
+  ],
+  "opis": "Ogumienie terenowe do Samuraia; większe rozmiary wymagają odpowiedniego stopnia liftu.",
+  "rozmiar": {
+    "szerokoscMm": 235,
+    "profilProc": 75,
+    "felgaCale": 15
+  },
+  "masa": 18.8,
+  "bieznik": {
+    "styl": "piasek"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.05,
+    "nawierzchnie": {
+      "piasek": {
+        "przyczepnosc": 1.5,
+        "sztywnoscPoslizgu": 1.2,
+        "oporToczenia": 0.75
+      },
+      "blotko": {
+        "przyczepnosc": 0.9
+      },
+      "asfalt": {
+        "przyczepnosc": 0.92,
+        "oporToczenia": 1.08
+      }
+    }
+  }
+}

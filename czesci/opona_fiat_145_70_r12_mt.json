@@ -1,0 +1,41 @@
+{
+  "id": "opona_fiat_145_70_r12_mt",
+  "kod": "TIR-FIAT-145-70-R12-MT",
+  "slot": "opona",
+  "nazwa": "Opona M/T 145/70 R12",
+  "klasa": "hd",
+  "cena": 180,
+  "zlom": 18,
+  "pasuje": [
+    "Fiat126p"
+  ],
+  "opis": "Alternatywne ogumienie do lekkiego auta; dobierz rozmiar do nadkola i zastosowanego liftu.",
+  "rozmiar": {
+    "szerokoscMm": 145,
+    "profilProc": 70,
+    "felgaCale": 12
+  },
+  "masa": 5.9,
+  "bieznik": {
+    "styl": "mt"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.15,
+    "nawierzchnie": {
+      "blotko": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 1.1
+      },
+      "zwir": {
+        "przyczepnosc": 1.1
+      },
+      "skala": {
+        "przyczepnosc": 1.08
+      },
+      "asfalt": {
+        "przyczepnosc": 0.95,
+        "oporToczenia": 1.05
+      }
+    }
+  }
+}

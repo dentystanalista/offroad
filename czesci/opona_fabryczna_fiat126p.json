@@ -1,0 +1,32 @@
+{
+  "id": "opona_fabryczna_fiat126p",
+  "kod": "TIR-FAB-FIAT",
+  "slot": "opona",
+  "nazwa": "Opona fabryczna Fiat 126p",
+  "klasa": "seria",
+  "cena": 120,
+  "zlom": 12,
+  "pasuje": [
+    "Fiat126p"
+  ],
+  "opis": "Fabryczne ogumienie Malucha.",
+  "rozmiar": {
+    "szerokoscMm": 135,
+    "profilProc": 80,
+    "felgaCale": 12
+  },
+  "masa": 5.3,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "fabrycznaDla": {
+    "pojazd": "Fiat126p",
+    "osie": [
+      "przod",
+      "tyl"
+    ]
+  }
+}

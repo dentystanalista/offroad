@@ -1,0 +1,22 @@
+{
+  "id": "felga_alu_13",
+  "kod": "RIM-ALU-13",
+  "slot": "felga",
+  "nazwa": "Felga aluminiowa 13″",
+  "klasa": "sport",
+  "cena": 122,
+  "zlom": 14,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
+  "rozmiar": {
+    "felgaCale": 13
+  },
+  "masa": 5.3,
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/felga_alu.png",
+  "grafikaKola": "czesci/grafiki/felga_alu.png"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "felga_fabryczna_ursus_c330_przod",
+  "kod": "RIM-FABRYCZNA-URSUS-C330-PRZOD",
+  "slot": "felga",
+  "nazwa": "Felga fabryczna Ursus C-330 przód 16″",
+  "klasa": "hd",
+  "cena": 180,
+  "zlom": 22,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
+  "rozmiar": {
+    "felgaCale": 16
+  },
+  "masa": 15.0,
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/felga_c330_przod.png",
+  "grafikaKola": "czesci/grafiki/felga_c330_przod.png",
+  "fabrycznaDla": {
+    "pojazd": "UrsusC330",
+    "osie": [
+      "przod"
+    ]
+  }
+}

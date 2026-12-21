@@ -1,0 +1,39 @@
+{
+  "id": "opona_samurai_205_70_r15_zima",
+  "kod": "TIR-SAMURAI-205-70-R15-ZIMA",
+  "slot": "opona",
+  "nazwa": "Opona zimowa 205/70 R15",
+  "klasa": "hd",
+  "cena": 240,
+  "zlom": 24,
+  "pasuje": [
+    "samurai"
+  ],
+  "opis": "Ogumienie terenowe do Samuraia; większe rozmiary wymagają odpowiedniego stopnia liftu.",
+  "rozmiar": {
+    "szerokoscMm": 205,
+    "profilProc": 70,
+    "felgaCale": 15
+  },
+  "masa": 13.5,
+  "bieznik": {
+    "styl": "zima"
+  },
+  "efekty": {
+    "wytrzymalosc": 0.9,
+    "nawierzchnie": {
+      "lod": {
+        "przyczepnosc": 2.0,
+        "sztywnoscPoslizgu": 1.6
+      },
+      "snieg": {
+        "przyczepnosc": 1.5,
+        "sztywnoscPoslizgu": 1.3
+      },
+      "blotko": {
+        "przyczepnosc": 0.8,
+        "oporToczenia": 1.2
+      }
+    }
+  }
+}

@@ -16,5 +16,6 @@
   "grafika": "czesci/grafiki/opona_przod_seria.png",
   "bieznik": {
     "styl": "seria"
-  }
+  },
+  "wSklepie": false
 }

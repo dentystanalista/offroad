@@ -11,11 +11,11 @@ const kopia = (x) => JSON.parse(JSON.stringify(x));
 const zapis10 = wczyt('zapis-1.0.json');
 const oczekiwany = JSON.parse(wczyt('zapis-1.0.wczytany.json'));
 // Od wersji 2 (1.2b) migracja dodaje fabryczne felgi. Porównanie ze stanem z 1.0: odejmujemy felgi, wersję i licznik id.
-const bezFelg = (st) => { const k = kopia(st); for (const p of Object.values(k.pojazdy)) for (const sl of ['felgaPrzod', 'felgaTyl']) { delete k.instancje[p.zamontowane[sl]]; delete p.zamontowane[sl]; } k.wersja = 1; k.nastepneId = oczekiwany.nastepneId; return k; };
+const bezFelg = (st) => { const k = kopia(st); for (const p of Object.values(k.pojazdy)) for (const sl of ['felgaPrzod', 'felgaTyl', 'lift']) { delete k.instancje[p.zamontowane[sl]]; delete p.zamontowane[sl]; } k.wersja = 1; k.nastepneId = oczekiwany.nastepneId; return k; };
 
 test('zapis z 1.0 wczytuje się identycznie jak w 1.0', () => {
     const w = SG.wczytaj(pamiec({ [SG.KLUCZ_ZAPISU]: zapis10 }));
-    assert.equal(w.wersja, 2); assert.deepEqual(bezFelg(w), oczekiwany);
+    assert.equal(w.wersja, 3); assert.deepEqual(bezFelg(w), oczekiwany);
 });
 test('migracja 1→2: każdy pojazd ma zamontowane fabryczne felgi, id instancji nie kolidują, stare części bez zmian', () => {
     const w = SG.wczytaj(pamiec({ [SG.KLUCZ_ZAPISU]: zapis10 })); const ids = Object.keys(w.instancje);
@@ -66,8 +66,8 @@ test('migracja: brak funkcji, błąd w funkcji i zapis nowszy dają błąd', () 
 test('eksport → import: pełna zgodność stanu', () => {
     const s = SG.wczytaj(pamiec({ [SG.KLUCZ_ZAPISU]: zapis10 }));
     const tekst = SG.eksportujZapis(s, new Date('2026-12-17T20:00:00Z'));
-    const k = JSON.parse(tekst); assert.equal(k.format, 'autko-zapis'); assert.equal(k.wersjaZapisu, 2); assert.equal(k.data, '2026-12-17T20:00:00.000Z');
-    const w = SG.importujZapis(tekst); assert.ok(w.ok); assert.deepEqual(w.stan, s); assert.equal(w.stan.wersja, 2); assert.equal(w.pojazdy, 2); assert.equal(w.monety, 4345);
+    const k = JSON.parse(tekst); assert.equal(k.format, 'autko-zapis'); assert.equal(k.wersjaZapisu, 3); assert.equal(k.data, '2026-12-17T20:00:00.000Z');
+    const w = SG.importujZapis(tekst); assert.ok(w.ok); assert.deepEqual(w.stan, s); assert.equal(w.stan.wersja, 3); assert.equal(w.pojazdy, 2); assert.equal(w.monety, 4345);
 });
 test('import przyjmuje też surowy zapis (np. skopiowany z narzędzi przeglądarki)', () => {
     const w = SG.importujZapis(zapis10); assert.ok(w.ok); assert.deepEqual(bezFelg(w.stan), oczekiwany);

@@ -1,18 +1,19 @@
 {
   "id": "felga_c330_16",
-  "kod": "RIM-T16",
+  "kod": "RIM-C330-16",
   "slot": "felga",
-  "nazwa": "Felga ciągnikowa 16″ (przód)",
-  "klasa": "seria",
-  "cena": 90,
-  "zlom": 12,
+  "nazwa": "Felga ciągnikowa 16″",
+  "klasa": "hd",
+  "cena": 180,
+  "zlom": 22,
   "pasuje": [
     "UrsusC330"
   ],
-  "opis": "Felga ciągnikowa 16 cali, przednia oś.",
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
   "rozmiar": {
     "felgaCale": 16
   },
+  "masa": 15.0,
   "efekty": {
     "wytrzymalosc": 1
   },

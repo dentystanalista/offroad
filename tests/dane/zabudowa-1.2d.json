@@ -1,0 +1,102 @@
+{
+ "Fiat126p": {
+  "seryjne": {
+   "przod": {
+    "szerokoscMm": 135,
+    "profilProc": 80,
+    "felgaCale": 12
+   },
+   "tyl": {
+    "szerokoscMm": 135,
+    "profilProc": 80,
+    "felgaCale": 12
+   }
+  },
+  "felgaMinCale": 12,
+  "nadkole": {
+   "maxSrednicaMm": 703,
+   "maxSzerokoscMm": 165
+  },
+  "nadkoleZLiftem": [
+   {
+    "liftCm": 5,
+    "maxSrednicaMm": 803,
+    "maxSzerokoscMm": 175
+   },
+   {
+    "liftCm": 8,
+    "maxSrednicaMm": 863,
+    "maxSzerokoscMm": 185
+   },
+   {
+    "liftCm": 10,
+    "maxSrednicaMm": 903,
+    "maxSzerokoscMm": 195
+   }
+  ]
+ },
+ "samurai": {
+  "seryjne": {
+   "przod": {
+    "szerokoscMm": 205,
+    "profilProc": 70,
+    "felgaCale": 15
+   },
+   "tyl": {
+    "szerokoscMm": 205,
+    "profilProc": 70,
+    "felgaCale": 15
+   }
+  },
+  "felgaMinCale": 15,
+  "nadkole": {
+   "maxSrednicaMm": 720,
+   "maxSzerokoscMm": 225
+  },
+  "nadkoleZLiftem": [
+   {
+    "liftCm": 5,
+    "maxSrednicaMm": 820,
+    "maxSzerokoscMm": 235
+   },
+   {
+    "liftCm": 8,
+    "maxSrednicaMm": 880,
+    "maxSzerokoscMm": 245
+   },
+   {
+    "liftCm": 10,
+    "maxSrednicaMm": 920,
+    "maxSzerokoscMm": 255
+   }
+  ]
+ },
+ "UrsusC330": {
+  "seryjne": {
+   "przod": {
+    "szerokoscMm": 152,
+    "profilProc": 108,
+    "felgaCale": 16
+   },
+   "tyl": {
+    "szerokoscMm": 315,
+    "profilProc": 87,
+    "felgaCale": 28
+   }
+  },
+  "felgaMinCale": {
+   "przod": 16,
+   "tyl": 28
+  },
+  "nadkole": {
+   "przod": {
+    "maxSrednicaMm": 780,
+    "maxSzerokoscMm": 175
+   },
+   "tyl": {
+    "maxSrednicaMm": 1320,
+    "maxSzerokoscMm": 360
+   }
+  }
+ }
+}

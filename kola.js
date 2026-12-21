@@ -80,7 +80,7 @@ export function parametryOpony(rodzina, rozmiar) {
 //     "seryjne":     { "przod": {rozmiar}, "tyl": {rozmiar} },              // opcjonalnie: seryjny rozmiar opon (kontrola spójności)
 //     "felgaMinCale": 12,   albo   { "przod": 16, "tyl": 28 },              // najmniejsza felga, jaka mieści się na hamulcach
 //     "nadkole":      { "maxSrednicaMm": 550, "maxSzerokoscMm": 165 },  albo { "przod": {...}, "tyl": {...} },   (maxSzerokoscMm można pominąć = bez limitu szerokości, np. ciągnik)
-//     "nadkoleZLiftem": { "liftCm": 5, "maxSrednicaMm": 733, "maxSzerokoscMm": 235 }   // opcjonalnie; dla zestawu podnoszącego (krok 1.2d)
+//     "nadkoleZLiftem": [ { "liftCm": 5, "maxSrednicaMm": 733, "maxSzerokoscMm": 235 }, { "liftCm": 8, ... } ]   // opcjonalnie: stopnie zestawu podnoszącego (1.2d); może być też pojedynczy obiekt
 //   }
 // Zwraca postać znormalizowaną: wszystko rozbite na osie "przod" i "tyl".
 const OSIE = ['przod', 'tyl'];
@@ -115,12 +115,20 @@ export function sprawdzZabudoweKol(dane) {
         wynik.felgaMinCale = poOsiach(dane.felgaMinCale, (v, e) => { if (!liczba(v) || v < 8 || v > 50) throw new Error(`${e} musi być liczbą 8–50 (cale)`); return v; }, 'zabudowaKol.felgaMinCale');
     }
     if (dane.nadkole !== undefined) wynik.nadkole = poOsiach(dane.nadkole, limit, 'zabudowaKol.nadkole');
-    if (dane.nadkoleZLiftem !== undefined) {
-        const l = dane.nadkoleZLiftem;
-        if (!l || typeof l !== 'object') throw new Error('zabudowaKol.nadkoleZLiftem powinno być obiektem');
-        const { liftCm, ...reszta } = l;
-        if (liftCm !== undefined && (!liczba(liftCm) || liftCm < 0)) throw new Error('zabudowaKol.nadkoleZLiftem.liftCm musi być liczbą nie mniejszą od 0');
-        wynik.nadkoleZLiftem = Object.assign({ liftCm: liftCm === undefined ? null : liftCm }, poOsiach(reszta, limit, 'zabudowaKol.nadkoleZLiftem'));
+    if (dane.nadkoleZLiftem !== undefined) {   // jeden obiekt (stary zapis) albo tablica stopni zestawu podnoszącego: [{liftCm, przod/tyl albo maxSrednicaMm...}, ...]
+        const lista = Array.isArray(dane.nadkoleZLiftem) ? dane.nadkoleZLiftem : [dane.nadkoleZLiftem];
+        if (lista.length === 0) throw new Error('zabudowaKol.nadkoleZLiftem: pusta lista stopni');
+        const etapy = lista.map((l, i) => {
+            const et = Array.isArray(dane.nadkoleZLiftem) ? `zabudowaKol.nadkoleZLiftem[${i}]` : 'zabudowaKol.nadkoleZLiftem';
+            if (!l || typeof l !== 'object' || Array.isArray(l)) throw new Error(`${et} powinno być obiektem`);
+            const { liftCm, ...reszta } = l;
+            if (liftCm !== undefined && (!liczba(liftCm) || liftCm < 0)) throw new Error(`${et}.liftCm musi być liczbą nie mniejszą od 0`);
+            if (Array.isArray(dane.nadkoleZLiftem) && (!liczba(liftCm) || liftCm <= 0)) throw new Error(`${et}.liftCm: w tablicy każdy stopień musi mieć liftCm > 0`);
+            return Object.assign({ liftCm: liftCm === undefined ? null : liftCm }, poOsiach(reszta, limit, et));
+        });
+        const cm = etapy.map((e) => e.liftCm).filter((x) => x !== null);
+        if (new Set(cm).size !== cm.length) throw new Error('zabudowaKol.nadkoleZLiftem: powtórzony liftCm');
+        wynik.nadkoleZLiftem = Object.assign({}, etapy[0], { etapy: etapy.map((e) => ({ ...e })) });   // pola pierwszego stopnia na wierzchu (zgodność wstecz) + wszystkie stopnie w `etapy`
     }
     // spójność: seryjne opony muszą mieścić się w nadkolach i na minimalnej feldze (inaczej to błąd danych, nie gry)
     if (wynik.seryjne) for (const o of OSIE) {
@@ -130,14 +138,27 @@ export function sprawdzZabudoweKol(dane) {
     return wynik;
 }
 
+// Stopień limitów nadkola dla zamontowanego zestawu liftCm: dokładnie ten stopień, a gdy go nie ma, najwyższy niższy; brak (lift 0 albo za niski) = zwykłe nadkole.
+// `lift: true` (stary zapis) = pierwszy podany stopień.
+function etapLiftu(kola, lift, liftCm) {
+    const z = kola && kola.nadkoleZLiftem; if (!z) return null;
+    if (liftCm > 0) {
+        const e = z.etapy || [z];
+        const dokladny = e.find((x) => x.liftCm === liftCm); if (dokladny) return dokladny;
+        const nizsze = e.filter((x) => x.liftCm !== null && x.liftCm < liftCm).sort((a, b) => b.liftCm - a.liftCm);
+        return nizsze[0] || null;
+    }
+    return lift ? z : null;
+}
+
 // Czy opona (rozmiar) z felgą o średnicy felgaCale pasuje na oś pojazdu o znormalizowanej sekcji `zabudowaKol`?
-// Opcje: { lift: true } używa limitów nadkoleZLiftem (zestaw podnoszący). Zwraca { ok, powody: [tekst] }.
-export function czyPasuje(rozmiar, kola, os, { felgaCale = rozmiar.felgaCale, lift = false } = {}) {
+// Opcje: { liftCm: 5 } używa stopnia nadkoleZLiftem dla zamontowanego zestawu o tej wysokości; { lift: true } (stare) = pierwszy stopień. Zwraca { ok, powody: [tekst] }.
+export function czyPasuje(rozmiar, kola, os, { felgaCale = rozmiar.felgaCale, lift = false, liftCm = 0 } = {}) {
     const powody = [];
     if (Math.abs(rozmiar.felgaCale - felgaCale) > 1e-9) powody.push(`opona wymaga felgi ${rozmiar.felgaCale}″, a zamontowana felga ma ${felgaCale}″`);
     const min = kola && kola.felgaMinCale && kola.felgaMinCale[os];
     if (min !== undefined && min !== null && felgaCale < min) powody.push(`felga ${felgaCale}″ jest mniejsza niż najmniejsza dopuszczalna w tym pojeździe (${min}″)`);
-    const lim = kola && ((lift && kola.nadkoleZLiftem && kola.nadkoleZLiftem[os]) || (kola.nadkole && kola.nadkole[os]));
+    const lim = kola && ((etapLiftu(kola, lift, liftCm) && etapLiftu(kola, lift, liftCm)[os]) || (kola.nadkole && kola.nadkole[os]));
     if (lim) {
         const g = geometria(rozmiar);
         if (g.srednicaMm > lim.maxSrednicaMm + TOLERANCJA_MM) powody.push(`koło za duże: średnica ${g.srednicaMm.toFixed(0)} mm, nadkole pozwala na ${lim.maxSrednicaMm} mm`);

@@ -1,0 +1,25 @@
+{
+  "id": "opona_ursus_tyl_112_28_seria",
+  "kod": "TIR-URSUS-TYL-112-28-SERIA",
+  "slot": "opona",
+  "nazwa": "Opona rolnicza 11.2-28 tył",
+  "klasa": "seria",
+  "cena": 240,
+  "zlom": 24,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Szerokie ogumienie napędowe na tylną oś Ursusa C-330.",
+  "rozmiar": {
+    "szerokoscMm": 284,
+    "profilProc": 86,
+    "felgaCale": 28
+  },
+  "masa": 40.0,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.0
+  }
+}

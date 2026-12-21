@@ -1,0 +1,31 @@
+{
+  "id": "opona_fabryczna_ursus_c330_tyl",
+  "kod": "TIR-FAB-C330-R",
+  "slot": "opona",
+  "nazwa": "Opona fabryczna Ursus C-330 tył",
+  "klasa": "seria",
+  "cena": 260,
+  "zlom": 26,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Duże ogumienie napędowe tylnej osi ciągnika.",
+  "rozmiar": {
+    "szerokoscMm": 315,
+    "profilProc": 87,
+    "felgaCale": 28
+  },
+  "masa": 44.8,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "fabrycznaDla": {
+    "pojazd": "UrsusC330",
+    "osie": [
+      "tyl"
+    ]
+  }
+}

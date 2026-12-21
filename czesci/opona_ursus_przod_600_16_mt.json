@@ -1,0 +1,41 @@
+{
+  "id": "opona_ursus_przod_600_16_mt",
+  "kod": "TIR-URSUS-PRZOD-600-16-MT",
+  "slot": "opona",
+  "nazwa": "Opona rolnicza 6.00-16 przód",
+  "klasa": "hd",
+  "cena": 185,
+  "zlom": 18,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Rolnicza opona kierowana na przednią oś Ursusa.",
+  "rozmiar": {
+    "szerokoscMm": 152,
+    "profilProc": 108,
+    "felgaCale": 16
+  },
+  "masa": 9.1,
+  "bieznik": {
+    "styl": "mt"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.15,
+    "nawierzchnie": {
+      "blotko": {
+        "przyczepnosc": 1.3,
+        "oporToczenia": 1.1
+      },
+      "zwir": {
+        "przyczepnosc": 1.1
+      },
+      "skala": {
+        "przyczepnosc": 1.08
+      },
+      "asfalt": {
+        "przyczepnosc": 0.95,
+        "oporToczenia": 1.05
+      }
+    }
+  }
+}

@@ -1,18 +1,19 @@
 {
   "id": "felga_stalowa_12",
-  "kod": "RIM-S12",
+  "kod": "RIM-STALOWA-12",
   "slot": "felga",
   "nazwa": "Felga stalowa 12″",
   "klasa": "seria",
-  "cena": 40,
-  "zlom": 5,
+  "cena": 55,
+  "zlom": 8,
   "pasuje": [
     "*"
   ],
-  "opis": "Stalowa felga 12 cali.",
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
   "rozmiar": {
     "felgaCale": 12
   },
+  "masa": 6.5,
   "efekty": {
     "wytrzymalosc": 1
   },

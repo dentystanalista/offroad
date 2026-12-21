@@ -1,0 +1,25 @@
+{
+  "id": "opona_ursus_przod_550_16_seria",
+  "kod": "TIR-URSUS-PRZOD-550-16-SERIA",
+  "slot": "opona",
+  "nazwa": "Opona rolnicza 5.50-16 przód",
+  "klasa": "seria",
+  "cena": 150,
+  "zlom": 15,
+  "pasuje": [
+    "UrsusC330"
+  ],
+  "opis": "Rolnicza opona kierowana na przednią oś Ursusa.",
+  "rozmiar": {
+    "szerokoscMm": 140,
+    "profilProc": 109,
+    "felgaCale": 16
+  },
+  "masa": 8.2,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1.0
+  }
+}

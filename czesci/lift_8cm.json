@@ -1,0 +1,20 @@
+{
+  "id": "lift_8cm",
+  "kod": "LIFT-08",
+  "slot": "lift",
+  "nazwa": "Zestaw podnoszący 8 cm",
+  "klasa": "hd",
+  "cena": 700,
+  "zlom": 70,
+  "pasuje": [
+    "Fiat126p",
+    "samurai"
+  ],
+  "opis": "Zestaw zwiększający prześwit i miejsce na większe ogumienie.",
+  "lift": {
+    "liftCm": 8
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  }
+}

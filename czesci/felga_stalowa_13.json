@@ -1,0 +1,22 @@
+{
+  "id": "felga_stalowa_13",
+  "kod": "RIM-STALOWA-13",
+  "slot": "felga",
+  "nazwa": "Felga stalowa 13″",
+  "klasa": "seria",
+  "cena": 60,
+  "zlom": 8,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Felga dobrana do średnicy osadzenia odpowiedniej opony.",
+  "rozmiar": {
+    "felgaCale": 13
+  },
+  "masa": 7.5,
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/felga_stalowa.png",
+  "grafikaKola": "czesci/grafiki/felga_stalowa.png"
+}
