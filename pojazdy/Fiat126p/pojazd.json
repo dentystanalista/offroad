@@ -62,6 +62,12 @@
   "swiat": {
     "grawitacja": 0.15
   },
+    "zabudowaKol": {
+    "seryjne":      { "przod": {"szerokoscMm": 135, "profilProc": 70, "felgaCale": 12}, "tyl": {"szerokoscMm": 135, "profilProc": 70, "felgaCale": 12} },
+    "felgaMinCale": 12,
+    "nadkole":      { "maxSrednicaMm": 703, "maxSzerokoscMm": 215 },
+    "nadkoleZLiftem": { "liftCm": 5, "maxSrednicaMm": 733, "maxSzerokoscMm": 195 }
+  }
   "kola": {
     "promienKola": 13.05,
     "momentBezwladnosciKola": 7
