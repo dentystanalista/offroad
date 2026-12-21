@@ -27,5 +27,8 @@
       }
     }
   },
-  "grafika": "czesci/grafiki/opona_tyl_lodowa.png"
+  "grafika": "czesci/grafiki/opona_tyl_lodowa.png",
+  "bieznik": {
+    "styl": "zima"
+  }
 }

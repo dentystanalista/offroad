@@ -1,0 +1,21 @@
+{
+  "id": "felga_alu_12",
+  "kod": "RIM-A12",
+  "slot": "felga",
+  "nazwa": "Felga aluminiowa 12″",
+  "klasa": "hd",
+  "cena": 90,
+  "zlom": 25,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Lekka felga aluminiowa 12 cali.",
+  "rozmiar": {
+    "felgaCale": 12
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/felga_alu.png",
+  "grafikaKola": "czesci/grafiki/felga_alu.png"
+}

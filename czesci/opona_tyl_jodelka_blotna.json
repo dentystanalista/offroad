@@ -24,5 +24,8 @@
       }
     }
   },
-  "grafika": "czesci/grafiki/opona_tyl_jodelka_blotna.png"
+  "grafika": "czesci/grafiki/opona_tyl_jodelka_blotna.png",
+  "bieznik": {
+    "styl": "jodelka"
+  }
 }

@@ -13,5 +13,8 @@
   "efekty": {
     "wytrzymalosc": 1
   },
-  "grafika": "czesci/grafiki/opona_przod_seria.png"
+  "grafika": "czesci/grafiki/opona_przod_seria.png",
+  "bieznik": {
+    "styl": "seria"
+  }
 }

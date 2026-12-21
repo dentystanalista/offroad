@@ -1,0 +1,21 @@
+{
+  "id": "felga_offroad_16",
+  "kod": "RIM-O16",
+  "slot": "felga",
+  "nazwa": "Felga terenowa 16″",
+  "klasa": "hd",
+  "cena": 180,
+  "zlom": 30,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Wzmocniona felga terenowa 16 cali z pierścieniem śrub.",
+  "rozmiar": {
+    "felgaCale": 16
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  },
+  "grafika": "czesci/grafiki/felga_offroad.png",
+  "grafikaKola": "czesci/grafiki/felga_offroad.png"
+}

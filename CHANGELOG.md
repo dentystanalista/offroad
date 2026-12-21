@@ -15,6 +15,13 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.2c (krok 3) – dane kół: bieżniki i felgi
+
+- Wszystkie opony z katalogu mają `bieznik` (seria, mt, jodelka, zima). Felgi mają `grafikaKola` (i tę samą grafikę jako miniaturę w sklepie).
+- Nowe felgi: aluminiowe 12/15/16″, terenowa 16″, ciągnikowe C330 16″ (przód) i 24″ (tył, `pasuje: UrsusC330`). Rozmiary C330 są wstępne, do dostrojenia razem z katalogiem opon w 1.2d.
+- Grafiki felg (`czesci/grafiki/felga_*.png`, 512x512) to na razie zastępcze rysunki, do podmiany przez Gemini (nazwy plików bez zmian).
+- Fizyka bez zmian.
+
 ## 1.2c (krok 1+2) – koło składane: opona rysowana proceduralnie + obraz felgi
 
 - **Nowy `render/opona.js`:** koło z wymienionej opony lub felgi rysuje się jako pierścień opony (style bieżnika: `seria`, `mt`, `jodelka`, `zima` z kolcami, `piasek` z łopatkami, `obraz` = opona jako obrazek) plus obraz felgi (kwadratowy PNG, środek = oś, krawędź felgi dotyka brzegu obrazu). Brak obrazu felgi = felga zastępcza rysowana proceduralnie. Bufory w cache, supersampling x3.

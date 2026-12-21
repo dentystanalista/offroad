@@ -14,5 +14,8 @@
     "wytrzymalosc": 1
   },
   "grafika": "czesci/grafiki/opona_tyl_seria.png",
-  "wSklepie": false
+  "wSklepie": false,
+  "bieznik": {
+    "styl": "seria"
+  }
 }

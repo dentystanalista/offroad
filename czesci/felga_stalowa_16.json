@@ -15,5 +15,7 @@
   },
   "efekty": {
     "wytrzymalosc": 1
-  }
+  },
+  "grafika": "czesci/grafiki/felga_stalowa.png",
+  "grafikaKola": "czesci/grafiki/felga_stalowa.png"
 }
