@@ -2,6 +2,7 @@
 import * as terenDomyslny from './teren.js';
 import { przygotujTeren, rysujTeren as rysujTerenModulu } from './render/teren.js';
 import { rysujAuto } from './render/auto.js';
+import { EKRAN_SZEROKOSC, EKRAN_WYSOKOSC, AUTO_EKRAN_X, WIDOK_PRZED_AUTEM } from './ekran.js';
 import { rysujInterfejs } from './interface.js';
 import { wczytajPojazd, PARAMETRY_OSI } from './pojazd.js';
 import { nowyRejestrObciazen, ustawObciazenieStatyczne, resetujObciazenia, obserwujKolo, obserwujKoloPowietrze, obserwujNadwozie, obserwujOmegeNadwozia, obserwujNaped, zamknijKlatke, maksima1s, nzMax1s, obciazeniaCSV } from './obciazenia.js';
@@ -175,6 +176,7 @@ function wysokoscTerenu(x) {
 
 const canvas = document.getElementById('gra');
 const ctx = canvas.getContext('2d');
+canvas.width = EKRAN_SZEROKOSC; canvas.height = EKRAN_WYSOKOSC;   // rozmiar ekranu z ekran.js (te same wartości są w index.html)
 // Rysowanie terenu jest w render/teren.js (warstwa wizualna). Błąd w tym module nie może zatrzymać gry:
 // po pierwszym wyjątku wracamy do prostego, wbudowanego rysowania terenu.
 let terenWlasnyDziala = true;
@@ -232,7 +234,7 @@ const statystykiAuta = pojazd.statystykiAuta;
 // =====================================================
 const START = { x: 0, y: 185, kat: 0, vx: 0, vy: 0, omega: 0, gaz: 0, wsteczny: 0 };
 const WYSOKOSC_STARTU = 120;   // ile px nad terenem w x = 0 auto zaczyna (dla teren.js: 440 - 255 = 185, jak wcześniejsze START.y)
-const auto = { ...START };   // x to pozycja w ŚWIECIE; na ekranie auto stoi w x = 400
+const auto = { ...START };   // x to pozycja w ŚWIECIE; na ekranie auto stoi w x = AUTO_EKRAN_X (ekran.js)
 
 // koła: strona -1 = tył, +1 = przód
 
@@ -911,10 +913,10 @@ function zbierzStyki(k, grunt) {
 }
 function zarzadzajMonetami() {
     // 1. GENEROWANIE: Jeśli auto zbliża się do końca wygenerowanego świata, twórz nowe monety 800px do przodu
-    if (auto.x + 800 > ostatniWygenerowanyX) {
+    if (auto.x + WIDOK_PRZED_AUTEM + 400 > ostatniWygenerowanyX) {
         // Generujemy monety co np. 150 pikseli trasy
-        let startX = Math.max(auto.x + 400, ostatniWygenerowanyX + 150);
-        let koniecX = auto.x + 1200;
+        let startX = Math.max(auto.x + WIDOK_PRZED_AUTEM, ostatniWygenerowanyX + 150);   // nowe monety zaczynają się tuż za prawą krawędzią ekranu
+        let koniecX = auto.x + WIDOK_PRZED_AUTEM + 800;
 
         for (let mx = startX; mx < koniecX; mx += 350) { //odległoś cmiędzy punktami
             // 70% szans, że w danym punkcie pojawi się moneta
@@ -1398,7 +1400,7 @@ function silyNadwozia() {
 function rysujObrysNadwozia() {
     if (!pokazObrys || !obrysNadwozia) return;
     ctx.save();
-    ctx.translate(400, auto.y);
+    ctx.translate(AUTO_EKRAN_X, auto.y);
     ctx.rotate(auto.kat);
     const L = statystykiAuta.rozstawKol + 40;
     ctx.strokeStyle = 'rgba(255, 220, 0, 0.9)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
@@ -1516,13 +1518,13 @@ function sprawdzKolizjeNadwozia(dt) {
 // =====================================================
 function rysujTerenWarstwa() {
     if (terenWlasnyDziala) {
-        try { rysujTerenModulu(ctx, canvas, auto.x - 400, wysokoscTerenu, aktualnyRodzajPodloza, aktualnyMotywTerenu); return; }
+        try { rysujTerenModulu(ctx, canvas, auto.x - AUTO_EKRAN_X, wysokoscTerenu, aktualnyRodzajPodloza, aktualnyMotywTerenu); return; }
         catch (err) { wylaczTerenWlasny(err); }
     }
     rysujTerenAwaryjny();
 }
 function rysujTerenAwaryjny() {
-    const poczatekEkranu = auto.x - 400;
+    const poczatekEkranu = auto.x - AUTO_EKRAN_X;
     ctx.beginPath();
     ctx.moveTo(0, canvas.height);
     for (let sx = 0; sx <= canvas.width; sx++) {
@@ -1574,7 +1576,7 @@ function rysujIZbierajMonety() {
         }
 
         // 2. RYSOWANIE MONETY na ekranie (Z uwzględnieniem kamery: 400 + (m.x - auto.x))
-        const sx = 400 + (m.x - auto.x);
+        const sx = AUTO_EKRAN_X + (m.x - auto.x);
         
         ctx.save();
         ctx.beginPath();
@@ -1689,7 +1691,7 @@ function rysujKoniecTrasy() {
 // Brama mety w świecie gry (rysowana za autem, w tym samym układzie co teren) i pasek postępu na górze ekranu.
 function rysujMete() {
     if (!(terenDlugoscM > 0)) return;
-    const mx = START.x + terenDlugoscM * 50, ox = auto.x - 400;   // ekran: x_świata - ox
+    const mx = START.x + terenDlugoscM * 50, ox = auto.x - AUTO_EKRAN_X;   // ekran: x_świata - ox
     if (mx - ox < -200 || mx - ox > canvas.width + 200) return;
     const xl = mx - 70, xp = mx + 70, yl = wysokoscTerenu(xl), yp = wysokoscTerenu(xp), yGora = Math.min(yl, yp) - 170;
     ctx.save();
@@ -1768,7 +1770,7 @@ function rysujDiagnostyke() {
     for (let i = 0; i < kola.length; i++) {
         const k = kola[i];
 
-        const sx = 400 + (k.x - auto.x);
+        const sx = AUTO_EKRAN_X + (k.x - auto.x);
         const sy = k.y;
 
         // Punkt środka koła

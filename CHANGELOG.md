@@ -15,6 +15,14 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.2e – ekran 1000×680
+
+- Canvas z 800×600 na **1000×680**. Rozmiar i pozycja auta na ekranie (x = 400) są w jednym miejscu: nowy `ekran.js` (`EKRAN_SZEROKOSC`, `EKRAN_WYSOKOSC`, `AUTO_EKRAN_X`, `WIDOK_PRZED_AUTEM`); `index.html` ma te same wartości w atrybutach `<canvas>`.
+- Auto stoi nadal w x = 400, więc przed nim widać 600 px trasy zamiast 400. Zastąpiono 9 wpisanych na sztywno `400` w `main.js` i `render/auto.js`.
+- Monety generują się za prawą krawędzią widoku (`WIDOK_PRZED_AUTEM`), żeby nie pojawiały się w widocznym miejscu.
+- Test `tests/ekran.test.mjs`: spójność `index.html` i `ekran.js`, brak wpisanych na sztywno pozycji auta i szerokości 800.
+- Fizyka bez zmian (A/B 45/45 bit w bit). Okna garażu i sklepu mają jeszcze stałe szerokości w CSS (do dopasowania przez Gemini).
+
 ## 1.2d – dane kół, masy, części fabryczne w sklepie, zestawy podnoszące
 
 - **Katalog opon z rozmiarami** (dane ChatGPT): 28 opon dla Fiata, Samuraja i C330 (przód/tył Ursusa mają różne rozmiary), style bieżnika, realne masy. Stare opony bez rozmiaru (`opona_przod_*`, `opona_tyl_*`) są ukryte w sklepie (`wSklepie: false`), ale zostają w katalogu dla starych zapisów.

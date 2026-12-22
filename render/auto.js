@@ -1,4 +1,5 @@
 import { rysujKolo } from './kolo.js';
+import { AUTO_EKRAN_X } from '../ekran.js';
 
 export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, wymiaryNadwozia, wygladKol) {
     const s = statystykiAuta;
@@ -9,7 +10,7 @@ export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE
     // WArstwa 1: KAROSERIA (Rysowana najpierw, na samym spodzie)
     // =====================================================
     ctx.save();
-    ctx.translate(400, auto.y);
+    ctx.translate(AUTO_EKRAN_X, auto.y);
     ctx.rotate(auto.kat);
 
     // Twoje idealnie dobrane wymiary tuningu wizualnego samochodu
@@ -29,9 +30,9 @@ export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE
     // =====================================================
     for (let ik = 0; ik < kola.length; ik++) {
         const k = kola[ik];
-        const mocowanieX = 400 + k.strona * s.rozstawKol * cos;
+        const mocowanieX = AUTO_EKRAN_X + k.strona * s.rozstawKol * cos;
         const mocowanieY = auto.y + k.strona * s.rozstawKol * sin;
-        const kolo_sx = 400 + (k.x - auto.x);
+        const kolo_sx = AUTO_EKRAN_X + (k.x - auto.x);
 
         // Rysujemy linie amortyzatorów
         ctx.strokeStyle = '#aaa'; ctx.lineWidth = 5;
