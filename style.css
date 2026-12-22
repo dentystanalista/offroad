@@ -1,1754 +1,3689 @@
 /* style.css – wygląd menu, garażu, sklepu i stacji (wydzielone z index.html) */
+
 :root {
+
     --bg-void: #090c10;
+
     --panel-bg: rgba(18, 22, 28, 0.88);
+
     --panel-elevated: rgba(27, 33, 42, 0.94);
+
     --border-steel: #374151;
+
     --border-light: #4b5563;
+
     --amber: #f59e0b;
+
     --amber-bright: #fbbf24;
+
     --amber-deep: #b45309;
+
     --olive-dim: #2b3328;
+
     --text-main: #f3f4f6;
+
     --text-muted: #9ca3af;
+
     --danger: #ef4444;
+
     --danger-bg: rgba(127, 29, 29, 0.35);
+
     --font-display: 'Chakra Petch', Arial, sans-serif;
+
     --font-body: 'Inter', Arial, sans-serif;
+
 }
+
+
+
+*,
+
+*::before,
+
+*::after {
+
+    box-sizing: border-box;
+
+}
+
+
 
 body {
+
     margin: 0;
+
     padding: 0;
+
     background-color: var(--bg-void);
+
     background-image:
+
         radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.06), transparent 60%),
+
         linear-gradient(180deg, #07090d 0%, #0e1218 100%);
+
     overflow: hidden;
+
     display: flex;
+
+    flex-direction: row;
+
     justify-content: center;
+
     align-items: center;
-    height: 100vh;
+
+    width: 100vw;
+
+    height: 100dvh;
+
     font-family: var(--font-body);
+
     color: var(--text-main);
+
     user-select: none;
+
 }
+
+
+
+/* Ukryte strefy dotykowe po bokach sceny (na przyszłe przyciski gazu/hamulca) */
+
+.strefa-dotyku[hidden] {
+
+    display: none;
+
+}
+
+
+
+.strefa-dotyku {
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: flex-end;
+
+    align-items: center;
+
+    flex: 0 0 auto;
+
+    height: 100%;
+
+    padding: 12px;
+
+}
+
+
 
 #scena {
+
     position: relative;
-    display: inline-block;
+
+    display: flex;
+
+    width: min(100%, calc(100dvh * (1000 / 680)));
+
+    aspect-ratio: 1000 / 680;
+
+    max-width: 100%;
+
+    max-height: 100dvh;
+
     border-radius: 10px;
+
     overflow: hidden;
+
     box-shadow:
+
         0 20px 50px rgba(0, 0, 0, 0.78),
+
         0 0 0 1px rgba(255, 255, 255, 0.08);
+
 }
+
+
 
 canvas {
+
     background-color: #1a233a;
+
     display: block;
-    margin: 0 auto;
-    max-width: 100%;
-    max-height: 100vh;
-    box-sizing: border-box;
+
+    width: 100%;
+
+    height: 100%;
+
 }
+
+
 
 .nakladka {
+
     position: absolute;
+
     inset: 0;
+
     overflow: hidden;
+
     background-image:
+
         repeating-linear-gradient(
+
             -45deg,
+
             rgba(255, 255, 255, 0.014) 0px,
+
             rgba(255, 255, 255, 0.014) 2px,
+
             transparent 2px,
+
             transparent 12px
+
         ),
+
         radial-gradient(circle at 50% 42%, rgba(16, 20, 26, 0.80) 0%, rgba(8, 10, 14, 0.90) 100%);
+
     backdrop-filter: blur(3px);
+
     display: flex;
+
     flex-direction: column;
-    justify-content: center;
+
+    justify-content: flex-start;
+
     align-items: center;
-    gap: 10px;
+
+    gap: clamp(10px, 1.8%, 16px);
+
     color: var(--text-main);
-    padding: 12px 18px;
-    box-sizing: border-box;
+
+    padding: clamp(24px, 3.6%, 40px) clamp(24px, 4%, 40px);
+
     animation: panelFadeIn 0.18s ease-out;
+
 }
+
+
 
 @keyframes panelFadeIn {
+
     from {
+
         opacity: 1;
+
         transform: scale(0.982);
+
     }
+
     to {
+
         opacity: 1;
+
         transform: scale(1);
+
     }
+
 }
+
+
 
 .ukryte {
+
     display: none;
+
 }
+
+
 
 .szyld-ekranu {
+
     display: flex;
+
     flex-direction: column;
+
     align-items: center;
-    gap: 4px;
-    padding: 9px 24px 11px;
+
+    gap: 3px;
+
+    padding: 8px 24px 10px;
+
+    width: 100%;
+
+    max-width: 100%;
+
     background: var(--panel-bg);
+
     border: 1px solid var(--border-steel);
+
     border-top: 3px solid var(--amber);
+
     border-radius: 6px;
+
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+
     pointer-events: none;
+
     flex-shrink: 0;
+
 }
+
+
 
 .szyld-nadtytul {
+
     font-family: var(--font-display);
+
     font-size: 11px;
+
     font-weight: 700;
+
     letter-spacing: 0.22em;
+
     text-transform: uppercase;
+
     color: var(--amber);
+
 }
+
+
 
 .szyld-tytul {
+
     font-family: var(--font-display);
+
     font-size: 26px;
+
     font-weight: 700;
+
     letter-spacing: 0.08em;
+
     text-transform: uppercase;
+
     line-height: 1.05;
+
     color: var(--text-main);
+
     text-shadow: 0 2px 0 #000;
+
 }
+
+
 
 .szyld-podtytul {
+
     font-size: 12px;
+
     color: var(--text-muted);
+
     letter-spacing: 0.04em;
+
 }
+
+
 
 .lista-pionowa {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 10px;
-    width: 280px;
+
+    width: min(100%, 420px);
+
     padding: 18px;
+
+    margin: auto 0;
+
     background: var(--panel-bg);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 8px;
+
     box-shadow:
+
         inset 0 1px 0 rgba(255, 255, 255, 0.06),
+
         0 12px 28px rgba(0, 0, 0, 0.55);
+
 }
+
+
 
 /* Panel kart w podmenu (wybór terenu / wybór auta) */
+
 .panel-kart {
+
     display: flex;
+
     flex-direction: column;
-    gap: 8px;
-    width: 650px;
-    max-width: 100%;
+
+    gap: 10px;
+
+    width: 100%;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
     padding: 14px 16px;
+
     background: var(--panel-bg);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 8px;
+
     box-shadow:
+
         inset 0 1px 0 rgba(255, 255, 255, 0.06),
+
         0 12px 28px rgba(0, 0, 0, 0.55);
+
 }
+
+
 
 .lista-kart-przewijana {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 8px;
-    max-height: 365px;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
     overflow-y: auto;
+
     padding-right: 4px;
+
 }
+
+
 
 .lista-kart-przewijana::-webkit-scrollbar {
+
     width: 6px;
+
 }
+
 .lista-kart-przewijana::-webkit-scrollbar-track {
+
     background: rgba(15, 20, 27, 0.65);
+
     border-radius: 3px;
+
 }
+
 .lista-kart-przewijana::-webkit-scrollbar-thumb {
+
     background: #4b5563;
+
     border-radius: 3px;
+
 }
+
 .lista-kart-przewijana::-webkit-scrollbar-thumb:hover {
+
     background: var(--amber);
+
 }
+
+
 
 /* Ekran instrukcji i wykazu klawiszy */
+
 .karta-instrukcji {
-    width: 650px;
-    max-width: 100%;
+
+    width: 100%;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
     padding: 14px 16px;
+
     background: var(--panel-bg);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 8px;
+
     display: flex;
+
     flex-direction: column;
+
     gap: 10px;
+
     box-shadow:
+
         inset 0 1px 0 rgba(255, 255, 255, 0.06),
+
         0 12px 28px rgba(0, 0, 0, 0.55);
+
 }
+
+
 
 .instrukcja-przewijana {
-    max-height: 365px;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
     overflow-y: auto;
+
     padding-right: 4px;
+
     display: flex;
+
     flex-direction: column;
+
     gap: 12px;
+
 }
+
+
 
 .instrukcja-przewijana::-webkit-scrollbar {
+
     width: 6px;
+
 }
+
 .instrukcja-przewijana::-webkit-scrollbar-track {
+
     background: rgba(15, 20, 27, 0.65);
+
     border-radius: 3px;
+
 }
+
 .instrukcja-przewijana::-webkit-scrollbar-thumb {
+
     background: #4b5563;
+
     border-radius: 3px;
+
 }
+
 .instrukcja-przewijana::-webkit-scrollbar-thumb:hover {
+
     background: var(--amber);
+
 }
+
+
 
 .instrukcja-grupa-tytul {
+
     font-family: var(--font-display);
+
     font-size: 12px;
+
     font-weight: 700;
+
     letter-spacing: 0.12em;
+
     text-transform: uppercase;
+
     color: var(--amber);
+
     margin-bottom: 4px;
+
 }
+
+
 
 .tabela-klawiszy {
+
     width: 100%;
+
     border-collapse: collapse;
+
     font-size: 12.5px;
+
 }
+
+
 
 .tabela-klawiszy th,
+
 .tabela-klawiszy td {
+
     padding: 6px 8px;
+
     border-bottom: 1px solid rgba(75, 85, 99, 0.45);
+
     text-align: left;
+
     vertical-align: middle;
+
 }
+
+
 
 .tabela-klawiszy th {
+
     font-family: var(--font-display);
+
     font-size: 11px;
+
     letter-spacing: 0.08em;
+
     text-transform: uppercase;
+
     color: var(--text-muted);
+
     background: rgba(11, 15, 21, 0.55);
+
 }
+
+
 
 .tabela-klawiszy tr:last-child td {
+
     border-bottom: none;
+
 }
+
+
 
 .klawisz-badge {
+
     display: inline-block;
+
     font-family: var(--font-display);
+
     font-size: 12px;
+
     font-weight: 700;
+
     letter-spacing: 0.05em;
+
     color: var(--amber-bright);
+
     background: rgba(11, 15, 21, 0.85);
+
     border: 1px solid var(--border-light);
+
     border-bottom-width: 2px;
+
     border-radius: 4px;
+
     padding: 2px 7px;
+
     white-space: nowrap;
+
 }
+
+
 
 #btn-wrot-z-instrukcji {
-    margin-top: 4px;
+
+    flex-shrink: 0;
+
+    min-height: 42px;
+
     background: linear-gradient(180deg, #252930 0%, #171a1f 100%);
+
     border-color: #4b5563;
+
     color: #d1d5db;
+
     font-size: 13px;
+
     padding: 9px 14px;
+
     width: 100%;
+
 }
+
+
 
 #btn-wrot-z-instrukcji:hover {
+
     border-color: var(--amber);
+
     color: #ffffff;
+
 }
+
+
 
 .kontener-terenu {
+
     display: flex;
+
     width: 100%;
+
 }
+
+
 
 .kontener-terenu > button {
+
     width: 100%;
+
 }
+
+
 
 button {
+
     position: relative;
+
+    min-height: 40px;
+
+    min-width: 40px;
+
     font-family: var(--font-display);
+
     font-size: 15px;
+
     font-weight: 700;
+
     letter-spacing: 0.06em;
+
     text-transform: uppercase;
+
     color: var(--text-main);
+
     background: linear-gradient(180deg, #2d3542 0%, #1d222b 100%);
+
     border: 1px solid var(--border-light);
+
     border-bottom: 3px solid #101318;
+
     border-radius: 6px;
-    padding: 11px 16px;
+
+    padding: 10px 16px;
+
     cursor: pointer;
+
     transition:
+
         transform 0.08s ease,
+
         background 0.14s ease,
+
         border-color 0.14s ease,
+
         box-shadow 0.14s ease,
+
         color 0.14s ease;
+
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+
 }
+
+
 
 button:hover:not(:disabled) {
+
     background: linear-gradient(180deg, #374151 0%, #242b36 100%);
+
     border-color: var(--amber);
+
     color: #ffffff;
+
     box-shadow:
+
         0 5px 14px rgba(0, 0, 0, 0.45),
+
         0 0 0 1px rgba(245, 158, 11, 0.25);
+
 }
+
+
 
 button:active:not(:disabled) {
+
     transform: translateY(2px);
+
     border-bottom-width: 1px;
+
     background: linear-gradient(180deg, #1b2028 0%, #272e3a 100%);
+
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+
 }
+
+
 
 button:focus-visible {
+
     outline: 2px solid var(--amber-bright);
+
     outline-offset: 2px;
+
 }
+
+
 
 button:disabled {
+
     opacity: 0.45;
+
     cursor: not-allowed;
+
 }
+
+
 
 #btn-nowa-gra {
+
     background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+
     border-color: #fbbf24;
+
     border-bottom-color: #78350f;
+
     color: #111317;
+
     font-size: 16px;
-    padding: 13px 18px;
+
+    min-height: 46px;
+
+    padding: 12px 18px;
+
     box-shadow:
+
         0 4px 16px rgba(245, 158, 11, 0.28),
+
         inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
 }
+
+
 
 #btn-nowa-gra:hover:not(:disabled) {
+
     background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+
     border-color: #fde68a;
+
     color: #090b0e;
+
     box-shadow:
+
         0 6px 20px rgba(245, 158, 11, 0.42),
+
         inset 0 1px 0 rgba(255, 255, 255, 0.45);
+
 }
+
+
 
 #btn-nowa-gra:active:not(:disabled) {
+
     transform: translateY(2px);
+
     border-bottom-width: 1px;
+
     background: linear-gradient(180deg, #b45309 0%, #d97706 100%);
+
     color: #fffbeb;
+
 }
+
+
 
 #btn-garaz {
-    min-height: 40px;
+
+    min-height: 42px;
+
     background: linear-gradient(180deg, #2d3542 0%, #1d222b 100%);
+
     border: 1px solid var(--border-light);
+
     border-bottom: 3px solid #101318;
+
     color: var(--amber-bright);
+
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+
 }
+
+
 
 #btn-garaz:hover:not(:disabled) {
+
     background: linear-gradient(180deg, #374151 0%, #242b36 100%);
+
     border-color: var(--amber);
+
     color: #ffffff;
+
     box-shadow:
+
         0 5px 14px rgba(0, 0, 0, 0.45),
+
         0 0 0 1px rgba(245, 158, 11, 0.25);
+
 }
+
+
 
 #btn-wrot-z-terenow,
+
 #btn-wrot-z-pojazdow,
+
 #btn-wrot-ze-sklepu {
-    margin-top: 4px;
+
+    flex-shrink: 0;
+
+    min-height: 42px;
+
     background: linear-gradient(180deg, #252930 0%, #171a1f 100%);
+
     border-color: #4b5563;
+
     color: #d1d5db;
+
     font-size: 13px;
+
     padding: 9px 14px;
+
 }
+
+
 
 #btn-wrot-z-terenow:hover:not(:disabled),
+
 #btn-wrot-z-pojazdow:hover:not(:disabled),
+
 #btn-wrot-ze-sklepu:hover:not(:disabled) {
+
     border-color: var(--amber);
+
     color: #ffffff;
+
 }
 
+
+
 /* =========================================================
+
    EKRAN GARAŻU
+
    ========================================================= */
+
 .panel-garazu {
-    width: 760px;
-    max-width: 100%;
-    padding: 12px 16px 14px;
+
+    width: 100%;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
+    padding: 14px 18px;
+
     background: var(--panel-bg);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 8px;
+
     display: flex;
+
     flex-direction: column;
+
     gap: 10px;
+
     box-shadow:
+
         inset 0 1px 0 rgba(255, 255, 255, 0.06),
+
         0 12px 28px rgba(0, 0, 0, 0.55);
+
 }
+
+
 
 .garaz-siatka {
+
     display: grid;
-    grid-template-columns: 205px 1fr 245px;
-    gap: 12px;
+
+    grid-template-columns: minmax(210px, 25%) minmax(220px, 1fr) minmax(300px, 36%);
+
+    gap: 14px;
+
     align-items: stretch;
-    min-height: 350px;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
 }
+
+
 
 .garaz-kolumna {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 7px;
+
     min-width: 0;
+
+    min-height: 0;
+
 }
+
+
 
 .garaz-sekcja-tytul {
+
     font-family: var(--font-display);
+
     font-size: 11.5px;
+
     font-weight: 700;
+
     letter-spacing: 0.1em;
+
     text-transform: uppercase;
+
     color: var(--amber);
+
     padding-bottom: 4px;
+
     border-bottom: 1px solid rgba(75, 85, 99, 0.55);
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-lista-zuzycia {
-    flex: 1;
-    max-height: 330px;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
     overflow-y: auto;
+
     padding-right: 3px;
+
     display: flex;
+
     flex-direction: column;
+
     gap: 5px;
+
 }
+
+
 
 .garaz-lista-zuzycia::-webkit-scrollbar,
+
 .garaz-siatka-czesci::-webkit-scrollbar,
+
 .garaz-opis-czesci::-webkit-scrollbar {
+
     width: 6px;
+
 }
+
 .garaz-lista-zuzycia::-webkit-scrollbar-track,
+
 .garaz-siatka-czesci::-webkit-scrollbar-track,
+
 .garaz-opis-czesci::-webkit-scrollbar-track {
+
     background: rgba(15, 20, 27, 0.65);
+
     border-radius: 3px;
+
 }
+
 .garaz-lista-zuzycia::-webkit-scrollbar-thumb,
+
 .garaz-siatka-czesci::-webkit-scrollbar-thumb,
+
 .garaz-opis-czesci::-webkit-scrollbar-thumb {
+
     background: #4b5563;
+
     border-radius: 3px;
+
 }
+
 .garaz-lista-zuzycia::-webkit-scrollbar-thumb:hover,
+
 .garaz-siatka-czesci::-webkit-scrollbar-thumb:hover,
+
 .garaz-opis-czesci::-webkit-scrollbar-thumb:hover {
+
     background: var(--amber);
+
 }
+
+
 
 .garaz-wiersz-czesci {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 2px;
-    padding: 4px 7px;
+
+    padding: 5px 8px;
+
     background: rgba(11, 15, 21, 0.72);
+
     border: 1px solid rgba(75, 85, 99, 0.55);
+
     border-radius: 5px;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-wiersz-naglowek {
+
     display: flex;
+
     justify-content: space-between;
+
     align-items: center;
+
     gap: 6px;
+
     font-size: 11px;
+
     line-height: 1.15;
+
 }
+
+
 
 .garaz-nazwa-czesci {
+
     font-family: var(--font-display);
+
     font-weight: 700;
+
     letter-spacing: 0.04em;
+
     text-transform: uppercase;
+
     color: var(--text-main);
+
     white-space: nowrap;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
+
 }
+
+
 
 .garaz-procent-czesci {
+
     font-family: var(--font-display);
+
     font-weight: 700;
+
     white-space: nowrap;
+
 }
+
+
 
 .garaz-podtytul-czesci {
+
     font-size: 10px;
+
     color: var(--text-muted);
+
     white-space: nowrap;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
+
 }
+
+
 
 .garaz-pasek-zdrowia-tlo {
+
     width: 100%;
+
     height: 6px;
+
     background: rgba(255, 255, 255, 0.12);
+
     border-radius: 3px;
+
     overflow: hidden;
+
 }
+
+
 
 .garaz-pasek-zdrowia-wypelnienie {
+
     height: 100%;
+
     border-radius: 3px;
+
     transition: width 0.15s ease;
+
 }
+
+
 
 .garaz-podglad-auta {
-    flex: 1;
-    min-height: 235px;
+
+    flex: 1 1 auto;
+
+    min-height: 160px;
+
     background: rgba(11, 15, 21, 0.82);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 6px;
+
     display: flex;
+
     flex-direction: column;
+
     align-items: center;
+
     justify-content: center;
+
     gap: 8px;
-    padding: 10px;
+
+    padding: 12px;
+
     text-align: center;
+
 }
+
+
 
 .garaz-podglad-auta img {
+
     max-width: 100%;
-    max-height: 150px;
+
+    max-height: 65%;
+
     object-fit: contain;
+
     display: block;
+
 }
+
+
 
 .garaz-placeholder-etykieta {
+
     font-family: var(--font-display);
+
     font-size: 14px;
+
     font-weight: 700;
+
     letter-spacing: 0.12em;
+
     text-transform: uppercase;
+
     color: var(--text-muted);
+
     border: 1px dashed rgba(156, 163, 175, 0.35);
+
     border-radius: 5px;
+
     padding: 14px 20px;
+
 }
+
+
 
 .garaz-nazwa-aktywnego-auta {
+
     font-family: var(--font-display);
-    font-size: 14px;
+
+    font-size: 15px;
+
     font-weight: 700;
+
     letter-spacing: 0.06em;
+
     text-transform: uppercase;
+
     color: var(--amber-bright);
+
 }
+
+
 
 .garaz-zmien-pojazd {
+
     display: grid;
-    grid-template-columns: 44px 1fr 44px;
+
+    grid-template-columns: 48px 1fr 48px;
+
     gap: 6px;
+
     align-items: center;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-zmien-pojazd > button {
+
+    min-height: 42px;
+
     padding: 8px 6px;
-    font-size: 12px;
+
+    font-size: 13px;
+
 }
+
+
 
 .garaz-zmien-etykieta {
+
     font-family: var(--font-display);
+
     font-size: 11.5px;
+
     font-weight: 700;
+
     letter-spacing: 0.07em;
+
     text-transform: uppercase;
+
     text-align: center;
+
     color: var(--text-main);
+
     background: rgba(11, 15, 21, 0.72);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 5px;
-    padding: 8px 6px;
+
+    padding: 10px 6px;
+
     white-space: nowrap;
+
 }
+
+
 
 .garaz-filtr-grup {
+
     display: flex;
+
     flex-wrap: wrap;
-    gap: 3px;
+
+    gap: 4px;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-btn-filtr {
-    padding: 3px 6px;
-    font-size: 9.5px;
+
+    min-height: 40px;
+
+    padding: 6px 8px;
+
+    font-size: 10px;
+
     letter-spacing: 0.04em;
+
     box-shadow: none;
+
 }
+
+
 
 .garaz-btn-filtr.aktywna {
+
     background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.30) 100%);
+
     border-color: var(--amber-bright);
+
     color: #fef3c7;
+
 }
+
+
 
 .garaz-siatka-czesci {
+
     display: grid;
+
     grid-template-columns: repeat(3, 1fr);
-    grid-auto-rows: 64px;
+
+    grid-auto-rows: minmax(68px, auto);
+
     gap: 6px;
-    max-height: 136px;
+
+    flex: 1 1 auto;
+
+    min-height: 110px;
+
     overflow-y: auto;
+
     padding-right: 2px;
+
 }
+
+
 
 .garaz-kafelek-czesci {
-    padding: 5px 4px;
+
+    min-height: 68px;
+
+    padding: 6px 5px;
+
     font-size: 10px;
+
     letter-spacing: 0.03em;
+
     display: flex;
+
     flex-direction: column;
+
     align-items: center;
+
     justify-content: center;
+
     gap: 3px;
-    min-height: 0;
+
     box-shadow: none;
+
 }
+
+
 
 .garaz-kafelek-czesci.wybrany {
+
     background: linear-gradient(180deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.26) 100%);
+
     border: 2px solid var(--amber-bright);
+
     color: #fef3c7;
+
 }
+
+
 
 .garaz-kafelek-czesci.niepasujaca {
+
     opacity: 0.48;
+
     filter: grayscale(0.65);
+
 }
+
+
 
 .garaz-ikona-czesci-box {
-    width: 28px;
+
+    width: 30px;
+
     height: 20px;
+
     border: 1px dashed rgba(156, 163, 175, 0.45);
+
     border-radius: 4px;
+
     display: flex;
+
     align-items: center;
+
     justify-content: center;
+
     font-size: 9px;
+
     font-weight: 700;
+
     color: var(--amber);
+
     overflow: hidden;
+
 }
+
+
 
 .garaz-ikona-czesci-box img {
+
     max-width: 100%;
+
     max-height: 100%;
+
     object-fit: contain;
+
 }
+
+
 
 .garaz-kafelek-nazwa {
+
     font-size: 9.5px;
+
     line-height: 1.1;
+
     text-align: center;
+
     color: var(--text-main);
+
     white-space: nowrap;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
+
     max-width: 100%;
+
 }
+
+
 
 .garaz-kafelek-zdrowie {
+
     font-family: var(--font-display);
+
     font-size: 9.5px;
+
     font-weight: 700;
+
     line-height: 1;
+
 }
+
+
 
 .garaz-akcje-czesci {
+
     display: grid;
+
     grid-template-columns: 1fr 1fr;
+
     gap: 6px;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-akcje-czesci > button {
-    padding: 8px 8px;
-    font-size: 11.5px;
+
+    min-height: 42px;
+
+    padding: 8px;
+
+    font-size: 12px;
+
 }
+
+
 
 .garaz-potwierdzenie {
+
     display: flex;
+
     align-items: center;
+
     justify-content: space-between;
+
     gap: 6px;
+
     padding: 6px 8px;
+
     background: var(--danger-bg);
+
     border: 1px solid var(--danger);
+
     border-radius: 5px;
+
     font-size: 11px;
+
     color: #fecaca;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-potwierdzenie-przyciski {
+
     display: flex;
+
     gap: 4px;
+
     flex-shrink: 0;
+
 }
+
+
 
 .garaz-potwierdzenie-przyciski > button {
-    padding: 4px 8px;
-    font-size: 10.5px;
+
+    min-height: 40px;
+
+    padding: 6px 10px;
+
+    font-size: 11px;
+
 }
+
+
 
 .garaz-opis-czesci {
-    flex: 1;
+
+    flex: 0 1 130px;
+
     min-height: 76px;
-    max-height: 110px;
+
     background: rgba(11, 15, 21, 0.78);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 6px;
-    padding: 7px 9px;
-    font-size: 11px;
-    line-height: 1.35;
+
+    padding: 8px 10px;
+
+    font-size: 11.5px;
+
+    line-height: 1.38;
+
     color: var(--text-muted);
+
     overflow-y: auto;
+
 }
+
+
 
 .garaz-komunikat {
-    min-height: 15px;
+
+    min-height: 16px;
+
     font-size: 11px;
+
     font-weight: 600;
+
     color: #2ed573;
+
     text-align: center;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-komunikat.blad {
+
     color: #ff6b81;
+
 }
 
-/* eksport i import zapisu w menu głównym: mały rząd pod listą przycisków */
+
+
+/* eksport i import zapisu w menu głównym: rząd pod listą przycisków */
+
 .zapis-wiersz {
+
     display: flex;
+
     gap: 8px;
-    width: 280px;
-}
-.zapis-wiersz button {
-    flex: 1;
-    padding: 6px 8px;
-    font-size: 11px;
+
+    width: min(100%, 420px);
+
 }
 
-/* druciarska naprawa zatartego silnika (widoczna tylko przy zatartym silniku) */
-.garaz-naprawa {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 7px 8px;
-    background: var(--danger-bg);
-    border: 1px solid var(--danger);
-    border-radius: 5px;
-    font-size: 11px;
-    line-height: 1.3;
-    color: #fecaca;
+.zapis-wiersz button {
+
+    flex: 1;
+
+    min-height: 40px;
+
+    padding: 8px 10px;
+
+    font-size: 11.5px;
+
 }
+
+
+
+/* druciarska naprawa zatartego silnika */
+
+.garaz-naprawa {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 6px;
+
+    padding: 7px 8px;
+
+    background: var(--danger-bg);
+
+    border: 1px solid var(--danger);
+
+    border-radius: 5px;
+
+    font-size: 11px;
+
+    line-height: 1.3;
+
+    color: #fecaca;
+
+    flex-shrink: 0;
+
+}
+
+
 
 .garaz-naprawa > button {
+
+    min-height: 40px;
+
     padding: 7px 8px;
+
     font-size: 11.5px;
+
 }
 
-/* .ukryte musi wygrać z display:flex tych bloków (regułę .ukryte z początku pliku nadpisywałaby późniejsza kolejność) */
+
+
 .garaz-naprawa.ukryte,
+
 .garaz-potwierdzenie.ukryte {
+
     display: none;
+
 }
+
+
 
 .garaz-wiersz-czesci.zatarty {
+
     background: var(--danger-bg);
+
     border-color: var(--danger);
+
 }
+
+
 
 .garaz-stopka {
+
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+
+    grid-template-columns: repeat(3, 1fr);
+
     gap: 10px;
-    padding-top: 4px;
+
+    padding-top: 8px;
+
     border-top: 1px solid rgba(75, 85, 99, 0.45);
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-stopka > button {
-    padding: 9px 14px;
+
+    min-height: 44px;
+
+    padding: 10px 14px;
+
     font-size: 13px;
+
 }
 
+
+
 /* =========================================================
+
    EKRAN SKLEPU Z CZĘŚCIAMI
+
    ========================================================= */
+
 .panel-sklepu {
-    width: 760px;
-    max-width: 100%;
-    padding: 10px 14px 12px;
+
+    width: 100%;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
+    padding: 14px 18px;
+
     background: var(--panel-bg);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 8px;
+
     display: flex;
+
     flex-direction: column;
-    gap: 8px;
+
+    gap: 10px;
+
     box-shadow:
+
         inset 0 1px 0 rgba(255, 255, 255, 0.06),
+
         0 12px 28px rgba(0, 0, 0, 0.55);
+
 }
+
+
 
 .sklep-gorny-pasek {
+
     display: flex;
+
     flex-wrap: wrap;
+
     align-items: center;
+
     justify-content: space-between;
+
     gap: 8px;
+
     padding-bottom: 8px;
+
     border-bottom: 1px solid rgba(75, 85, 99, 0.55);
+
+    flex-shrink: 0;
+
 }
+
+
 
 .sklep-kategorie {
+
     display: flex;
+
     flex-wrap: wrap;
-    gap: 5px;
+
+    gap: 6px;
+
 }
+
+
 
 .btn-sklep-kat {
-    padding: 6px 10px;
+
+    min-height: 40px;
+
+    padding: 7px 12px;
+
     font-size: 11.5px;
+
     letter-spacing: 0.06em;
+
     box-shadow: none;
+
 }
+
+
 
 .btn-sklep-kat.aktywna {
+
     background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.30) 100%);
+
     border-color: var(--amber-bright);
+
     color: #fef3c7;
+
 }
+
+
 
 .sklep-saldo-box {
+
     display: flex;
+
     align-items: center;
+
     gap: 8px;
-    padding: 5px 10px;
+
+    padding: 7px 12px;
+
     background: rgba(11, 15, 21, 0.85);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 5px;
+
     font-family: var(--font-display);
+
     font-size: 12.5px;
+
     font-weight: 700;
+
     letter-spacing: 0.06em;
+
     text-transform: uppercase;
+
     color: var(--text-muted);
+
 }
+
+
 
 .sklep-saldo-kwota {
+
     color: #2ed573;
+
     font-size: 14px;
+
 }
+
+
 
 .sklep-siatka-glowna {
+
     display: grid;
-    grid-template-columns: 1fr 255px;
-    gap: 12px;
+
+    grid-template-columns: 1fr minmax(280px, 35%);
+
+    gap: 14px;
+
     align-items: stretch;
-    min-height: 315px;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
 }
+
+
 
 .sklep-katalog {
-    max-height: 292px;
+
+    height: 100%;
+
+    min-height: 0;
+
     overflow-y: auto;
+
     padding-right: 4px;
+
     display: flex;
+
     flex-direction: column;
-    gap: 6px;
+
+    gap: 7px;
+
 }
+
+
 
 .sklep-katalog::-webkit-scrollbar,
+
 .sklep-panel-szczegolow::-webkit-scrollbar {
+
     width: 6px;
+
 }
+
 .sklep-katalog::-webkit-scrollbar-track,
+
 .sklep-panel-szczegolow::-webkit-scrollbar-track {
+
     background: rgba(15, 20, 27, 0.65);
+
     border-radius: 3px;
+
 }
+
 .sklep-katalog::-webkit-scrollbar-thumb,
+
 .sklep-panel-szczegolow::-webkit-scrollbar-thumb {
+
     background: #4b5563;
+
     border-radius: 3px;
+
 }
+
 .sklep-katalog::-webkit-scrollbar-thumb:hover,
+
 .sklep-panel-szczegolow::-webkit-scrollbar-thumb:hover {
+
     background: var(--amber);
+
 }
+
+
 
 .sklep-karta-czesci {
+
     display: flex;
+
     flex-direction: column;
+
     align-items: stretch;
+
     justify-content: space-between;
+
     gap: 4px;
-    padding: 6px 9px;
+
+    padding: 8px 11px;
+
+    flex-shrink: 0;
+
     text-align: left;
+
     text-transform: none;
+
     letter-spacing: normal;
+
     font-family: var(--font-body);
+
     font-weight: 400;
+
     box-shadow: none;
+
 }
+
+
 
 .sklep-karta-czesci.wybrana {
+
     background: linear-gradient(180deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.26) 100%);
+
     border: 2px solid var(--amber-bright);
+
     color: #fef3c7;
+
 }
+
+
 
 .sklep-karta-czesci.niepasujaca {
+
     opacity: 0.5;
+
     filter: grayscale(0.6);
+
 }
+
+
 
 .sklep-karta-gora {
+
     display: flex;
+
     align-items: center;
+
     gap: 8px;
+
 }
+
+
 
 .sklep-ikona-box {
-    width: 34px;
-    height: 30px;
+
+    width: 36px;
+
+    height: 32px;
+
     flex-shrink: 0;
+
     border: 1px dashed rgba(156, 163, 175, 0.45);
+
     border-radius: 4px;
+
     background: rgba(11, 15, 21, 0.8);
+
     display: flex;
+
     align-items: center;
+
     justify-content: center;
+
     font-family: var(--font-display);
+
     font-size: 9.5px;
+
     font-weight: 700;
+
     color: var(--amber);
+
     overflow: hidden;
+
 }
+
+
 
 .sklep-ikona-box img {
+
     max-width: 92%;
+
     max-height: 92%;
+
     object-fit: contain;
+
 }
+
+
 
 .sklep-karta-naglowek {
+
     flex: 1;
+
     min-width: 0;
+
 }
+
+
 
 .sklep-karta-nazwa {
+
     font-family: var(--font-display);
+
     font-size: 13px;
+
     font-weight: 700;
+
     letter-spacing: 0.04em;
+
     text-transform: uppercase;
+
     color: var(--text-main);
+
     white-space: nowrap;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
+
 }
+
+
 
 .sklep-karta-podzespol {
+
     font-size: 11px;
+
     color: var(--text-muted);
+
 }
+
+
 
 .sklep-karta-niepasuje {
+
     font-size: 10.5px;
+
     font-weight: 600;
+
     color: #fca5a5;
+
 }
+
+
 
 .sklep-karta-dol {
+
     display: flex;
+
     align-items: center;
+
     justify-content: space-between;
+
     gap: 6px;
+
     padding-top: 4px;
+
     border-top: 1px solid rgba(75, 85, 99, 0.4);
+
 }
+
+
 
 .sklep-klasa-badge {
+
     font-family: var(--font-display);
+
     font-size: 10px;
+
     font-weight: 700;
+
     letter-spacing: 0.06em;
+
     text-transform: uppercase;
+
     padding: 2px 6px;
+
     border-radius: 4px;
+
     background: rgba(11, 15, 21, 0.8);
+
     border: 1px solid var(--border-steel);
+
     color: #d1d5db;
+
 }
+
+
 
 .sklep-klasa-badge.sport {
+
     border-color: rgba(245, 158, 11, 0.55);
+
     color: var(--amber-bright);
+
 }
+
+
 
 .sklep-klasa-badge.hd {
+
     border-color: rgba(46, 213, 115, 0.5);
+
     color: #2ed573;
+
 }
+
+
 
 .sklep-cena-tag {
+
     font-family: var(--font-display);
+
     font-size: 12.5px;
+
     font-weight: 700;
+
     color: var(--amber-bright);
+
 }
+
+
 
 .sklep-panel-szczegolow {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    max-height: 292px;
+
+    height: 100%;
+
+    min-height: 0;
+
     overflow-y: auto;
-    padding: 10px 12px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+    padding: 12px 14px;
+
     background: rgba(11, 15, 21, 0.82);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 6px;
+
 }
+
+
 
 .sklep-szczegoly-podglad {
-    height: 64px;
+
+    height: 76px;
+
     flex-shrink: 0;
+
     border: 1px dashed rgba(156, 163, 175, 0.35);
+
     border-radius: 5px;
+
     background: rgba(18, 22, 28, 0.7);
+
     display: flex;
+
     flex-direction: column;
+
     align-items: center;
+
     justify-content: center;
+
     gap: 3px;
+
     font-family: var(--font-display);
+
     font-size: 12px;
+
     font-weight: 700;
+
     letter-spacing: 0.08em;
+
     text-transform: uppercase;
+
     color: var(--text-muted);
+
     overflow: hidden;
+
 }
+
+
 
 .sklep-szczegoly-podglad img {
+
     max-width: 90%;
-    max-height: 54px;
+
+    max-height: 64px;
+
     object-fit: contain;
+
 }
+
+
 
 .sklep-szczegoly-nazwa {
+
     font-family: var(--font-display);
-    font-size: 14.5px;
+
+    font-size: 15px;
+
     font-weight: 700;
+
     letter-spacing: 0.05em;
+
     text-transform: uppercase;
+
     color: var(--amber-bright);
+
 }
+
+
 
 .sklep-szczegoly-opis {
-    font-size: 11.5px;
-    line-height: 1.38;
+
+    font-size: 12px;
+
+    line-height: 1.4;
+
     color: var(--text-muted);
+
 }
+
+
 
 .sklep-szczegoly-parametry {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 4px;
-    padding: 7px 8px;
+
+    padding: 8px 10px;
+
     background: rgba(18, 22, 28, 0.78);
+
     border: 1px solid rgba(75, 85, 99, 0.45);
+
     border-radius: 5px;
-    font-size: 11px;
+
+    font-size: 11.5px;
+
 }
+
+
 
 .sklep-param-wiersz {
+
     display: flex;
+
     justify-content: space-between;
+
     gap: 8px;
+
 }
+
+
 
 .sklep-param-etykieta {
+
     color: var(--text-muted);
+
 }
+
+
 
 .sklep-param-wartosc {
+
     font-family: var(--font-display);
+
     font-weight: 700;
+
     color: var(--text-main);
+
     text-align: right;
+
 }
+
+
 
 .sklep-efekty-lista {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 2px;
+
     padding-top: 4px;
+
     border-top: 1px solid rgba(75, 85, 99, 0.35);
+
     color: #2ed573;
+
     font-size: 11px;
+
     font-weight: 600;
+
 }
+
+
 
 .sklep-ostrzezenie-zgodnosci {
+
     font-size: 11px;
+
     font-weight: 600;
+
     color: #fbbf24;
+
     background: rgba(180, 83, 9, 0.22);
+
     border: 1px solid rgba(245, 158, 11, 0.45);
+
     border-radius: 4px;
-    padding: 5px 7px;
+
+    padding: 6px 8px;
+
 }
+
+
 
 .sklep-komunikat {
+
     min-height: 16px;
+
     font-size: 11.5px;
+
     font-weight: 600;
+
     text-align: center;
+
     color: #2ed573;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .sklep-komunikat.blad {
+
     color: #ff6b81;
+
 }
+
+
 
 #btn-sklep-kup {
+
     margin-top: auto;
+
+    min-height: 44px;
+
+    flex-shrink: 0;
+
     background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+
     border-color: #fbbf24;
+
     border-bottom-color: #78350f;
+
     color: #111317;
+
     font-size: 13px;
-    padding: 8px 12px;
+
+    padding: 9px 12px;
+
 }
+
+
 
 #btn-sklep-kup:hover:not(:disabled) {
+
     background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+
     color: #090b0e;
+
 }
+
+
 
 .sklep-stopka {
+
     display: grid;
+
     grid-template-columns: 1fr 1fr;
+
     gap: 10px;
-    padding-top: 4px;
+
+    padding-top: 8px;
+
     border-top: 1px solid rgba(75, 85, 99, 0.45);
+
+    flex-shrink: 0;
+
 }
+
+
 
 .sklep-stopka > button {
-    padding: 9px 14px;
+
+    min-height: 44px;
+
+    padding: 10px 14px;
+
     font-size: 13px;
+
     margin-top: 0;
+
 }
 
+
+
 /* =========================================================
+
    EKRAN STACJI PALIW
+
    ========================================================= */
+
 .panel-stacji {
-    width: 760px;
-    max-width: 100%;
-    padding: 12px 16px 14px;
+
+    width: 100%;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
+    padding: 14px 18px;
+
     background: var(--panel-bg);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 8px;
+
     display: flex;
+
     flex-direction: column;
-    gap: 10px;
+
+    gap: 12px;
+
     box-shadow:
+
         inset 0 1px 0 rgba(255, 255, 255, 0.06),
+
         0 12px 28px rgba(0, 0, 0, 0.55);
+
 }
+
+
 
 .stacja-gorny-pasek {
+
     display: flex;
+
     align-items: center;
+
     justify-content: space-between;
+
     gap: 8px;
+
     padding-bottom: 8px;
+
     border-bottom: 1px solid rgba(75, 85, 99, 0.55);
+
+    flex-shrink: 0;
+
 }
+
+
 
 .stacja-pojazd {
+
     font-family: var(--font-display);
-    font-size: 14px;
+
+    font-size: 15px;
+
     font-weight: 700;
+
     letter-spacing: 0.06em;
+
     text-transform: uppercase;
+
     color: var(--text-main);
+
 }
+
+
 
 .stacja-siatka {
+
     display: grid;
+
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    min-height: 230px;
+
+    gap: 16px;
+
+    flex: 1 1 auto;
+
+    min-height: 0;
+
 }
+
+
 
 .stacja-kolumna {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 8px;
+
     min-width: 0;
+
+    min-height: 0;
+
 }
+
+
 
 .stacja-bak {
+
     display: flex;
+
     flex-direction: column;
-    gap: 6px;
-    padding: 10px 12px;
+
+    gap: 8px;
+
+    padding: 12px 14px;
+
     background: rgba(11, 15, 21, 0.78);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 6px;
+
 }
+
+
 
 .stacja-bak-liczby {
+
     display: flex;
+
     justify-content: space-between;
+
     align-items: baseline;
+
     gap: 8px;
+
     font-family: var(--font-display);
+
     font-weight: 700;
+
 }
+
+
 
 #stacja-bak-litry {
-    font-size: 20px;
+
+    font-size: 22px;
+
     color: var(--text-main);
+
 }
+
+
 
 #stacja-bak-rodzaj {
+
     font-size: 12px;
+
     letter-spacing: 0.06em;
+
     text-transform: uppercase;
+
     color: var(--amber);
+
 }
+
+
 
 .stacja-pasek-tlo {
+
     width: 100%;
-    height: 14px;
+
+    height: 16px;
+
     background: rgba(255, 255, 255, 0.12);
-    border-radius: 7px;
+
+    border-radius: 8px;
+
     overflow: hidden;
+
 }
+
+
 
 .stacja-pasek {
+
     height: 100%;
+
     width: 0%;
+
     background: #2ed573;
+
     transition: width 0.25s ease-out;
+
 }
+
+
 
 .stacja-pasek.rezerwa { background: #fbbf24; }
+
 .stacja-pasek.pusty { background: #ef4444; }
 
+
+
 .stacja-bak-status {
+
     min-height: 16px;
+
     font-size: 12px;
+
     font-weight: 600;
+
     color: var(--text-muted);
+
 }
+
+
 
 .stacja-bak-status.ok { color: #2ed573; }
+
 .stacja-bak-status.rezerwa { color: #fbbf24; }
+
 .stacja-bak-status.pusty { color: #ef4444; }
 
+
+
 .stacja-ceny {
+
     display: flex;
+
     flex-direction: column;
-    gap: 4px;
+
+    gap: 5px;
+
+    overflow-y: auto;
+
 }
+
+
 
 .stacja-paliwo-silnika .sklep-param-etykieta,
+
 .stacja-paliwo-silnika .sklep-param-wartosc {
+
     color: var(--amber-bright);
+
 }
+
+
 
 .stacja-przyciski {
+
     display: grid;
+
     grid-template-columns: 1fr 1fr;
+
     gap: 8px;
+
 }
+
+
 
 .stacja-btn-tankuj {
+
     display: flex;
+
     flex-direction: column;
+
     align-items: center;
+
+    justify-content: center;
+
+    min-height: 54px;
+
     gap: 3px;
+
     padding: 10px 8px;
+
     font-size: 13px;
+
 }
+
+
 
 .stacja-btn-podtytul {
+
     font-family: var(--font-body);
+
     font-size: 11px;
+
     font-weight: 600;
+
     letter-spacing: 0;
+
     text-transform: none;
+
     color: var(--amber-bright);
+
 }
+
+
 
 .stacja-btn-tankuj:disabled .stacja-btn-podtytul {
+
     color: var(--text-muted);
+
 }
+
+
+
+.stacja-stopka {
+
+    flex-shrink: 0;
+
+}
+
+
 
 .stacja-stopka > button {
+
     width: 100%;
-    padding: 9px 14px;
+
+    min-height: 44px;
+
+    padding: 10px 14px;
+
     font-size: 13px;
+
 }
+
+
 
 @media (max-width: 780px) {
+
     .stacja-siatka {
+
         grid-template-columns: 1fr;
+
         min-height: 0;
+
+        overflow-y: auto;
+
     }
+
     .garaz-siatka {
+
         grid-template-columns: 1fr;
+
         min-height: 0;
+
+        overflow-y: auto;
+
     }
+
     .sklep-siatka-glowna {
+
         grid-template-columns: 1fr;
+
         min-height: 0;
+
+        overflow-y: auto;
+
     }
+
     .sklep-katalog {
+
         grid-template-columns: 1fr;
+
+        height: auto;
+
+        overflow-y: visible;
+
     }
+
+    .sklep-panel-szczegolow {
+
+        height: auto;
+
+        overflow-y: visible;
+
+    }
+
 }
 
+
+
 /* =========================================================
+
    KARTY W PODMENU (.btn-teren i .btn-pojazd)
+
    ========================================================= */
+
 .btn-teren,
+
 .btn-pojazd {
+
     display: flex;
+
     align-items: center;
+
     gap: 12px;
+
     padding: 8px 12px;
+
     text-align: left;
+
     text-transform: none;
+
     letter-spacing: normal;
+
     font-family: var(--font-body);
+
     font-weight: 400;
+
 }
+
+
 
 .karta-miniatura {
+
     width: 92px;
+
     height: 54px;
+
     flex-shrink: 0;
+
     border-radius: 5px;
+
     background: rgba(11, 15, 21, 0.85);
+
     border: 1px solid var(--border-steel);
+
     display: flex;
+
     align-items: center;
+
     justify-content: center;
+
     overflow: hidden;
+
 }
+
+
 
 .karta-miniatura img {
+
     max-width: 88%;
+
     max-height: 84%;
+
     object-fit: contain;
+
     display: block;
+
 }
+
+
 
 .karta-miniatura.teren-grafika img {
+
     width: 100%;
+
     height: 100%;
+
     max-width: none;
+
     max-height: none;
+
     object-fit: cover;
+
 }
+
+
 
 .karta-miniatura-fallback {
+
     font-family: var(--font-display);
+
     font-size: 11px;
+
     font-weight: 700;
+
     letter-spacing: 0.08em;
+
     color: var(--text-muted);
+
     text-transform: uppercase;
+
     text-align: center;
+
     padding: 4px;
+
 }
+
+
 
 .karta-tresc {
+
     flex: 1;
+
     min-width: 0;
+
     display: flex;
+
     flex-direction: column;
+
     gap: 3px;
+
 }
+
+
 
 .karta-tytul-wiersz {
+
     display: flex;
+
     align-items: center;
+
     gap: 6px;
+
 }
+
+
 
 .karta-nazwa {
+
     font-family: var(--font-display);
+
     font-size: 16px;
+
     font-weight: 700;
+
     letter-spacing: 0.05em;
+
     text-transform: uppercase;
+
     color: var(--text-main);
+
 }
+
+
 
 .btn-teren.wybrany .karta-nazwa::before,
+
 .btn-pojazd.wybrany .karta-nazwa::before {
+
     content: "▶ ";
+
     color: var(--amber-bright);
+
 }
+
+
 
 .karta-opis {
+
     font-size: 12px;
+
     color: var(--text-muted);
+
     line-height: 1.3;
+
     white-space: nowrap;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
+
 }
+
+
 
 .karta-parametry {
+
     display: flex;
+
     flex-wrap: wrap;
+
     gap: 5px;
+
     margin-top: 2px;
+
 }
+
+
 
 .karta-tag {
+
     font-family: var(--font-display);
+
     font-size: 10.5px;
+
     font-weight: 700;
+
     letter-spacing: 0.04em;
+
     text-transform: uppercase;
+
     padding: 2px 6px;
+
     border-radius: 4px;
+
     background: rgba(11, 15, 21, 0.78);
+
     border: 1px solid var(--border-steel);
+
     color: #d1d5db;
+
 }
+
+
 
 .karta-tag.akcent {
+
     border-color: rgba(245, 158, 11, 0.55);
+
     color: var(--amber-bright);
+
 }
+
+
 
 .karta-status {
+
     flex-shrink: 0;
+
     font-family: var(--font-display);
+
     font-size: 11px;
+
     font-weight: 700;
+
     letter-spacing: 0.08em;
+
     text-transform: uppercase;
+
     padding: 4px 8px;
+
     border-radius: 4px;
+
     background: rgba(11, 15, 21, 0.65);
+
     border: 1px solid var(--border-steel);
+
     color: var(--text-muted);
+
 }
+
+
 
 .btn-teren.wybrany,
+
 .btn-pojazd.wybrany {
+
     background: linear-gradient(180deg, rgba(245, 158, 11, 0.26) 0%, rgba(180, 83, 9, 0.28) 100%);
+
     border: 2px solid var(--amber-bright);
+
     border-bottom-width: 3px;
+
     outline: 3px solid rgba(255, 165, 2, 0.45);
+
     outline-offset: 1px;
+
     color: #fef3c7;
+
     box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+
 }
+
+
 
 .btn-teren.wybrany .karta-nazwa,
+
 .btn-pojazd.wybrany .karta-nazwa {
+
     color: #fef3c7;
+
 }
+
+
 
 .btn-teren.wybrany .karta-status,
+
 .btn-pojazd.wybrany .karta-status {
+
     background: var(--amber);
+
     border-color: var(--amber-bright);
+
     color: #111317;
+
 }
+
+
 
 .btn-teren.blad,
+
 .btn-pojazd.blad {
+
     background: linear-gradient(180deg, rgba(239, 68, 68, 0.24) 0%, rgba(127, 29, 29, 0.34) 100%);
+
     border: 2px solid var(--danger);
+
     outline: 3px solid #ff4757;
+
     outline-offset: 1px;
+
     color: #fecaca;
+
 }
+
+
 
 /* trasy kampanii: zablokowane, ukończone, pasek postępu */
+
 .btn-teren.zablokowany {
+
     opacity: 0.55;
+
     filter: grayscale(0.75);
+
     cursor: not-allowed;
+
 }
+
+
 
 .btn-teren.zablokowany:hover {
+
     border-color: var(--border-light);
+
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+
     color: var(--text-main);
+
 }
+
+
 
 .btn-teren.zablokowany .karta-status {
+
     color: #fca5a5;
+
     border-color: rgba(239, 68, 68, 0.45);
+
 }
+
+
 
 .karta-status.ukonczona {
+
     color: #2ed573;
+
     border-color: rgba(46, 213, 115, 0.55);
+
 }
+
+
 
 .karta-postep {
+
     display: flex;
+
     align-items: center;
+
     gap: 8px;
+
     margin-top: 3px;
+
 }
+
+
 
 .karta-pasek-tlo {
+
     flex: 0 0 120px;
+
     height: 5px;
+
     background: rgba(255, 255, 255, 0.12);
+
     border-radius: 3px;
+
     overflow: hidden;
+
 }
+
+
 
 .karta-pasek {
+
     height: 100%;
+
     width: 0;
+
     background: var(--amber);
+
 }
+
+
 
 .karta-pasek.pelny {
+
     background: #2ed573;
+
 }
+
+
 
 .karta-postep-tekst {
+
     font-size: 11px;
+
     color: var(--text-muted);
+
     white-space: nowrap;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
+
 }
+
+
 
 #komunikat-terenu,
+
 #komunikat-pojazdu {
+
     min-height: 18px;
+
     font-size: 12px;
+
     font-weight: 600;
+
     line-height: 1.35;
+
     color: #ff6b81;
+
     text-align: center;
+
     padding: 2px 6px;
+
     border-radius: 4px;
+
+    flex-shrink: 0;
+
 }
+
+
 
 #komunikat-terenu:not(:empty),
+
 #komunikat-pojazdu:not(:empty) {
+
     background: var(--danger-bg);
+
     border: 1px solid rgba(255, 71, 87, 0.45);
+
     padding: 6px 8px;
+
 }
 
 
+
 /* =========================================================
+
    SALON: zablokowane pojazdy do kupienia (menu Wybór pojazdu)
+
    ========================================================= */
+
 .btn-pojazd.zablokowany .karta-miniatura,
+
 .btn-pojazd.zablokowany .karta-nazwa {
+
     filter: grayscale(0.85) brightness(0.8);
+
 }
+
 .btn-pojazd.zablokowany .karta-status {
+
     background: var(--amber);
+
     border-color: var(--amber-bright);
+
     color: #111317;
+
     white-space: nowrap;
+
 }
+
 .btn-pojazd.zablokowany.niestac .karta-status {
+
     background: rgba(11, 15, 21, 0.65);
+
     border-color: var(--border-steel);
+
     color: var(--text-muted);
+
 }
+
 .pojazdy-saldo {
-    margin: 8px 0 0;
+
+    margin: 4px 0 0;
+
     font-family: var(--font-display);
+
     font-size: 13px;
+
     font-weight: 700;
+
     letter-spacing: 0.08em;
+
     text-transform: uppercase;
+
     color: var(--amber-bright);
+
     text-align: center;
+
+    flex-shrink: 0;
+
 }
+
 #komunikat-pojazdu.blad {
+
     color: var(--danger);
+
 }
+
 
 
 /* =========================================================
+
    KOŁA: WYBÓR OSI, KOMPLET (OPONA + FELGA) I ROZMIARY
+
    ========================================================= */
+
 .garaz-rozmiar-etykieta {
+
     font-family: var(--font-display);
+
     font-size: 9.5px;
+
     font-weight: 700;
+
     color: var(--amber-bright);
+
     letter-spacing: 0.04em;
+
     white-space: nowrap;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
+
     max-width: 100%;
+
 }
+
+
 
 .garaz-wybor-osi {
+
     display: flex;
+
     align-items: center;
+
     justify-content: space-between;
+
     gap: 6px;
+
     padding: 5px 7px;
+
     background: rgba(11, 15, 21, 0.78);
+
     border: 1px solid var(--border-steel);
+
     border-radius: 5px;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-wybor-osi.ukryte {
+
     display: none;
+
 }
+
+
 
 .garaz-wybor-osi-etykieta {
+
     font-family: var(--font-display);
+
     font-size: 10.5px;
+
     font-weight: 700;
+
     letter-spacing: 0.05em;
+
     text-transform: uppercase;
+
     color: var(--text-muted);
+
     white-space: nowrap;
+
 }
+
+
 
 .garaz-wybor-osi-przyciski {
+
     display: flex;
+
     gap: 4px;
+
 }
+
+
 
 .garaz-btn-os {
-    padding: 4px 9px;
-    font-size: 10.5px;
+
+    min-height: 40px;
+
+    padding: 6px 10px;
+
+    font-size: 11px;
+
     box-shadow: none;
+
 }
+
+
 
 .garaz-btn-os.aktywna {
+
     background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.30) 100%);
+
     border-color: var(--amber-bright);
+
     color: #fef3c7;
+
 }
+
+
 
 .garaz-komplet-kolo {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 5px;
+
     padding: 7px 8px;
+
     background: rgba(180, 83, 9, 0.16);
+
     border: 1px solid rgba(245, 158, 11, 0.55);
+
     border-radius: 5px;
+
+    flex-shrink: 0;
+
 }
+
+
 
 .garaz-komplet-kolo.ukryte {
+
     display: none;
+
 }
+
+
 
 .garaz-komplet-tekst {
+
     font-size: 11px;
+
     line-height: 1.3;
+
     color: #fde68a;
+
 }
+
+
 
 .garaz-lista-partnerow {
+
     display: flex;
+
     flex-direction: column;
+
     gap: 4px;
+
     max-height: 92px;
+
     overflow-y: auto;
+
 }
+
+
 
 .garaz-partner-btn {
-    padding: 5px 7px;
-    font-size: 10.5px;
+
+    min-height: 40px;
+
+    padding: 6px 8px;
+
+    font-size: 11px;
+
     text-align: left;
+
     text-transform: none;
+
     letter-spacing: normal;
+
     font-family: var(--font-body);
+
     box-shadow: none;
+
 }
+
+
 
 .garaz-partner-btn.wybrany {
+
     background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.32) 100%);
+
     border-color: var(--amber-bright);
+
     color: #fef3c7;
+
 }
 
+
+
 .sklep-rozmiar-badge {
+
     font-family: var(--font-display);
+
     font-size: 10px;
+
     font-weight: 700;
+
     color: var(--amber-bright);
+
     white-space: nowrap;
+
 }
