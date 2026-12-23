@@ -19,6 +19,7 @@
 import { przygotujPaliwo } from './paliwo.js';
 import { znormalizujCzynnikiOpony } from './nawierzchnie.js';
 import { sprawdzNadwozie } from './nadwozie.js';
+import { sprawdzKomoreSilnika, sprawdzRozkladMasy } from './silnik.js';
 import { sprawdzZabudoweKol, STYLE_BIEZNIKA } from './kola.js';
 
 export const SCHEMAT = {
@@ -84,7 +85,7 @@ export const SCHEMAT_OPCJONALNE = {
 };
 export const PARAMETRY_OSI = [...Object.keys(SCHEMAT), ...Object.keys(SCHEMAT_OPCJONALNE)].filter(k => (SCHEMAT[k] || SCHEMAT_OPCJONALNE[k]).os);
 
-const POLA_OPISU = ['id', 'nazwa', 'opis', 'grafika', 'osie', 'skrzynia', 'momentSilnika', 'wytrzymalosc', 'paliwo', 'nawierzchnieOpon', 'nadwozie', 'zabudowaKol'];
+const POLA_OPISU = ['id', 'nazwa', 'opis', 'grafika', 'osie', 'skrzynia', 'momentSilnika', 'wytrzymalosc', 'paliwo', 'nawierzchnieOpon', 'nadwozie', 'zabudowaKol', 'komoraSilnika', 'rozkladMasy'];
 
 function blad(id, tekst) {
     return new Error(`Pojazd "${id}": ${tekst}`);
@@ -132,6 +133,8 @@ export function zbudujPojazd(dane, adresBazowy) {
     const CZESCI_WYTRZYMALOSCI = ['sprezyna', 'tlumik', 'sprzeglo', 'skrzynia', 'silnik', 'klocki', 'opona', 'oponaUderzenia', 'kierowca'];
     let zabudowaKol;
     try { zabudowaKol = sprawdzZabudoweKol(dane.zabudowaKol); } catch (e) { throw blad(id, e.message); }
+    let komoraSilnika, rozkladMasy;
+    try { komoraSilnika = sprawdzKomoreSilnika(dane.komoraSilnika); rozkladMasy = sprawdzRozkladMasy(dane.rozkladMasy); } catch (e) { throw blad(id, e.message); }
     let nadwozie;
     try { nadwozie = sprawdzNadwozie(dane.nadwozie); } catch (e) { throw blad(id, e.message); }
     przygotujPaliwo(dane.paliwo, id);   // sprawdza sekcję "paliwo" (rzuca czytelny błąd); brak sekcji = pojazd bez modelu paliwa
@@ -176,6 +179,8 @@ export function zbudujPojazd(dane, adresBazowy) {
         osie,
         nawierzchnieOpon,
         zabudowaKol,   // { seryjne, felgaMinCale, nadkole, nadkoleZLiftem } – dane rozmiarów kół pojazdu (patrz kola.js); null = brak sekcji
+        komoraSilnika,   // { maxDlugoscMm, maxSzerokoscMm, maxWysokoscMm, mocowanie[], polozenieXMm } albo null (= tylko silnik fabryczny); patrz silnik.js
+        rozkladMasy,     // { tylProc } albo null; używane od 1.3c
         nadwozie,   // { przeswit, obrys } – opcjonalna bryła nadwozia (patrz nadwozie.js)
         skrzynia: dane.skrzynia === undefined ? null : JSON.parse(JSON.stringify(dane.skrzynia)),
         momentSilnika: dane.momentSilnika === undefined ? null : JSON.parse(JSON.stringify(dane.momentSilnika)),

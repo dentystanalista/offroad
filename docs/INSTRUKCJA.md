@@ -297,6 +297,15 @@ Efektywne przełożenie biegu *i*: `g = przelozenie_i / przelozenie_odniesienia`
 - Geometria opony z rozmiaru: średnica [mm] = felga·25,4 + 2·szerokość·profil/100, promień [px] = średnica/2/20. Seryjne rozmiary muszą mieścić się we własnych limitach pojazdu, inaczej wczytanie zgłasza błąd danych.
 - Sekcja służy do sprawdzania zgodności przy montażu opon z rozmiarem (patrz rozdział 16). `maxSzerokoscMm` można pominąć (brak limitu szerokości, np. ciągnik z odwróconą felgą).
 
+**`komoraSilnika`** i **`rozkladMasy`** (od 1.3a; opcjonalne; patrz `silnik.js`):
+
+```json
+"komoraSilnika": { "maxDlugoscMm": 650, "maxSzerokoscMm": 700, "maxWysokoscMm": 750, "mocowanie": ["samochodowe"], "polozenieXMm": 100 },
+"rozkladMasy":   { "tylProc": 45 }
+```
+- `komoraSilnika` = ile miejsca ma silnik i jakie mocowanie przyjmuje (`samochodowe`, `ciagnikowe`). **Brak sekcji = pojazd przyjmuje tylko swój silnik fabryczny.** `polozenieXMm` = punkt mocowania silnika względem środka geometrycznego pojazdu (+ = w stronę przodu); używane od 1.3c.
+- `rozkladMasy.tylProc` = jaki procent masy pojazdu (w stanie seryjnym, z silnikiem fabrycznym) leży na tylnej osi; używane od 1.3c.
+
 **`wytrzymalosc`:** mnożniki żywotności części pojazdu (> 0, 1 = bazowo): `sprezyna`, `tlumik`, `sprzeglo`, `skrzynia`, `silnik`, `klocki`, `opona`, `oponaUderzenia`, `kierowca`.
 
 **`nawierzchnieOpon`** (oraz `osie.<os>.nawierzchnie`): czynniki opon pojazdu na nawierzchniach, np. `{ "blotko": { "przyczepnosc": 1.2 } }`. Pola: `przyczepnosc` (skrót: statyczna i ślizgowa naraz), `przyczepnoscStatyczna`, `przyczepnoscSlizgowa`, `sztywnoscPoslizgu`, `oporToczenia`; zakres 0,1–5, brak = 1. Szczegóły: `instrukcja-opony-nawierzchnie.md`.
@@ -557,6 +566,20 @@ Wersja bez pliku: **część fabryczna** (`fabryczna:<pojazd>:<slot>`), każdy p
 - `"fabrycznaDla": {"pojazd": "samurai", "osie": ["przod", "tyl"]}` oznacza oponę lub felgę fabryczną pojazdu (rozmiar i masa odniesienia do skalowania momentu; koło z takich części rysuje się z `kola.png`). Można je kupić w sklepie i założyć na dowolną pasującą oś.
 - Zestaw podnoszący: `"slot": "lift", "lift": {"liftCm": 5}`. Podnosi nadwozie o liftCm/2 px (1 px = 20 mm) względem osi; limity nadkola bierze ze stopnia `zabudowaKol.nadkoleZLiftem` o tym samym `liftCm`: `[{"liftCm": 5, "maxSrednicaMm": 820, "maxSzerokoscMm": 235}, ...]` (może być też pojedynczy obiekt). Nie da się zdjąć zestawu, gdy opony przestałyby się mieścić.
 - Zapis gry ma wersję 3 (slot `lift`).
+
+### 16.ź Silnik jako część (od 1.3a)
+Część w slocie `silnik` może zawierać dane silnika (wszystkie pola razem; stare silniki bez nich działają jak dotąd, tylko mnożą wytrzymałość i moc):
+```json
+"masa": 92, "wymiary": {"dlugoscMm": 560, "szerokoscMm": 600, "wysokoscMm": 640}, "srodekMasy": {"xMm": 20},
+"mocowanie": "samochodowe", "rodzajPaliwa": "benzyna",
+"silnik": {"obrotyMaxRpm": 6500, "obrotyJaloweRpm": 850, "momentSilnika": [[850,70],[3500,100],[6500,0]],
+           "hamowanieSilnikiem": 0.5, "czasNarastaniaGazu": 1, "czasOpadaniaGazu": 0.5, "jalowyLNaH": 0.9}
+```
+- Silnik fabryczny pojazdu to część z `"fabrycznaDla": {"pojazd": "samurai", "osie": []}`: gra używa wtedy danych z pliku pojazdu (zachowanie bez zmian), a część jest do kupienia jak każda inna.
+- Silnik z części podmienia: krzywą momentu i obroty (a z nich obroty jałowe skrzyni), moc (mnożnik = szczytowy moment nowego / fabrycznego), `hamowanieSilnikiem`, narastanie i opadanie gazu, limit prędkości kół (proporcjonalnie do obrotów maksymalnych) i spalanie na biegu jałowym.
+- Dopasowanie: wymiary ≤ `komoraSilnika` pojazdu i `mocowanie` z listy komory; inaczej montaż jest odrzucany komunikatem np. „Ten silnik nie pasuje: długość 640 mm > 580 mm”. Silnik fabryczny pojazdu pasuje zawsze.
+- Paliwo wynika z silnika (`rodzajPaliwa`). Montaż silnika na inne paliwo opróżnia bak; w migawce dla UI silnik ma pole `ostrzezenie` do pokazania przed montażem.
+- Masa, rozkład masy i środek ciężkości silnika wejdą do fizyki w 1.3b i 1.3c (na razie dane są tylko wczytywane i sprawdzane).
 
 ### 16.ż Rozmiar ekranu (od 1.2e)
 

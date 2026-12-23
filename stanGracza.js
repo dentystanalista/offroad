@@ -5,6 +5,7 @@
 
 import { znormalizujCzynnikiOpony, pomnozCzynnikiOpony, nazwaNawierzchni } from './nawierzchnie.js';
 import { RODZAJE_PALIW, PALIWA_DOMYSLNE } from './paliwo.js';
+import { sprawdzSilnikCzesci, czyPasujeSilnik } from './silnik.js';
 import { STYLE_BIEZNIKA, PARAMETRY_OPONY, sprawdzRozmiar, geometria, parametryOpony, czyPasuje } from './kola.js';
 
 export const WERSJA_ZAPISU = 3;
@@ -123,16 +124,23 @@ export function walidujTypCzesci(o) {
     }
     let masa = null, fabrycznaDla = null, lift = null;   // 1.2d: masa opony/felgi [kg], oznaczenie części fabrycznej pojazdu, zestaw podnoszący
     if (o.masa !== undefined) {
-        if (rodzaj !== 'opona' && rodzaj !== 'felga') bledy.push('masa: tylko dla opon i felg');
+        if (rodzaj !== 'opona' && rodzaj !== 'felga' && o.slot !== 'silnik') bledy.push('masa: tylko dla opon, felg i silników');
         else if (!jestLiczba(o.masa) || o.masa <= 0) bledy.push('masa: liczba > 0 (kg, jedna sztuka)');
         else masa = o.masa;
     }
     if (o.fabrycznaDla !== undefined) {
         const f = o.fabrycznaDla;
-        if (rodzaj !== 'opona' && rodzaj !== 'felga') bledy.push('fabrycznaDla: tylko dla opon i felg');
+        if (rodzaj !== 'opona' && rodzaj !== 'felga' && o.slot !== 'silnik') bledy.push('fabrycznaDla: tylko dla opon, felg i silników');
+        else if (o.slot === 'silnik') {   // silnik nie ma osi: {"pojazd": "Folder"} (osie opcjonalne, puste)
+            if (!f || typeof f !== 'object' || Array.isArray(f) || typeof f.pojazd !== 'string' || !f.pojazd || (f.osie !== undefined && !(Array.isArray(f.osie) && f.osie.length === 0))) bledy.push('fabrycznaDla (silnik): {"pojazd": "Folder", "osie": []}');
+            else fabrycznaDla = { pojazd: f.pojazd, osie: [] };
+        }
         else if (!f || typeof f !== 'object' || Array.isArray(f) || typeof f.pojazd !== 'string' || !f.pojazd || !Array.isArray(f.osie) || f.osie.length === 0 || !f.osie.every((x) => OSIE.includes(x))) bledy.push('fabrycznaDla: {"pojazd": "Folder", "osie": ["przod", "tyl"]}');
         else fabrycznaDla = { pojazd: f.pojazd, osie: [...f.osie] };
     }
+    let silnik = null;   // 1.3a: dane silnika jako części (patrz silnik.js)
+    if (o.slot === 'silnik') { const r = sprawdzSilnikCzesci(o); bledy.push(...r.bledy); silnik = r.dane; }
+    else for (const p of ['wymiary', 'srodekMasy', 'mocowanie', 'rodzajPaliwa', 'silnik']) if (o[p] !== undefined) bledy.push(`${p}: tylko dla części w slocie "silnik"`);
     if (o.slot === 'lift') {
         if (!o.lift || typeof o.lift !== 'object' || Array.isArray(o.lift) || !jestLiczba(o.lift.liftCm) || o.lift.liftCm <= 0) bledy.push('lift: zestaw podnoszący wymaga {"liftCm": liczba > 0}');
         else lift = { liftCm: o.lift.liftCm };
@@ -182,8 +190,8 @@ export function walidujTypCzesci(o) {
         id: o.id, kod: o.kod || o.id.toUpperCase(), slot: o.slot, nazwa: o.nazwa, klasa, cena: o.cena, zlom, pasuje: [...pasuje],
         opis: o.opis || '', grafika: o.grafika || null, wSklepie: o.wSklepie !== false,
         efekty: { nawierzchnie: czynnikiNaw, wytrzymalosc: ef.wytrzymalosc === undefined ? 1 : ef.wytrzymalosc, parametry: { ...(ef.parametry || {}) }, ulepszenia: { ...(ef.ulepszenia || {}) },
-            paliwo: { rodzaj: (ef.paliwo && ef.paliwo.rodzaj) || null, mnoznikZuzycia: (ef.paliwo && ef.paliwo.mnoznikZuzycia) || 1 } },
-        opona, felga, bieznik, grafikaKola, masa, fabrycznaDla, lift, rodzaj, sloty: ogolny ? OSIE.map((os) => RODZAJE_KOL[o.slot][os]) : [o.slot], osFabryczna: null, fabryczna: false
+            paliwo: { rodzaj: (ef.paliwo && ef.paliwo.rodzaj) || (silnik && silnik.rodzajPaliwa) || null, mnoznikZuzycia: (ef.paliwo && ef.paliwo.mnoznikZuzycia) || 1 } },
+        opona, felga, bieznik, grafikaKola, masa, fabrycznaDla, lift, silnik, rodzaj, sloty: ogolny ? OSIE.map((os) => RODZAJE_KOL[o.slot][os]) : [o.slot], osFabryczna: null, fabryczna: false
     };
     return { typ, bledy, ostrzezenia };
 }
@@ -192,7 +200,7 @@ export function walidujTypCzesci(o) {
 export function typFabryczny(slot, pojazdId) {
     const s = slotInfo(slot); if (!s) return null;
     return { id: `fabryczna:${pojazdId}:${slot}`, kod: 'STD', slot, nazwa: slot === 'lift' ? 'Bez zestawu podnoszącego' : `Fabryczna: ${s.etykieta.toLowerCase()}`, klasa: 'seria', cena: 0, zlom: 0, pasuje: [pojazdId],
-        opis: 'Część dostarczona z pojazdem.', grafika: null, efekty: { nawierzchnie: {}, wytrzymalosc: 1, parametry: {}, ulepszenia: {}, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } }, fabryczna: true, masa: null, fabrycznaDla: null, lift: null,
+        opis: 'Część dostarczona z pojazdem.', grafika: null, efekty: { nawierzchnie: {}, wytrzymalosc: 1, parametry: {}, ulepszenia: {}, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } }, fabryczna: true, masa: null, fabrycznaDla: null, lift: null, silnik: null,
         rodzaj: (rodzajSlotu(slot) || {}).rodzaj || null, sloty: [slot], felga: null, osFabryczna: (rodzajSlotu(slot) || {}).os || null };   // fabryczna opona/felga zostaje na swojej osi (jej parametry zna tylko plik pojazdu)
 }
 
@@ -262,6 +270,16 @@ export function niezgodnoscNaOsi(stan, katalog, pojazdId, typ, os, opcje, zastap
     const opona = zastap.opona !== undefined ? zastap.opona : (typ.rodzaj === 'opona' ? typ : typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.opona[os]));
     const felga = zastap.felga !== undefined ? zastap.felga : (typ.rodzaj === 'felga' ? typ : typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.felga[os]));
     return niezgodnoscPary(opona, felga, os, pojazdId, opcje, liftZamontowany(stan, katalog, pojazdId));
+}
+// Czy silnik (część z danymi) mieści się w komorze aktywnego pojazdu? Tekst powodu albo null. Silnik fabryczny tego pojazdu pasuje zawsze;
+// silnik bez danych (stary) i pojazd niewczytany (brak kontekstu) nie są sprawdzane.
+export function niezgodnoscSilnika(typ, pojazdId, opcje) {
+    if (!typ || typ.slot !== 'silnik' || !typ.silnik || typ.fabryczna) return null;
+    if (typ.fabrycznaDla && typ.fabrycznaDla.pojazd === pojazdId) return null;
+    const c = opcje && opcje.silnik ? opcje.silnik(pojazdId) : null;
+    if (!c) return null;
+    const w = czyPasujeSilnik(typ.silnik, c.komora || null);
+    return w.ok ? null : w.powody.join('; ');
 }
 // Wysokość zamontowanego zestawu podnoszącego [cm] (0 = brak).
 export function liftZamontowany(stan, katalog, pojazdId) { const t = typZamontowany(stan, katalog, pojazdId, 'lift'); return t && t.lift ? t.lift.liftCm : 0; }
@@ -415,6 +433,7 @@ export function zamontuj(stan, katalog, pojazdId, instancjaId, opcje = {}) {
         const niezg = niezgodnoscNaOsi(stan, katalog, pojazdId, typ, os, opcje);
         if (niezg) return blad(typ.rodzaj === 'felga' ? `Ta felga nie pasuje: ${niezg}. Zamontuj ją razem z pasującą oponą.` : `Ta opona nie pasuje: ${niezg}.`);
     }
+    if (cel.slot === 'silnik') { const n = niezgodnoscSilnika(typ, pojazdId, opcje); if (n) return blad(`Ten silnik nie pasuje: ${n}.`); }
     const staraId = poj.zamontowane[cel.slot];
     if (staraId) stan.instancje[staraId].zamontowanaW = null;
     poj.zamontowane[cel.slot] = inst.id; inst.zamontowanaW = pojazdId;
@@ -595,6 +614,9 @@ export function efekty(stan, katalog, pojazdId) {
             momentMnoznik: mnoznikMomentuKola(katalog, pojazdId, os, op, fe) };
     }
     wynik.lift = { liftCm: liftZamontowany(stan, katalog, pojazdId) };
+    // Silnik (1.3a): dane silnika z części; null = silnik fabryczny (wirtualny albo część `fabrycznaDla` tego pojazdu) albo stary silnik bez danych → rdzeń zostaje przy danych z pliku pojazdu.
+    const sil = typZamontowany(stan, katalog, pojazdId, 'silnik');
+    wynik.silnik = sil && sil.silnik && !sil.fabryczna && !(sil.fabrycznaDla && sil.fabrycznaDla.pojazd === pojazdId) ? sil.silnik : null;
     return wynik;
 }
 
@@ -619,13 +641,21 @@ function widokTypu(typ, aktywny, opcje, ctx) {
         wymagaKompletu[os] = pasujeDoPojazduNaOsi[os] && !pasujeNaOsi[os];
     }
     const kolo = !!typ.rodzaj;
-    const niezg = kolo && zgodny && !osie.some((os) => pasujeDoPojazduNaOsi[os]) ? powodLimitow : null;
+    const niezgSilnika = zgodny ? niezgodnoscSilnika(typ, aktywny, opcje) : null;
+    const niezg = kolo && zgodny && !osie.some((os) => pasujeDoPojazduNaOsi[os]) ? powodLimitow : (niezgSilnika ? `Ten silnik nie pasuje: ${niezgSilnika}` : null);
+    // ostrzeżenie przed zmianą rodzaju paliwa: bak zostanie opróżniony (patrz obsluzZadanie 'zamontuj')
+    let ostrzezenie = null;
+    if (typ.slot === 'silnik' && typ.efekty.paliwo.rodzaj && zgodny && !niezgSilnika && opcje && opcje.paliwoPojazdu) {
+        const pal = opcje.paliwoPojazdu(aktywny);
+        if (pal && pal.rodzaj && pal.rodzaj !== typ.efekty.paliwo.rodzaj) ostrzezenie = `Ten silnik jedzie na innym paliwie (${(PALIWA_DOMYSLNE[typ.efekty.paliwo.rodzaj] || {}).nazwa || typ.efekty.paliwo.rodzaj}). Po montażu bak zostanie opróżniony.`;
+    }
     return { id: typ.id, kod: typ.kod, nazwa: typ.nazwa, klasa: typ.klasa, cena: typ.cena, zlom: typ.zlom, opis: typ.opis, grafika: typ.grafika,
         slot: typ.slot, slotEtykieta: typ.sloty.length > 1 && RODZAJE_KOL[typ.rodzaj] ? RODZAJE_KOL[typ.rodzaj].etykieta : s.etykieta, grupa: s.grupa,
         rodzaj: typ.rodzaj, sloty: [...typ.sloty], osie,   // sloty = konkretne sloty, w które część da się włożyć (część ogólna: oba slotu osi); rodzaj = 'opona' | 'felga' | null
         pasujeNaOsi, powodyNaOsi, pasujeDoPojazduNaOsi, wymagaKompletu,
         efektyOpis: opisEfektow(typ), pasuje: [...typ.pasuje], fabryczna: typ.fabryczna,
-        pasujeDoAktywnego: kolo ? zgodny && osie.some((os) => pasujeDoPojazduNaOsi[os]) : zgodny, powodNiezgodnosci: niezg,
+        pasujeDoAktywnego: kolo ? zgodny && osie.some((os) => pasujeDoPojazduNaOsi[os]) : (zgodny && !niezgSilnika), powodNiezgodnosci: niezg, ostrzezenie,
+        silnik: typ.silnik ? { masaKg: typ.silnik.masaKg, wymiary: { ...typ.silnik.wymiary }, mocowanie: typ.silnik.mocowanie, rodzajPaliwa: typ.silnik.rodzajPaliwa, obrotyMaxRpm: typ.silnik.obrotyMaxRpm, szczytNm: typ.silnik.moment.szczytNm } : null,
         masa: typ.masa || null, liftCm: typ.lift ? typ.lift.liftCm : null, fabrycznaDla: typ.fabrycznaDla ? { pojazd: typ.fabrycznaDla.pojazd, osie: [...typ.fabrycznaDla.osie] } : null,
         rozmiar: typ.opona ? { ...typ.opona.rozmiar } : (typ.felga ? { felgaCale: typ.felga.felgaCale } : null),
         paliwoRodzaj: (typ.efekty.paliwo && typ.efekty.paliwo.rodzaj) || null };   // tylko silniki: rodzaj paliwa narzucany przez część (null = bez zmiany)

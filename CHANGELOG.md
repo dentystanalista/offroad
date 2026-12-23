@@ -15,6 +15,14 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.3a – silnik jako wymienna część (dane)
+
+- Nowy moduł `silnik.js`: walidacja danych silnika w części (`masa`, `wymiary`, `srodekMasy.xMm`, `mocowanie`, `rodzajPaliwa`, `silnik{obroty, krzywa momentu, hamowanie silnikiem, gaz, spalanie jałowe}`), sekcje pojazdu `komoraSilnika` i `rozkladMasy` oraz test „czy silnik mieści się w komorze”.
+- Montaż silnika sprawdza wymiary i mocowanie (komunikat po polsku). Pojazd bez `komoraSilnika` przyjmuje tylko silnik fabryczny. Silnik fabryczny (`fabrycznaDla`) pasuje zawsze.
+- `main.js` (`zastosujSilnik`): silnik z części podmienia krzywą momentu, skrzynię (obroty jałowe), moc (× stosunek szczytowych momentów), hamowanie silnikiem, gaz, limit obwodu kół (× stosunek obrotów maksymalnych) i spalanie jałowe. Silnik fabryczny i stare silniki bez danych: bez zmian.
+- Paliwo wynika z silnika; zmiana na inny rodzaj opróżnia bak (mechanizm już był), UI dostaje `ostrzezenie` przed montażem, `powodNiezgodnosci` i skrót `silnik` w migawce.
+- Testy: `tests/silnik-1.3a.test.mjs` (10), `tests/fizyka/silnik-czesci.test.mjs` (8, w prawdziwej grze). Fizyka bez zmian (A/B 45/45 bit w bit). Masa i środek ciężkości silnika wchodzą do fizyki w 1.3b–1.3c.
+
 ## 1.2e – ekran 1000×680
 
 - Canvas z 800×600 na **1000×680**. Rozmiar i pozycja auta na ekranie (x = 400) są w jednym miejscu: nowy `ekran.js` (`EKRAN_SZEROKOSC`, `EKRAN_WYSOKOSC`, `AUTO_EKRAN_X`, `WIDOK_PRZED_AUTEM`); `index.html` ma te same wartości w atrybutach `<canvas>`.

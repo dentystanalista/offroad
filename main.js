@@ -228,6 +228,15 @@ const chmury = [
 //   Jednostki: piksele, "klatki" (1 klatka = 1/60 s)
 // =====================================================
 const statystykiAuta = pojazd.statystykiAuta;
+// SILNIK JAKO CZĘŚĆ (1.3a): dane fabryczne silnika (z pliku pojazdu) zostają w `silnikFab`; silnik z części (SG.efekty().silnik) podmienia krzywą momentu,
+// skrzynię (obroty jałowe), moc, hamowanie silnikiem, narastanie gazu, limit obwodu kół i spalanie na biegu jałowym. Silnik fabryczny = brak podmiany (zachowanie bez zmian).
+let opisPojazduAkt = pojazd;
+let silnikFab = zapamietajSilnikFab(pojazd);
+let silnikAkt = null;                    // dane silnika z części, który jest teraz zastosowany (null = fabryczny)
+function zapamietajSilnikFab(opis) {
+    const st = opis.statystykiAuta;
+    return { mocSilnika: st.mocSilnika, hamowanieSilnikiem: st.hamowanieSilnikiem, czasNarastaniaGazu: st.czasNarastaniaGazu, czasOpadaniaGazu: st.czasOpadaniaGazu, maxPredkoscObwoduKola: st.maxPredkoscObwoduKola };
+}
 
 // =====================================================
 //   STAN
@@ -360,13 +369,16 @@ function ladujPaliwo(rodzajZCzesci) {
     const wp = stan.pojazdy[aktualnyPojazd.folder] && stan.pojazdy[aktualnyPojazd.folder].paliwo;
     let litry = wp ? wp.litry : null;
     if (wp && wp.rodzaj && rodzaj && wp.rodzaj !== rodzaj) litry = 0;
-    ustawPaliwo(paliwoStan, konfPaliwa, rodzaj, litry);
+    ustawPaliwo(paliwoStan, silnikAkt && konfPaliwa ? { ...konfPaliwa, jalowyLNaH: silnikAkt.jalowyLNaH } : konfPaliwa, rodzaj, litry);
 }
 // Dla stanGracza.js (zgodność opon z pojazdem): dane zabudowy kół aktywnego pojazdu i średnica felgi na osiach (do czasu części-felg = felgi seryjne).
 function kontekstKol(pojazdId) {
     if (pojazdId !== aktualnyPojazd.folder || !zabudowaKolAkt) return null;
     const s = zabudowaKolAkt.seryjne;
     return { zabudowaKol: zabudowaKolAkt, felgaCale: s ? { przod: s.przod.felgaCale, tyl: s.tyl.felgaCale } : null };
+}
+function kontekstSilnika(pojazdId) {   // dla stanGracza.js (czy silnik mieści się w komorze): tylko aktywny, wczytany pojazd
+    return pojazdId === aktualnyPojazd.folder ? { komora: opisPojazduAkt.komoraSilnika || null } : null;
 }
 function kontekstPaliwa(pojazdId) {   // dla stanGracza.js (tankowanie, wymiana silnika): tylko aktywny, wczytany pojazd
     if (pojazdId !== aktualnyPojazd.folder || !konfPaliwa) return null;
@@ -385,9 +397,31 @@ function przeliczWygladKol(ef) {
         return { bieznik: bz, felga: { grafika: w.felgaGrafika || g.felga || null }, felgaCale: fc };
     });
 }
+// Podmiana silnika: dane = ef.silnik (silnik z części) albo null (fabryczny, z pliku pojazdu).
+function zastosujSilnik(dane) {
+    if (dane === silnikAkt) return;
+    silnikAkt = dane;
+    const st = statystykiAuta, f = silnikFab;
+    const momFab = przygotujMoment(opisPojazduAkt.momentSilnika, opisPojazduAkt.id);
+    if (dane && momFab) {     // bez krzywej fabrycznej nie ma do czego odnieść mocy: silnik z części jest wtedy ignorowany
+        momentSilnika = dane.moment;
+        const stosunekNm = dane.moment.szczytNm / momFab.szczytNm, stosunekRpm = dane.moment.obrotyMaxRpm / momFab.obrotyMaxRpm;
+        st.mocSilnika = f.mocSilnika * stosunekNm;                         // moc w szczycie momentu rośnie z szczytowym momentem (krzywa jest normalizowana)
+        st.hamowanieSilnikiem = dane.hamowanieSilnikiem;
+        st.czasNarastaniaGazu = dane.czasNarastaniaGazu; st.czasOpadaniaGazu = dane.czasOpadaniaGazu;
+        st.maxPredkoscObwoduKola = f.maxPredkoscObwoduKola * stosunekRpm;  // wyższe obroty maksymalne = proporcjonalnie wyższa prędkość kół na tym samym biegu
+    } else {
+        silnikAkt = null;
+        momentSilnika = momFab;
+        st.mocSilnika = f.mocSilnika; st.hamowanieSilnikiem = f.hamowanieSilnikiem; st.czasNarastaniaGazu = f.czasNarastaniaGazu; st.czasOpadaniaGazu = f.czasOpadaniaGazu; st.maxPredkoscObwoduKola = f.maxPredkoscObwoduKola;
+    }
+    skrzynia = przygotujSkrzynie(opisPojazduAkt.skrzynia, opisPojazduAkt.id, momentSilnika);   // obroty jałowe wynikają z krzywej silnika
+    resetujPrzekladnie(przekladnia, skrzynia);
+}
 function zastosujCzesciPojazdu() {
     const folder = aktualnyPojazd.folder, ef = SG.efekty(stan, katalogCzesci, folder);
     if (!ef) return;
+    zastosujSilnik(ef.silnik || null);
     przeliczWygladKol(ef);
     const noweOpony = [ef.opony.oponaTyl, ef.opony.oponaPrzod];
     const nowyMoment = [ef.kola.tyl.momentMnoznik, ef.kola.przod.momentMnoznik], nowyLiftPx = ef.lift.liftCm * 10 / MM_NA_PX;
@@ -646,6 +680,7 @@ function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
     nadwozieDane = nowy.nadwozie;
     grafikaAkt = nowy.grafika; zabudowaKolAkt = nowy.zabudowaKol; oponaAbs = [null, null]; momentKol = [1, 1]; liftPx = 0;   // opony z części nowego pojazdu wczytuje zastosujCzesciPojazdu
     czynnikiPojazdu = [nowy.nawierzchnieOpon.tyl, nowy.nawierzchnieOpon.przod]; przeliczCzynnikiOpon();
+    opisPojazduAkt = nowy; silnikFab = zapamietajSilnikFab(nowy); silnikAkt = null;   // nowy pojazd startuje z silnikiem fabrycznym; silnik z części nakłada zastosujCzesciPojazdu
     skrzynia = nowaSkrzynia;
     momentSilnika = nowyMoment;
     resetujPrzekladnie(przekladnia, skrzynia);
@@ -693,7 +728,7 @@ SG.podlaczDoOkna(stan, katalogCzesci, window, {
     kampania: { ids: kampania.ids, wszystkieOtwarte: wszystkieTrasyOtwarte }, opisTras: (id) => opisyTras[id] || null,
     nazwy: (id) => nazwyPojazdow[id], cenyPojazdow: ekonomia.cenyPojazdow,
     zablokowane: () => stanGry === 'jazda' ? 'Garaż i sklep są niedostępne podczas jazdy.' : null,
-    paliwoPojazdu: kontekstPaliwa, kola: kontekstKol, paliwa: tabelaPaliw, kwotyTankowania: [50, 100, 200],
+    paliwoPojazdu: kontekstPaliwa, kola: kontekstKol, silnik: kontekstSilnika, paliwa: tabelaPaliw, kwotyTankowania: [50, 100, 200],
     przed: zapiszZuzycieDoStanu,
     naprawaSilnika: () => ({ cena: ekonomia.naprawaSilnika.cena, zdrowie: ekonomia.naprawaSilnika.zdrowie, dane: daneZuzyciaSilnika }),
     po: (w) => {

@@ -61,7 +61,7 @@ export async function uruchom({ root, adres = '?nowyzapis&odblokuj', pojazd = nu
 ;return { auto, kola, s: statystykiAuta, prz: przekladnia, uszk, obc, gracz: stan,
     get stan() { return stanGry; }, set stan(v) { stanGry = v; }, powod: () => powodKonca, limit: () => limitObrotow,
     ustawTeren(mod) { aktualnyWysokoscTerenu = mod.wysokoscTerenu; ustawMetadaneTerenu(mod); przygotujTerenBezpiecznie(); },
-    folder: () => aktualnyPojazd.folder, paliwo: () => paliwoStan,
+    folder: () => aktualnyPojazd.folder, paliwo: () => paliwoStan, silnik: () => ({ moment: momentSilnika, skrzynia, konfPaliwa: paliwoStan.konf }),
     obrys: () => obrysNadwozia, przeswit: () => przeswitZmierzony(), wnikanie: () => nadwozieWynik.maxWnikanie, get kolizjeNadwozia() { return nadwozieKolizje; }, set kolizjeNadwozia(v) { nadwozieKolizje = v; } };`;
     const f = new AsyncFunction('document', 'window', 'requestAnimationFrame', 'performance', 'Image', 'fetch', 'location', 'CustomEvent', '__imp', '__impDyn', '__BAZA', kod + dodatek);
     const api = await f(dokument, okno, (fn) => { raf = fn; }, { now: () => 0 }, Obraz, fetchAtrapa,
