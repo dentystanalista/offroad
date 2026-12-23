@@ -122,7 +122,7 @@ body {
 
     display: flex;
 
-    width: min(100%, calc(100dvh * (1000 / 680)));
+    width: min(100%, 1000, calc(100dvh * (1000 / 680)));
 
     aspect-ratio: 1000 / 680;
 
