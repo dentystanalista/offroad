@@ -67,6 +67,12 @@ test('efekty: silnik z części podaje dane; fabryczny (wirtualny i część fab
     assert.ok(SG.zamontuj(s, k, 'P1', SG.kup(s, k, 'fab').instancjaId, opcje(komora)).ok); assert.equal(SG.efekty(s, k, 'P1').silnik, null);
     assert.ok(SG.zamontuj(s, k, 'P1', SG.kup(s, k, 'e1').instancjaId, opcje(komora)).ok); assert.equal(SG.efekty(s, k, 'P1').silnik.masaKg, 92);
 });
+test('efekty: masa silnika fabrycznego z katalogu (null, gdy pojazd nie ma takiej części)', () => {
+    const k = katalogZ([silnikCz({ id: 'fab', masa: 80, fabrycznaDla: { pojazd: 'P1', osie: [] } }), silnikCz()]);
+    const s = SG.nowyStanGracza({ monety: 1e6, pojazdStartowy: 'P1' });
+    assert.equal(SG.efekty(s, k, 'P1').silnikMasaFabrycznaKg, 80);
+    assert.equal(SG.efekty(SG.nowyStanGracza({ monety: 1, pojazdStartowy: 'P2' }), k, 'P2').silnikMasaFabrycznaKg, null);
+});
 test('migawka dla UI: powód niezgodności, ostrzeżenie o zmianie paliwa i skrót silnika', () => {
     const k = katalogZ([silnikCz({ id: 'diesel', rodzajPaliwa: 'diesel' }), silnikCz({ id: 'duzy', wymiary: { dlugoscMm: 700, szerokoscMm: 600, wysokoscMm: 640 } })]);
     const s = SG.nowyStanGracza({ monety: 1e6, pojazdStartowy: 'P1' });

@@ -232,10 +232,12 @@ const statystykiAuta = pojazd.statystykiAuta;
 // skrzynię (obroty jałowe), moc, hamowanie silnikiem, narastanie gazu, limit obwodu kół i spalanie na biegu jałowym. Silnik fabryczny = brak podmiany (zachowanie bez zmian).
 let opisPojazduAkt = pojazd;
 let silnikFab = zapamietajSilnikFab(pojazd);
+const KG_NA_JEDNOSTKE_MASY = 650 / 3.8;   // jednostka masy gry: 650 kg = 3,8 (jeden przelicznik dla wszystkich pojazdów)
+let silnikMasaAkt = null;                // masa silnika fabrycznego użyta do wyznaczenia różnicy masy (null = bez zmiany masy)
 let silnikAkt = null;                    // dane silnika z części, który jest teraz zastosowany (null = fabryczny)
 function zapamietajSilnikFab(opis) {
     const st = opis.statystykiAuta;
-    return { mocSilnika: st.mocSilnika, hamowanieSilnikiem: st.hamowanieSilnikiem, czasNarastaniaGazu: st.czasNarastaniaGazu, czasOpadaniaGazu: st.czasOpadaniaGazu, maxPredkoscObwoduKola: st.maxPredkoscObwoduKola };
+    return { masa: st.masa, momentBezwladnosci: st.momentBezwladnosci, mocSilnika: st.mocSilnika, hamowanieSilnikiem: st.hamowanieSilnikiem, czasNarastaniaGazu: st.czasNarastaniaGazu, czasOpadaniaGazu: st.czasOpadaniaGazu, maxPredkoscObwoduKola: st.maxPredkoscObwoduKola };
 }
 
 // =====================================================
@@ -398,9 +400,10 @@ function przeliczWygladKol(ef) {
     });
 }
 // Podmiana silnika: dane = ef.silnik (silnik z części) albo null (fabryczny, z pliku pojazdu).
-function zastosujSilnik(dane) {
-    if (dane === silnikAkt) return;
-    silnikAkt = dane;
+function zastosujSilnik(dane, masaFabKg = null) {
+    const masaFabEf = dane && masaFabKg !== null ? masaFabKg : null;
+    if (dane === silnikAkt && masaFabEf === silnikMasaAkt) return;
+    silnikAkt = dane; silnikMasaAkt = masaFabEf;
     const st = statystykiAuta, f = silnikFab;
     const momFab = przygotujMoment(opisPojazduAkt.momentSilnika, opisPojazduAkt.id);
     if (dane && momFab) {     // bez krzywej fabrycznej nie ma do czego odnieść mocy: silnik z części jest wtedy ignorowany
@@ -410,18 +413,23 @@ function zastosujSilnik(dane) {
         st.hamowanieSilnikiem = dane.hamowanieSilnikiem;
         st.czasNarastaniaGazu = dane.czasNarastaniaGazu; st.czasOpadaniaGazu = dane.czasOpadaniaGazu;
         st.maxPredkoscObwoduKola = f.maxPredkoscObwoduKola * stosunekRpm;  // wyższe obroty maksymalne = proporcjonalnie wyższa prędkość kół na tym samym biegu
+        // masa (1.3b): różnica mas silników zmienia masę całkowitą; moment bezwładności nadwozia rośnie proporcjonalnie (rozkład masy: 1.3c)
+        const dm = masaFabEf === null ? 0 : (dane.masaKg - masaFabEf) / KG_NA_JEDNOSTKE_MASY;
+        st.masa = f.masa + dm; st.momentBezwladnosci = f.momentBezwladnosci * (st.masa / f.masa);
     } else {
-        silnikAkt = null;
+        silnikAkt = null; silnikMasaAkt = null;
+        st.masa = f.masa; st.momentBezwladnosci = f.momentBezwladnosci;
         momentSilnika = momFab;
         st.mocSilnika = f.mocSilnika; st.hamowanieSilnikiem = f.hamowanieSilnikiem; st.czasNarastaniaGazu = f.czasNarastaniaGazu; st.czasOpadaniaGazu = f.czasOpadaniaGazu; st.maxPredkoscObwoduKola = f.maxPredkoscObwoduKola;
     }
     skrzynia = przygotujSkrzynie(opisPojazduAkt.skrzynia, opisPojazduAkt.id, momentSilnika);   // obroty jałowe wynikają z krzywej silnika
     resetujPrzekladnie(przekladnia, skrzynia);
+    ustawObciazeniaPojazdu();
 }
 function zastosujCzesciPojazdu() {
     const folder = aktualnyPojazd.folder, ef = SG.efekty(stan, katalogCzesci, folder);
     if (!ef) return;
-    zastosujSilnik(ef.silnik || null);
+    zastosujSilnik(ef.silnik || null, ef.silnikMasaFabrycznaKg);
     przeliczWygladKol(ef);
     const noweOpony = [ef.opony.oponaTyl, ef.opony.oponaPrzod];
     const nowyMoment = [ef.kola.tyl.momentMnoznik, ef.kola.przod.momentMnoznik], nowyLiftPx = ef.lift.liftCm * 10 / MM_NA_PX;
@@ -680,7 +688,7 @@ function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
     nadwozieDane = nowy.nadwozie;
     grafikaAkt = nowy.grafika; zabudowaKolAkt = nowy.zabudowaKol; oponaAbs = [null, null]; momentKol = [1, 1]; liftPx = 0;   // opony z części nowego pojazdu wczytuje zastosujCzesciPojazdu
     czynnikiPojazdu = [nowy.nawierzchnieOpon.tyl, nowy.nawierzchnieOpon.przod]; przeliczCzynnikiOpon();
-    opisPojazduAkt = nowy; silnikFab = zapamietajSilnikFab(nowy); silnikAkt = null;   // nowy pojazd startuje z silnikiem fabrycznym; silnik z części nakłada zastosujCzesciPojazdu
+    opisPojazduAkt = nowy; silnikFab = zapamietajSilnikFab(nowy); silnikAkt = null; silnikMasaAkt = null;   // nowy pojazd startuje z silnikiem fabrycznym; silnik z części nakłada zastosujCzesciPojazdu
     skrzynia = nowaSkrzynia;
     momentSilnika = nowyMoment;
     resetujPrzekladnie(przekladnia, skrzynia);

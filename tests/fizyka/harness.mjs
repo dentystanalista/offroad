@@ -58,7 +58,7 @@ export async function uruchom({ root, adres = '?nowyzapis&odblokuj', pojazd = nu
     const wyciszone = { log: console.log, warn: console.warn, error: console.error };
     console.warn = noop; console.error = noop; console.log = noop;
     const dodatek = `
-;return { auto, kola, s: statystykiAuta, prz: przekladnia, uszk, obc, gracz: stan,
+;return { auto, kola, obc, s: statystykiAuta, prz: przekladnia, uszk, obc, gracz: stan,
     get stan() { return stanGry; }, set stan(v) { stanGry = v; }, powod: () => powodKonca, limit: () => limitObrotow,
     ustawTeren(mod) { aktualnyWysokoscTerenu = mod.wysokoscTerenu; ustawMetadaneTerenu(mod); przygotujTerenBezpiecznie(); },
     folder: () => aktualnyPojazd.folder, paliwo: () => paliwoStan, silnik: () => ({ moment: momentSilnika, skrzynia, konfPaliwa: paliwoStan.konf }),

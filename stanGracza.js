@@ -617,6 +617,10 @@ export function efekty(stan, katalog, pojazdId) {
     // Silnik (1.3a): dane silnika z części; null = silnik fabryczny (wirtualny albo część `fabrycznaDla` tego pojazdu) albo stary silnik bez danych → rdzeń zostaje przy danych z pliku pojazdu.
     const sil = typZamontowany(stan, katalog, pojazdId, 'silnik');
     wynik.silnik = sil && sil.silnik && !sil.fabryczna && !(sil.fabrycznaDla && sil.fabrycznaDla.pojazd === pojazdId) ? sil.silnik : null;
+    // masa silnika fabrycznego (do wyznaczenia różnicy masy względem fabrycznej konfiguracji; null = brak takiej części w katalogu → masa silnika nie zmienia masy pojazdu)
+    let masaFab = null;
+    for (const t of katalog.typy.values()) if (t.slot === 'silnik' && t.silnik && t.fabrycznaDla && t.fabrycznaDla.pojazd === pojazdId) { masaFab = t.silnik.masaKg; break; }
+    wynik.silnikMasaFabrycznaKg = masaFab;
     return wynik;
 }
 

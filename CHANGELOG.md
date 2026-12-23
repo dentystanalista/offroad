@@ -15,6 +15,12 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.3b – masa silnika w fizyce
+
+- Silnik z części zmienia masę pojazdu o różnicę względem silnika fabrycznego z katalogu (`fabrycznaDla`): kg / (650/3,8) = jednostki masy gry. Moment bezwładności nadwozia rośnie proporcjonalnie do masy (symetrycznie; rozkład względem osi dochodzi w 1.3c). Obciążenie statyczne kół (`obciazenia.js`) liczone z nowej masy.
+- Brak silnika fabrycznego w katalogu = masa pojazdu bez zmian. Silnik fabryczny i stare silniki: bez zmian (A/B bit w bit).
+- Sprężyny i tłumiki nie są skalowane automatycznie: cięższy silnik oznacza niższe zawieszenie, dostrojenie zostaje po stronie JSON-ów.
+
 ## 1.3a – silnik jako wymienna część (dane)
 
 - Nowy moduł `silnik.js`: walidacja danych silnika w części (`masa`, `wymiary`, `srodekMasy.xMm`, `mocowanie`, `rodzajPaliwa`, `silnik{obroty, krzywa momentu, hamowanie silnikiem, gaz, spalanie jałowe}`), sekcje pojazdu `komoraSilnika` i `rozkladMasy` oraz test „czy silnik mieści się w komorze”.
