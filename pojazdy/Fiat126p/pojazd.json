@@ -25,6 +25,14 @@
 	  "przeswit": 15,
 	  "obrys": [[-50, 0],[50,0], [0,15]]
   },
+"komoraSilnika": {
+  "maxDlugoscMm": 570,
+  "maxSzerokoscMm": 620,
+  "maxWysokoscMm": 650,
+  "mocowanie": ["samochodowe"],
+  "polozenieXMm": -1150
+},
+"rozkladMasy": { "tylProc": 60 },
   "silnik": {
     "mocSilnika": 0.049,
     "maxPredkoscWPrzod": 33,
