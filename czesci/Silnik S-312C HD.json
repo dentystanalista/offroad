@@ -1,0 +1,38 @@
+{
+  "id": "silnik_ursus_s312c_hd",
+  "kod": "ENG-C330-HD",
+  "slot": "silnik",
+  "nazwa": "Silnik S-312C HD (po remoncie)",
+  "klasa": "hd",
+  "cena": 1950,
+  "zlom": 250,
+  "pasuje": ["*"],
+  "opis": "Dopieszczona jednostka dwucylindrowa ze zwiększoną wytrzymałością i mocniejszym ciągiem na średnich obrotach.",
+  "masa": 270,
+  "wymiary": { "dlugoscMm": 725, "szerokoscMm": 585, "wysokoscMm": 865 },
+  "srodekMasy": { "xMm": 20 },
+  "mocowanie": "ciagnikowe",
+  "rodzajPaliwa": "diesel",
+  "silnik": {
+    "obrotyMaxRpm": 2250,
+    "obrotyJaloweRpm": 500,
+    "momentSilnika": [
+      [400, 56],
+      [600, 68],
+      [800, 90],
+      [1000, 96],
+      [1200, 102],
+      [1400, 108],
+      [1600, 114],
+      [1800, 114],
+      [2000, 112],
+      [2250, 0]
+    ],
+    "hamowanieSilnikiem": 0.12,
+    "czasNarastaniaGazu": 1.85,
+    "czasOpadaniaGazu": 1.9,
+    "jalowyLNaH": 1.25
+  },
+  "efekty": { "wytrzymalosc": 1.35 },
+  "grafika": "czesci/grafiki/silnik_hd.png"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "silnik_samurai_10_seria",
+  "kod": "ENG-SAM-10",
+  "slot": "silnik",
+  "nazwa": "Silnik 1.0 SOHC (F10A)",
+  "klasa": "seria",
+  "cena": 850,
+  "zlom": 110,
+  "pasuje": ["*"],
+  "opis": "Lekka jednostka o skromnym apetycie na paliwo do spokojnego podjeżdżania.",
+  "masa": 78,
+  "wymiary": { "dlugoscMm": 510, "szerokoscMm": 570, "wysokoscMm": 610 },
+  "srodekMasy": { "xMm": 10 },
+  "mocowanie": "samochodowe",
+  "rodzajPaliwa": "benzyna",
+  "silnik": {
+    "obrotyMaxRpm": 6000,
+    "obrotyJaloweRpm": 850,
+    "momentSilnika": [[700, 0], [850, 52], [2000, 65], [3500, 73], [5500, 62], [6000, 0]],
+    "hamowanieSilnikiem": 0.35,
+    "czasNarastaniaGazu": 1.1,
+    "czasOpadaniaGazu": 0.55,
+    "jalowyLNaH": 0.75
+  },
+  "efekty": { "wytrzymalosc": 1.0 },
+  "grafika": "czesci/grafiki/silnik_seria.png"
+}

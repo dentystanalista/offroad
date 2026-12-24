@@ -1,0 +1,42 @@
+{
+  "id": "silnik_fabryczny_fiat126p",
+  "kod": "ENG-FAB-126",
+  "slot": "silnik",
+  "nazwa": "Silnik fabryczny Fiat 126p (652 cm³)",
+  "klasa": "seria",
+  "cena": 900,
+  "zlom": 110,
+  "pasuje": ["*"],
+  "opis": "Chłodzony powietrzem dwucylindrowy bokser montowany seryjnie z tyłu.",
+  "masa": 62,
+  "wymiary": { "dlugoscMm": 450, "szerokoscMm": 520, "wysokoscMm": 540 },
+  "srodekMasy": { "xMm": -15 },
+  "mocowanie": "samochodowe",
+  "rodzajPaliwa": "benzyna",
+  "silnik": {
+    "obrotyMaxRpm": 5000,
+    "obrotyJaloweRpm": 850,
+    "momentSilnika": [
+      [700, 0],
+      [800, 18.5],
+      [1000, 29],
+      [1500, 32.5],
+      [2000, 35],
+      [2500, 36.5],
+      [3000, 37],
+      [3500, 36],
+      [4000, 34.5],
+      [4500, 32.5],
+      [4800, 30],
+      [4900, 29],
+      [5000, 0]
+    ],
+    "hamowanieSilnikiem": 0.2,
+    "czasNarastaniaGazu": 1,
+    "czasOpadaniaGazu": 0.5,
+    "jalowyLNaH": 0.7
+  },
+  "efekty": { "wytrzymalosc": 1.0 },
+  "grafika": "czesci/grafiki/silnik_seria.png",
+  "fabrycznaDla": { "pojazd": "Fiat126p", "osie": [] }
+}

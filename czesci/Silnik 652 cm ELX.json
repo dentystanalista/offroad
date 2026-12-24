@@ -1,0 +1,27 @@
+{
+  "id": "silnik_fiat_652_elx",
+  "kod": "ENG-126-ELX",
+  "slot": "silnik",
+  "nazwa": "Silnik 652 cm³ ELX (wtrysk/katalizator)",
+  "klasa": "seria",
+  "cena": 1050,
+  "zlom": 130,
+  "pasuje": ["*"],
+  "opis": "Usprawniona wersja seryjnego dwucylindrowca o równiejszej pracy na biegu jałowym.",
+  "masa": 64,
+  "wymiary": { "dlugoscMm": 460, "szerokoscMm": 530, "wysokoscMm": 550 },
+  "srodekMasy": { "xMm": -15 },
+  "mocowanie": "samochodowe",
+  "rodzajPaliwa": "benzyna",
+  "silnik": {
+    "obrotyMaxRpm": 5200,
+    "obrotyJaloweRpm": 800,
+    "momentSilnika": [[700, 0], [850, 24], [1500, 34], [2500, 38.5], [3200, 41], [4500, 35], [5200, 0]],
+    "hamowanieSilnikiem": 0.22,
+    "czasNarastaniaGazu": 0.9,
+    "czasOpadaniaGazu": 0.45,
+    "jalowyLNaH": 0.65
+  },
+  "efekty": { "wytrzymalosc": 1.1 },
+  "grafika": "czesci/grafiki/silnik_seria.png"
+}

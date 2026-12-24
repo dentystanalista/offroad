@@ -1,0 +1,39 @@
+{
+  "id": "silnik_fabryczny_ursusc330",
+  "kod": "ENG-FAB-C330",
+  "slot": "silnik",
+  "nazwa": "Silnik fabryczny Ursus C-330 (S-312C)",
+  "klasa": "seria",
+  "cena": 1400,
+  "zlom": 180,
+  "pasuje": ["*"],
+  "opis": "Dwucylindrowy, wysokoprężny silnik ciągnikowy o dużym momencie od niskich obrotów.",
+  "masa": 265,
+  "wymiary": { "dlugoscMm": 720, "szerokoscMm": 580, "wysokoscMm": 860 },
+  "srodekMasy": { "xMm": 20 },
+  "mocowanie": "ciagnikowe",
+  "rodzajPaliwa": "diesel",
+  "silnik": {
+    "obrotyMaxRpm": 2200,
+    "obrotyJaloweRpm": 500,
+    "momentSilnika": [
+      [400, 50],
+      [600, 60],
+      [800, 80],
+      [1000, 85],
+      [1200, 90],
+      [1400, 95],
+      [1600, 100],
+      [1800, 100],
+      [2000, 100],
+      [2200, 90]
+    ],
+    "hamowanieSilnikiem": 0.1,
+    "czasNarastaniaGazu": 2,
+    "czasOpadaniaGazu": 2,
+    "jalowyLNaH": 1.2
+  },
+  "efekty": { "wytrzymalosc": 1.0 },
+  "grafika": "czesci/grafiki/silnik_hd.png",
+  "fabrycznaDla": { "pojazd": "UrsusC330", "osie": [] }
+}

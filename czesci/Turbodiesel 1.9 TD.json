@@ -1,0 +1,27 @@
+{
+  "id": "silnik_19_td_hd",
+  "kod": "ENG-TD-19",
+  "slot": "silnik",
+  "nazwa": "Turbodiesel 1.9 TD Swap",
+  "klasa": "hd",
+  "cena": 1900,
+  "zlom": 250,
+  "pasuje": ["*"],
+  "opis": "Ciężki żeliwny blok z mocnym ciągiem od dołu i wolniejszym zejściem z obrotów.",
+  "masa": 152,
+  "wymiary": { "dlugoscMm": 660, "szerokoscMm": 670, "wysokoscMm": 710 },
+  "srodekMasy": { "xMm": 35 },
+  "mocowanie": "samochodowe",
+  "rodzajPaliwa": "diesel",
+  "silnik": {
+    "obrotyMaxRpm": 4800,
+    "obrotyJaloweRpm": 850,
+    "momentSilnika": [[700, 0], [850, 115], [1800, 165], [2400, 185], [4200, 130], [4800, 0]],
+    "hamowanieSilnikiem": 0.75,
+    "czasNarastaniaGazu": 1.4,
+    "czasOpadaniaGazu": 0.85,
+    "jalowyLNaH": 0.8
+  },
+  "efekty": { "wytrzymalosc": 1.3 },
+  "grafika": "czesci/grafiki/silnik_hd.png"
+}

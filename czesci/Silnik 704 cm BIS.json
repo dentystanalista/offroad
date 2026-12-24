@@ -1,0 +1,27 @@
+{
+  "id": "silnik_fiat_704_bis",
+  "kod": "ENG-126-BIS",
+  "slot": "silnik",
+  "nazwa": "Silnik 704 cm³ BIS (chłodzony cieczą)",
+  "klasa": "hd",
+  "cena": 1450,
+  "zlom": 190,
+  "pasuje": ["*"],
+  "opis": "Poziomy blok chłodzony cieczą z nieco lepszą kulturą pracy i wyższym momentem.",
+  "masa": 74,
+  "wymiary": { "dlugoscMm": 520, "szerokoscMm": 580, "wysokoscMm": 520 },
+  "srodekMasy": { "xMm": -20 },
+  "mocowanie": "samochodowe",
+  "rodzajPaliwa": "benzyna",
+  "silnik": {
+    "obrotyMaxRpm": 5400,
+    "obrotyJaloweRpm": 850,
+    "momentSilnika": [[700, 0], [850, 28], [1500, 40], [2800, 47], [3800, 44], [5000, 36], [5400, 0]],
+    "hamowanieSilnikiem": 0.25,
+    "czasNarastaniaGazu": 0.9,
+    "czasOpadaniaGazu": 0.45,
+    "jalowyLNaH": 0.72
+  },
+  "efekty": { "wytrzymalosc": 1.2 },
+  "grafika": "czesci/grafiki/silnik_hd.png"
+}
