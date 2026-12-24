@@ -23,7 +23,10 @@ function przygotuj(wlaczone) {
         baza({ id: 'c_ciezki', nazwa: 'Ciężki', masa: 160, srodekMasy: { xMm: 40 } }),
         baza({ id: 'c_ciezki_tyl', nazwa: 'Ciężki, ale przesunięty do tyłu', masa: 160, srodekMasy: { xMm: -300 } })];
     for (const s of silniki) fs.writeFileSync(path.join(tmp, 'czesci', s.id + '.json'), JSON.stringify(s));
-    const kat = path.join(tmp, 'czesci', 'katalog.json'); const kj = JSON.parse(fs.readFileSync(kat, 'utf8')); kj.czesci.push(...silniki.map((s) => s.id)); fs.writeFileSync(kat, JSON.stringify(kj));
+    const kat = path.join(tmp, 'czesci', 'katalog.json'); const kj = JSON.parse(fs.readFileSync(kat, 'utf8'));
+// test ma własne silniki (w tym fabryczny Samuraja): prawdziwe silniki Samuraja z repo wyrzucamy z katalogu kopii, żeby nie mieszały się z testowymi
+kj.czesci = kj.czesci.filter((id) => { try { const c = JSON.parse(fs.readFileSync(path.join(tmp, 'czesci', id + '.json'), 'utf8')); return !(c.slot === 'silnik' && c.fabrycznaDla && c.fabrycznaDla.pojazd === 'samurai'); } catch { return true; } });
+kj.czesci.push(...silniki.map((s) => s.id)); fs.writeFileSync(kat, JSON.stringify(kj));
     return tmp;
 }
 const start = (tmp) => uruchom({ root: tmp, pojazd: 'samurai', teren: path.join(tmp, 'plaski.mjs'), adres: '?nowyzapis&odblokuj&monety=100000', pojazdyZrodlo: null });

@@ -1,0 +1,43 @@
+{
+  "id": "silnik_fabryczny_samurai",
+  "kod": "ENG-FAB-SAM",
+  "slot": "silnik",
+  "nazwa": "Silnik fabryczny Suzuki Samurai (G13BA)",
+  "klasa": "seria",
+  "cena": 1100,
+  "zlom": 130,
+  "pasuje": ["*"],
+  "opis": "Fabryczna jednostka montowana seryjnie w terenie.",
+  "masa": 92,
+  "wymiary": { "dlugoscMm": 560, "szerokoscMm": 600, "wysokoscMm": 640 },
+  "srodekMasy": { "xMm": 15 },
+  "mocowanie": "samochodowe",
+  "rodzajPaliwa": "benzyna",
+  "silnik": {
+    "obrotyMaxRpm": 6500,
+    "obrotyJaloweRpm": 850,
+    "momentSilnika": [
+      [700, 0],
+      [850, 70],
+      [1000, 76],
+      [1500, 85],
+      [2000, 91],
+      [2500, 96],
+      [3000, 99],
+      [3500, 100],
+      [4000, 98],
+      [4500, 95],
+      [5000, 90],
+      [5500, 86],
+      [6000, 81.2],
+      [6500, 0]
+    ],
+    "hamowanieSilnikiem": 0.5,
+    "czasNarastaniaGazu": 1,
+    "czasOpadaniaGazu": 0.5,
+    "jalowyLNaH": 0.9
+  },
+  "efekty": { "wytrzymalosc": 1.0 },
+  "grafika": "czesci/grafiki/silnik_seria.png",
+  "fabrycznaDla": { "pojazd": "samurai", "osie": [] }
+}

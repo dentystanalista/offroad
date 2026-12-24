@@ -23,7 +23,10 @@ const silniki = [
     czesc({ id: 'test_diesel', nazwa: 'Diesel', rodzajPaliwa: 'diesel', silnik: { obrotyMaxRpm: 4200, obrotyJaloweRpm: 800, momentSilnika: [[800, 100], [1800, 190], [3000, 170], [4200, 0]], ...wlasny } })
 ];
 for (const s of silniki) fs.writeFileSync(path.join(tmp, 'czesci', s.id + '.json'), JSON.stringify(s));
-const kat = path.join(tmp, 'czesci', 'katalog.json'); const kj = JSON.parse(fs.readFileSync(kat, 'utf8')); kj.czesci.push(...silniki.map((s) => s.id)); fs.writeFileSync(kat, JSON.stringify(kj));
+const kat = path.join(tmp, 'czesci', 'katalog.json'); const kj = JSON.parse(fs.readFileSync(kat, 'utf8'));
+// test ma własne silniki (w tym fabryczny Samuraja): prawdziwe silniki Samuraja z repo wyrzucamy z katalogu kopii, żeby nie mieszały się z testowymi
+kj.czesci = kj.czesci.filter((id) => { try { const c = JSON.parse(fs.readFileSync(path.join(tmp, 'czesci', id + '.json'), 'utf8')); return !(c.slot === 'silnik' && c.fabrycznaDla && c.fabrycznaDla.pojazd === 'samurai'); } catch { return true; } });
+kj.czesci.push(...silniki.map((s) => s.id)); fs.writeFileSync(kat, JSON.stringify(kj));
 const start = () => uruchom({ root: tmp, pojazd: 'samurai', teren: path.join(tmp, 'plaski.mjs'), adres: '?nowyzapis&odblokuj&monety=100000' });
 async function wMenu(h) { h.klawisz('Escape', true); h.klawisz('Escape', false); h.klatka(); await h.czekaj(); }
 async function kup(h, id) { h.zdarzenie('gra:zadanie', { typ: 'kup', czescId: id }); await h.czekaj(); return Object.values(h.api.gracz.instancje).filter((i) => i.typId === id && !i.zamontowanaW).pop().id; }

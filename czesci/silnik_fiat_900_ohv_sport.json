@@ -1,0 +1,27 @@
+{
+  "id": "silnik_fiat_900_ohv_sport",
+  "kod": "ENG-900-OHV",
+  "slot": "silnik",
+  "nazwa": "Silnik 0.9 OHV Swap (Cinquecento)",
+  "klasa": "sport",
+  "cena": 1950,
+  "zlom": 260,
+  "pasuje": ["*"],
+  "opis": "Czterocylindrowy maluch po swapie: znacznie żywsza reakcja i więcej mocy na górze.",
+  "masa": 82,
+  "wymiary": { "dlugoscMm": 550, "szerokoscMm": 590, "wysokoscMm": 620 },
+  "srodekMasy": { "xMm": -10 },
+  "mocowanie": "samochodowe",
+  "rodzajPaliwa": "benzyna",
+  "silnik": {
+    "obrotyMaxRpm": 6200,
+    "obrotyJaloweRpm": 900,
+    "momentSilnika": [[750, 0], [900, 42], [2000, 58], [3200, 65], [4500, 60], [5800, 48], [6200, 0]],
+    "hamowanieSilnikiem": 0.3,
+    "czasNarastaniaGazu": 0.75,
+    "czasOpadaniaGazu": 0.4,
+    "jalowyLNaH": 0.8
+  },
+  "efekty": { "wytrzymalosc": 0.9 },
+  "grafika": "czesci/grafiki/silnik_seria.png"
+}
