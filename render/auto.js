@@ -18,7 +18,7 @@ export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE
     const wys = wymiaryNadwozia.wysokosc;
 
     if (imgAuto.complete) {
-        ctx.drawImage(imgAuto, -szer / 2 + wymiaryNadwozia.przesuniecieX, -wys + wymiaryNadwozia.przesuniecieY, szer, wys);
+        ctx.drawImage(imgAuto, -szer / 2 + wymiaryNadwozia.przesuniecieX - s.srodekCiezkosciX, -wys + wymiaryNadwozia.przesuniecieY, szer, wys);
     } else {
         ctx.fillStyle = '#ff4757';
         ctx.fillRect(-26, -8, 52, 20);
@@ -30,8 +30,9 @@ export function rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE
     // =====================================================
     for (let ik = 0; ik < kola.length; ik++) {
         const k = kola[ik];
-        const mocowanieX = AUTO_EKRAN_X + k.strona * s.rozstawKol * cos;
-        const mocowanieY = auto.y + k.strona * s.rozstawKol * sin;
+        const ramie = k.strona * s.rozstawKol - s.srodekCiezkosciX;   // od środka ciężkości (patrz main.js)
+        const mocowanieX = AUTO_EKRAN_X + ramie * cos;
+        const mocowanieY = auto.y + ramie * sin;
         const kolo_sx = AUTO_EKRAN_X + (k.x - auto.x);
 
         // Rysujemy linie amortyzatorów

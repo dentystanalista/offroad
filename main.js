@@ -13,6 +13,7 @@ import { zbudujObrys } from './nadwozie.js';
 import { PARAMETRY_OPONY, MM_NA_PX } from './kola.js';
 import { utworzEkonomie, obliczPremie, obliczBonusTrasy } from './ekonomia.js';
 import { utworzTabeleNawierzchni, nawierzchniaPoprawna, NAWIERZCHNIA_REF, pomnozCzynnikiOpony } from './nawierzchnie.js';
+import { policzSrodekCiezkosci } from './silnik.js';
 import { przygotujPaliwo, utworzTabelePaliw, nowyStanPaliwa, ustawPaliwo, ustawMnoznikPaliwa, ustawTabelePaliw, rozpocznijPrzejazdPaliwo, przetworzPaliwo, dolejPaliwo, danePaliwa } from './paliwo.js';
 import { uruchomDzwiek, aktualizujDzwiek, zatrzymajDzwiek, przelaczWyciszenie } from './dzwiek.js';
 
@@ -90,7 +91,9 @@ const przekladnia = nowyStanPrzekladni(skrzynia);
 // podstawa do ustalania progów uszkodzeń. Nie wpływa na fizykę.
 const obc = nowyRejestrObciazen(2);
 function ustawObciazeniaPojazdu() {
-    ustawObciazenieStatyczne(obc, statystykiAuta.masa, statystykiAuta.grawitacja);
+    const R = statystykiAuta.rozstawKol, xCM = statystykiAuta.srodekCiezkosciX;
+    // udział osi w obciążeniu statycznym wynika z położenia środka ciężkości: tył = (R − xCM) / 2R, przód = (R + xCM) / 2R (0 = po połowie, jak przed 1.3c)
+    ustawObciazenieStatyczne(obc, statystykiAuta.masa, statystykiAuta.grawitacja, xCM !== 0 ? [(R - xCM) / (2 * R), (R + xCM) / (2 * R)] : null);
     for (let i = 0; i < obc.liczbaKol; i++) { const k = kola[i]; obc.hamulecSila[i] = statystykiAuta.silaHamowania * k.p.udzialHamowania; }
 }
 const obcKontekst = { x: 0, y: 0, vx_kmh: 0, vy: 0, kat_deg: 0, nachylenie_terenu: 0, gaz: 0, wsteczny: 0, hamulec: 0, bieg: 0, reduktor: false, przerwa: 0, automat: 0, obroty: 0, rpm: 0, moment: 0, kola_na_ziemi: 0, dach_licznik: 0 };
@@ -230,6 +233,10 @@ const chmury = [
 const statystykiAuta = pojazd.statystykiAuta;
 // SILNIK JAKO CZĘŚĆ (1.3a): dane fabryczne silnika (z pliku pojazdu) zostają w `silnikFab`; silnik z części (SG.efekty().silnik) podmienia krzywą momentu,
 // skrzynię (obroty jałowe), moc, hamowanie silnikiem, narastanie gazu, limit obwodu kół i spalanie na biegu jałowym. Silnik fabryczny = brak podmiany (zachowanie bez zmian).
+// ŚRODEK CIĘŻKOŚCI (1.3c): `auto.x, auto.y` to środek CIĘŻKOŚCI. Środek GEOMETRYCZNY (środek rozstawu osi) leży o `statystykiAuta.srodekCiezkosciX` px
+// za/przed nim: dodatnie = środek ciężkości jest przed środkiem geometrycznym (w stronę przodu). Mocowania kół są więc w odległości strona·rozstawKol − srodekCiezkosciX od
+// środka ciężkości, a rysunek, obrys i dach (zdefiniowane względem środka geometrycznego) przesuwa się o −srodekCiezkosciX. Wartość 0 = zachowanie sprzed 1.3c.
+statystykiAuta.srodekCiezkosciX = 0;
 let opisPojazduAkt = pojazd;
 let silnikFab = zapamietajSilnikFab(pojazd);
 const KG_NA_JEDNOSTKE_MASY = 650 / 3.8;   // jednostka masy gry: 650 kg = 3,8 (jeden przelicznik dla wszystkich pojazdów)
@@ -302,6 +309,7 @@ function przeliczParametryKol() {
     const tyl = zbudujParametryOsi('tyl'), przod = zbudujParametryOsi('przod');
     for (const k of kola) { k.p = k.strona < 0 ? tyl : przod; k.pBaza = k.p; }
     obrysNadwozia = zbudujObrys(nadwozieDane, statystykiAuta, [zbudujParametryOsi('tyl', true), zbudujParametryOsi('przod', true)], null);
+    if (statystykiAuta.srodekCiezkosciX !== 0) { const dx = statystykiAuta.srodekCiezkosciX; obrysNadwozia = { ...obrysNadwozia, punkty: obrysNadwozia.punkty.map(([x, y]) => [x - dx, y]), probki: obrysNadwozia.probki.map(([x, y]) => [x - dx, y]) }; }   // obrys jest zbudowany wokół środka geometrycznego
     if (liftPx > 0) obrysNadwozia = { ...obrysNadwozia, punkty: obrysNadwozia.punkty.map(([x, y]) => [x, y - liftPx]), probki: obrysNadwozia.probki.map(([x, y]) => [x, y - liftPx]), przeswit: obrysNadwozia.przeswit + liftPx };   // zestaw podnoszący: obrys wyżej   // bryła nadwozia liczona dla kół SERYJNYCH (bez zużycia, montażu i opon z części): większe koła podnoszą auto, więc rośnie realny prześwit
     wspUszkodzen.fill(1); wspOpon.fill(1); montazZastosowany.fill(-1);   // parametry bazowe = brak zużycia (i do ponownego nałożenia montażu)
 }
@@ -380,7 +388,8 @@ function kontekstKol(pojazdId) {
     return { zabudowaKol: zabudowaKolAkt, felgaCale: s ? { przod: s.przod.felgaCale, tyl: s.tyl.felgaCale } : null };
 }
 function kontekstSilnika(pojazdId) {   // dla stanGracza.js (czy silnik mieści się w komorze): tylko aktywny, wczytany pojazd
-    return pojazdId === aktualnyPojazd.folder ? { komora: opisPojazduAkt.komoraSilnika || null } : null;
+    return pojazdId === aktualnyPojazd.folder ? { komora: opisPojazduAkt.komoraSilnika || null, rozkladMasy: opisPojazduAkt.rozkladMasy || null,
+        R: statystykiAuta.rozstawKol, M: silnikFab.masa, I: silnikFab.momentBezwladnosci, kgNaJednostke: KG_NA_JEDNOSTKE_MASY, mmNaPx: MM_NA_PX } : null;
 }
 function kontekstPaliwa(pojazdId) {   // dla stanGracza.js (tankowanie, wymiana silnika): tylko aktywny, wczytany pojazd
     if (pojazdId !== aktualnyPojazd.folder || !konfPaliwa) return null;
@@ -426,10 +435,42 @@ function zastosujSilnik(dane, masaFabKg = null) {
     resetujPrzekladnie(przekladnia, skrzynia);
     ustawObciazeniaPojazdu();
 }
+// Środek ciężkości z rozkładu masy (1.3c): działa tylko dla pojazdu z "rozkladMasy": { tylProc, wlaczone: true }, "komoraSilnika" i silnikiem fabrycznym w katalogu.
+// Seria: xCM = R·(1 − 2p) (p = udział tylnej osi). Nadwozie bez silnika ma masę M − m_fab i środek wynikający z równania momentów; silnik z części dokłada swoją masę
+// w punkcie polozenieXMm + srodekMasy.xMm. Moment bezwładności: część nadwozia + twierdzenie Steinera dla nadwozia i silnika (własny moment silnika pomijamy).
+function zastosujSrodekCiezkosci(ef) {
+    const rm = opisPojazduAkt.rozkladMasy, kom = opisPojazduAkt.komoraSilnika, st = statystykiAuta;
+    let xPx = 0;
+    if (rm && rm.wlaczone && kom && ef.silnikMasaFabrycznaKg !== null && ef.silnikFabrycznyXMm !== null) {
+        const w = policzSrodekCiezkosci({ R: st.rozstawKol, M: silnikFab.masa, I: silnikFab.momentBezwladnosci, tylProc: rm.tylProc,
+            fab: { masa: ef.silnikMasaFabrycznaKg / KG_NA_JEDNOSTKE_MASY, x: (kom.polozenieXMm + ef.silnikFabrycznyXMm) / MM_NA_PX },
+            akt: silnikAkt ? { masa: silnikAkt.masaKg / KG_NA_JEDNOSTKE_MASY, x: (kom.polozenieXMm + silnikAkt.srodekMasyXMm) / MM_NA_PX } : null });
+        xPx = w.xCM;
+        if (silnikAkt) st.momentBezwladnosci = w.I;
+    }
+    if (xPx !== st.srodekCiezkosciX) { st.srodekCiezkosciX = xPx; przeliczParametryKol(); ustawObciazeniaPojazdu(); }
+}
+// NARZĘDZIA DEWELOPERSKIE (konsola przeglądarki, F12): autkoDev.statyka() – środek ciężkości, rozkład masy i ugięcie sprężyn w spoczynku aktywnego pojazdu z jego
+// silnikiem. Do strojenia zawieszenia po włączeniu rozkladMasy. Opis: docs/INSTRUKCJA_DEVTOOLS.md
+function statykaPojazdu() {
+    const s = statystykiAuta, R = s.rozstawKol, x = s.srodekCiezkosciX, W = s.masa * s.grawitacja, kgNaJ = KG_NA_JEDNOSTKE_MASY;
+    const os = (nazwa, i, ramie) => {
+        const p = kola[i].p, F = obc.Fstat[i], ug = F / p.sztywnoscSprezyny;
+        return { os: nazwa, 'udział masy %': +(100 * F / W).toFixed(2), 'masa na osi kg': +(F / s.grawitacja * kgNaJ).toFixed(1), 'ramię od środka ciężkości mm': Math.round(ramie * MM_NA_PX),
+            'sztywność sprężyny': p.sztywnoscSprezyny, 'ugięcie w spoczynku px': +ug.toFixed(2), 'skok sprężyny px': p.skokSprezyny, 'ugięcie / skok %': +(100 * ug / p.skokSprezyny).toFixed(1), 'uwaga': ug > p.skokSprezyny ? 'ODBOJNIK: sprężyna za miękka' : '' };
+    };
+    const tabela = [os('tył', 0, R + x), os('przód', 1, R - x)];
+    const wynik = { pojazd: aktualnyPojazd.folder, masaKg: +(s.masa * kgNaJ).toFixed(1), srodekCiezkosciOdGeometrycznegoMm: Math.round(x * MM_NA_PX), momentBezwladnosci: +s.momentBezwladnosci.toFixed(2),
+        rozkladMasyWlaczony: !!(opisPojazduAkt.rozkladMasy && opisPojazduAkt.rozkladMasy.wlaczone), silnik: silnikAkt ? 'z części' : 'fabryczny', tabela };
+    if (typeof console !== 'undefined') { console.log(`${wynik.pojazd}: ${wynik.masaKg} kg, środek ciężkości ${wynik.srodekCiezkosciOdGeometrycznegoMm} mm od środka geometrycznego (+ = ku przodowi), rozkład masy ${wynik.rozkladMasyWlaczony ? 'WŁĄCZONY' : 'wyłączony'}, silnik ${wynik.silnik}`); if (console.table) console.table(tabela); }
+    return wynik;
+}
+if (typeof window !== 'undefined') window.autkoDev = Object.assign(window.autkoDev || {}, { statyka: statykaPojazdu });
 function zastosujCzesciPojazdu() {
     const folder = aktualnyPojazd.folder, ef = SG.efekty(stan, katalogCzesci, folder);
     if (!ef) return;
     zastosujSilnik(ef.silnik || null, ef.silnikMasaFabrycznaKg);
+    zastosujSrodekCiezkosci(ef);
     przeliczWygladKol(ef);
     const noweOpony = [ef.opony.oponaTyl, ef.opony.oponaPrzod];
     const nowyMoment = [ef.kola.tyl.momentMnoznik, ef.kola.przod.momentMnoznik], nowyLiftPx = ef.lift.liftCm * 10 / MM_NA_PX;
@@ -677,6 +718,7 @@ window.addEventListener('gra:wybierz-teren', async (e) => {
 function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
     for (const k of Object.keys(statystykiAuta)) delete statystykiAuta[k];
     Object.assign(statystykiAuta, nowy.statystykiAuta);
+    statystykiAuta.srodekCiezkosciX = 0;   // środek ciężkości = geometryczny, dopóki nie policzy go zastosujSilnik (1.3c)
     for (const os of ['tyl', 'przod']) {
         for (const k of Object.keys(KONFIGURACJA_OSI[os])) delete KONFIGURACJA_OSI[os][k];
         Object.assign(KONFIGURACJA_OSI[os], nowy.osie[os]);
@@ -812,7 +854,7 @@ function restartGry() {
     kola.forEach(k => {
         k.d = k.p.dlugoscSprezyny; k.sciskanie = 0; k.X = 0; k.delta = 0; k.omega = 0; k.slizga = false; k.naZiemi = false; k.nachWyg = undefined; k.kPrev = []; k.slizgaSciana = false;
         // pozycja koła ze starej próby wskazywałaby na teren daleko stąd, więc ustawiamy ją pod autem
-        k.x = auto.x + k.strona * statystykiAuta.rozstawKol;
+        k.x = auto.x + (k.strona * statystykiAuta.rozstawKol - statystykiAuta.srodekCiezkosciX);
         k.y = auto.y + k.p.dlugoscSprezyny;
     });
     tablicaMonet = [];
@@ -1089,8 +1131,9 @@ function krokFizyki(dt) {
 		k.nachRys = 0;                // kierunek styku użyty w fizyce (do rysowania spłaszczenia)
 		k.nawierzchnia = null;        // materiał pod głównym stykiem (do panelu F3 i HUD)
         // punkt zamocowania zawieszenia na nadwoziu
-        const mx = auto.x + k.strona * s.rozstawKol * cos;
-        const my = auto.y + k.strona * s.rozstawKol * sin;
+        const ramie = k.strona * s.rozstawKol - s.srodekCiezkosciX;   // odległość mocowania od środka ciężkości
+        const mx = auto.x + ramie * cos;
+        const my = auto.y + ramie * sin;
 
         // ile miejsca jest między mocowaniem a gruntem
         const xGruntu = k.x;           // c.dx styków liczy się względem TEJ pozycji koła (k.x jest niżej nadpisywane)
@@ -1126,8 +1169,8 @@ function krokFizyki(dt) {
         let scianaN = 0, scianaT = 0;  // do rejestratora
         if (wspinanieSciany) {
             const rr = p.promienKola, osY = k.y;
-            const vMocX = auto.vx - auto.omega * k.strona * s.rozstawKol * sin;       // prędkość mocowania zawieszenia
-            const vMocY = auto.vy + auto.omega * k.strona * s.rozstawKol * cos;
+            const vMocX = auto.vx - auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * sin;       // prędkość mocowania zawieszenia
+            const vMocY = auto.vy + auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * cos;
             const momSilnika = (sila * p.udzialNapedu) * p.promienOdniesienia * ogranicznikObwodu(k.omega * p.promienOdniesienia * Math.sign(sila), maxObwod);
             let wScianie = false;
             for (const w of grunt.sciany) {
@@ -1186,8 +1229,8 @@ function krokFizyki(dt) {
         if (wcisniete && k.X > 0) {
             // teren przestawił koło skokiem (uskok), więc różnica pozycji / dt dałaby fikcyjnie ogromną prędkość.
             // Prędkość liczymy z kinematyki: ruch mocowania w pionie minus ruch obwiedni terenu pod kołem.
-            const vMocowaniaY = auto.vy + auto.omega * k.strona * s.rozstawKol * cos;
-            const vMocowaniaX = auto.vx - auto.omega * k.strona * s.rozstawKol * sin;
+            const vMocowaniaY = auto.vy + auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * cos;
+            const vMocowaniaX = auto.vx - auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * sin;
             Vx = (vMocowaniaY - grunt.nachylenie * vMocowaniaX) / cosOgr;
         }
 
@@ -1478,8 +1521,9 @@ function dachDotykaZiemi() {
     const sin = Math.sin(auto.kat);
     const ly = -s.dachWysokosc - liftPx;        // (zestaw podnoszący unosi dach) dach jest NAD środkiem masy, więc y ujemne
     for (const lx of [-s.dachPolDlugosc, 0, s.dachPolDlugosc]) {
-        const wx = auto.x + lx * cos - ly * sin;
-        const wy = auto.y + lx * sin + ly * cos;
+        const lxCM = lx - s.srodekCiezkosciX;       // dach zdefiniowany względem środka geometrycznego
+        const wx = auto.x + lxCM * cos - ly * sin;
+        const wy = auto.y + lxCM * sin + ly * cos;
         if (wy >= wysokoscTerenu(wx)) return true;
     }
     return false;

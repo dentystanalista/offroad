@@ -7,11 +7,12 @@
 //   "silnik": { obrotyMaxRpm, obrotyJaloweRpm, momentSilnika: [[obr/min, Nm], ...], hamowanieSilnikiem, czasNarastaniaGazu, czasOpadaniaGazu, jalowyLNaH }
 // Pojazd (pojazd.json):
 //   "komoraSilnika": { maxDlugoscMm, maxSzerokoscMm, maxWysokoscMm, mocowanie: [...], polozenieXMm }   (brak sekcji = tylko silnik fabryczny)
-//   "rozkladMasy": { tylProc }   (udział masy pojazdu w stanie seryjnym przypadający na tylną oś; używane od 1.3c)
+//   "rozkladMasy": { tylProc, wlaczone }   (udział masy pojazdu w stanie seryjnym na tylnej osi; środek ciężkości poza środkiem rozstawu osi działa dopiero przy "wlaczone": true; 1.3c)
 
 import { przygotujMoment } from './skrzynia.js';
 import { RODZAJE_PALIW } from './paliwo.js';
 
+export const PROMIEN_BEZWL_WZGL_ROZSTAWU = 0.3;   // promień bezwładności nadwozia / rozstaw osi, tylko do wyznaczenia stosunku momentów przy wymianie silnika
 export const MOCOWANIA = Object.freeze(['samochodowe', 'ciagnikowe']);
 const liczba = (x) => typeof x === 'number' && Number.isFinite(x);
 const POLA_SILNIKA = ['obrotyMaxRpm', 'obrotyJaloweRpm', 'momentSilnika', 'hamowanieSilnikiem', 'czasNarastaniaGazu', 'czasOpadaniaGazu', 'jalowyLNaH'];
@@ -73,13 +74,31 @@ export function sprawdzKomoreSilnika(dane) {
     return { maxDlugoscMm: dane.maxDlugoscMm, maxSzerokoscMm: dane.maxSzerokoscMm, maxWysokoscMm: dane.maxWysokoscMm, mocowanie: [...m], polozenieXMm: dane.polozenieXMm || 0 };
 }
 
-// Sekcja "rozkladMasy": { tylProc } – zwraca { tylProc } albo null.
+// Sekcja "rozkladMasy": { tylProc, wlaczone } – zwraca { tylProc, wlaczone } albo null.
 export function sprawdzRozkladMasy(dane) {
     if (dane === undefined || dane === null) return null;
     if (typeof dane !== 'object' || Array.isArray(dane)) throw new Error('sekcja "rozkladMasy" powinna być obiektem');
-    for (const k of Object.keys(dane)) if (k !== 'tylProc') throw new Error(`rozkladMasy.${k}: nieznane pole (dozwolone: tylProc)`);
+    for (const k of Object.keys(dane)) if (k !== 'tylProc' && k !== 'wlaczone') throw new Error(`rozkladMasy.${k}: nieznane pole (dozwolone: tylProc, wlaczone)`);
     if (!liczba(dane.tylProc) || dane.tylProc < 5 || dane.tylProc > 95) throw new Error('rozkladMasy.tylProc: liczba 5–95 (procent masy na tylnej osi)');
-    return { tylProc: dane.tylProc };
+    if (dane.wlaczone !== undefined && typeof dane.wlaczone !== 'boolean') throw new Error('rozkladMasy.wlaczone: true albo false (domyślnie false = środek ciężkości w środku rozstawu osi)');
+    return { tylProc: dane.tylProc, wlaczone: dane.wlaczone === true };
+}
+
+// Środek ciężkości i moment bezwładności pojazdu z rozkładu masy i silnika (1.3c). Wszystko w jednostkach gry: masa [jednostki masy], długości [px] (+ = ku przodowi),
+// wejście: R = rozstawKol, M = masa seryjna, I = moment bezwładności seryjny, tylProc (0–100), fab = { masa, x } silnika fabrycznego (x względem środka geometrycznego),
+// akt = { masa, x } silnika zamontowanego albo null (= fabryczny). Zwraca { xCM, I, masa, tylProc } dla tej konfiguracji.
+export function policzSrodekCiezkosci({ R, M, I, tylProc, fab, akt }) {
+    const xSer = R * (1 - 2 * tylProc / 100);
+    if (!akt) return { xCM: xSer, I, masa: M, tylProc };
+    const mb = M - fab.masa, xb = (M * xSer - fab.masa * fab.x) / mb;
+    const masa = mb + akt.masa, xCM = (mb * xb + akt.masa * akt.x) / masa;
+    // Moment bezwładności w grze jest dobrany pod grę (promień bezwładności ok. 12 px, ~0,25 m), znacznie mniejszy niż wynikałby z prawdziwych odległości silnika
+    // (twierdzenie Steinera dałoby wkład silnika większy niż cały moment z pliku pojazdu). Dlatego liczymy moment WZGLĘDNIE: model fizyczny (nadwozie jako masa o promieniu
+    // bezwładności PROMIEN_BEZWL_WZGL_ROZSTAWU · rozstaw osi + silnik w swoim miejscu) daje stosunek momentu nowej konfiguracji do seryjnej, a ten stosunek skaluje moment z pliku.
+    const Ib = mb * (PROMIEN_BEZWL_WZGL_ROZSTAWU * 2 * R) ** 2;
+    const seria = Ib + mb * (xb - xSer) ** 2 + fab.masa * (fab.x - xSer) ** 2;
+    const nowa = Ib + mb * (xb - xCM) ** 2 + akt.masa * (akt.x - xCM) ** 2;
+    return { xCM, I: I * nowa / seria, masa, tylProc: 100 * (R - xCM) / (2 * R) };
 }
 
 // Czy silnik (dane z sprawdzSilnikCzesci) mieści się w komorze? { ok, powody[] }. komora = null → pojazd przyjmuje tylko silnik fabryczny.

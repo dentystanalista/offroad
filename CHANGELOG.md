@@ -15,6 +15,14 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.3c – środek ciężkości z rozkładu masy i położenia silnika
+
+- Rozróżnienie **środek geometryczny** (środek rozstawu osi) i **środek ciężkości** (`statystykiAuta.srodekCiezkosciX`, px, + = ku przodowi): `auto.x/y` to teraz środek ciężkości. Koła mocują się w `R ∓ xCM`, rysunek, obrys i dach przesuwają się o `−xCM` (na ekranie bez zmian).
+- Za włącznikiem `rozkladMasy.wlaczone` (domyślnie wyłączony): `xCM = R·(1 − 2p)` z `tylProc`, a silnik z części przesuwa go wg równania momentów (masa i `komoraSilnika.polozenieXMm` + `srodekMasy.xMm`). Obciążenie statyczne osi z nowej geometrii. Moment bezwładności zmienia się względnie (model fizyczny jako mnożnik momentu z pliku pojazdu).
+- Wspólna funkcja `policzSrodekCiezkosci` w `silnik.js`; w migawce dla UI silnik ma `rozkladMasy { przedTylProc, poTylProc, masaPrzedKg, masaPoKg }` („40/60 → 38/62”).
+- Narzędzie konsolowe `autkoDev.statyka()` (obciążenie osi, ugięcie sprężyn w spoczynku, uwaga o odbojniku) i osobna instrukcja `docs/INSTRUKCJA_DEVTOOLS.md`.
+- Testy: `tests/fizyka/srodek-ciezkosci.test.mjs` (8), nowe w `silnik-1.3a.test.mjs`. Bez włączonego rozkładu fizyka bit w bit jak przed (A/B 45/45).
+
 ## 1.3b – masa silnika w fizyce
 
 - Silnik z części zmienia masę pojazdu o różnicę względem silnika fabrycznego z katalogu (`fabrycznaDla`): kg / (650/3,8) = jednostki masy gry. Moment bezwładności nadwozia rośnie proporcjonalnie do masy (symetrycznie; rozkład względem osi dochodzi w 1.3c). Obciążenie statyczne kół (`obciazenia.js`) liczone z nowej masy.

@@ -1,7 +1,7 @@
 // Silnik jako część (krok 1.3a), logika bez gry: node tests/silnik-1.3a.test.mjs
 import assert from 'node:assert/strict';
 import * as SG from '../stanGracza.js';
-import { sprawdzKomoreSilnika, sprawdzRozkladMasy, czyPasujeSilnik } from '../silnik.js';
+import { sprawdzKomoreSilnika, sprawdzRozkladMasy, czyPasujeSilnik, policzSrodekCiezkosci } from '../silnik.js';
 import { zbudujPojazd } from '../pojazd.js';
 let ok = 0, zle = 0; const test = (n, f) => { try { f(); ok++; console.log('  ok  ', n); } catch (e) { zle++; console.log('  BŁĄD', n, '\n       ', e.message.split('\n')[0]); } };
 
@@ -40,7 +40,7 @@ test('komoraSilnika i rozkladMasy: poprawne, błędne i brak sekcji; zbudujPojaz
     assert.throws(() => sprawdzKomoreSilnika({ ...komora, maxDlugoscMm: 0 }), /maxDlugoscMm/);
     assert.throws(() => sprawdzKomoreSilnika({ ...komora, mocowanie: [] }), /mocowanie/);
     assert.throws(() => sprawdzKomoreSilnika({ ...komora, kolor: 1 }), /kolor/);
-    assert.deepEqual(sprawdzRozkladMasy({ tylProc: 60 }), { tylProc: 60 }); assert.throws(() => sprawdzRozkladMasy({ tylProc: 120 }), /tylProc/);
+    assert.deepEqual(sprawdzRozkladMasy({ tylProc: 60 }), { tylProc: 60, wlaczone: false }); assert.deepEqual(sprawdzRozkladMasy({ tylProc: 60, wlaczone: true }), { tylProc: 60, wlaczone: true }); assert.throws(() => sprawdzRozkladMasy({ tylProc: 60, wlaczone: 'tak' }), /wlaczone/); assert.throws(() => sprawdzRozkladMasy({ tylProc: 120 }), /tylProc/);
 });
 test('czyPasujeSilnik: wymiary i mocowanie, polskie powody; brak komory = tylko fabryczny', () => {
     const d = SG.walidujTypCzesci(silnikCz()).typ.silnik;
@@ -81,6 +81,21 @@ test('migawka dla UI: powód niezgodności, ostrzeżenie o zmianie paliwa i skr�
     const sk = Object.fromEntries(m.sklep.map((t) => [t.id, t]));
     assert.match(sk.diesel.ostrzezenie, /bak zostanie opróżniony/); assert.equal(sk.diesel.silnik.szczytNm, 100); assert.equal(sk.diesel.pasujeDoAktywnego, true);
     assert.equal(sk.duzy.pasujeDoAktywnego, false); assert.match(sk.duzy.powodNiezgodnosci, /Ten silnik nie pasuje: długość 700 mm > 600 mm/);
+});
+test('policzSrodekCiezkosci: seria z tylProc; silnik przed osią przesuwa środek do przodu; zgodność mas i momentów; suma udziałów', () => {
+    const wej = { R: 46, M: 3.8, I: 500, tylProc: 60, fab: { masa: 0.36, x: -50 } };
+    const s0 = policzSrodekCiezkosci({ ...wej, akt: null }); assert.ok(Math.abs(s0.xCM - 46 * (1 - 1.2)) < 1e-12); assert.equal(s0.I, 500); assert.equal(s0.masa, 3.8);
+    const s1 = policzSrodekCiezkosci({ ...wej, akt: { masa: 0.48, x: -50 } }); assert.ok(s1.xCM < s0.xCM, 'cięższy silnik z tyłu: środek ciężkości dalej do tyłu'); assert.ok(s1.tylProc > 60);
+    assert.ok(Math.abs(s1.masa - 3.92) < 1e-12);
+    const s2 = policzSrodekCiezkosci({ ...wej, akt: { masa: 0.36, x: -50 } }); assert.ok(Math.abs(s2.xCM - s0.xCM) < 1e-12 && Math.abs(s2.I - 500) < 1e-9, 'ten sam silnik w tym samym miejscu = bez zmian');
+});
+test('migawka: rozkład masy przed → po wymianie silnika (tylko przy włączonym rozkładzie i silniku fabrycznym w katalogu)', () => {
+    const k = katalogZ([silnikCz({ id: 'fab', masa: 80, srodekMasy: { xMm: 0 }, fabrycznaDla: { pojazd: 'P1', osie: [] } }), silnikCz({ id: 'ciezki', masa: 160, srodekMasy: { xMm: -300 } })]);
+    const s = SG.nowyStanGracza({ monety: 1e6, pojazdStartowy: 'P1' });
+    const ctxSil = (wl) => ({ komora, rozkladMasy: { tylProc: 40, wlaczone: wl }, R: 46, M: 3.8, I: 500, kgNaJednostke: 650 / 3.8, mmNaPx: 20 });
+    const m = (wl) => SG.migawka(s, k, { silnik: (pid) => (pid === 'P1' ? ctxSil(wl) : null), paliwoPojazdu: () => ({ pojemnoscL: 40, rezerwaL: 5, rodzaj: 'benzyna' }) }).sklep.find((t) => t.id === 'ciezki');
+    const r = m(true).rozkladMasy; assert.equal(r.przedTylProc, 40); assert.ok(r.poTylProc > 40, `po: ${r.poTylProc}`); assert.ok(r.masaPoKg > r.masaPrzedKg);
+    assert.equal(m(false).rozkladMasy, null);
 });
 test('zmiana silnika na inny rodzaj paliwa opróżnia bak (istniejący mechanizm, z polami dla UI)', () => {
     const k = katalogZ([silnikCz({ id: 'diesel', rodzajPaliwa: 'diesel' })]);

@@ -301,10 +301,11 @@ Efektywne przełożenie biegu *i*: `g = przelozenie_i / przelozenie_odniesienia`
 
 ```json
 "komoraSilnika": { "maxDlugoscMm": 650, "maxSzerokoscMm": 700, "maxWysokoscMm": 750, "mocowanie": ["samochodowe"], "polozenieXMm": 100 },
-"rozkladMasy":   { "tylProc": 45 }
+"rozkladMasy":   { "tylProc": 45, "wlaczone": false }
 ```
 - `komoraSilnika` = ile miejsca ma silnik i jakie mocowanie przyjmuje (`samochodowe`, `ciagnikowe`). **Brak sekcji = pojazd przyjmuje tylko swój silnik fabryczny.** `polozenieXMm` = punkt mocowania silnika względem środka geometrycznego pojazdu (+ = w stronę przodu); używane od 1.3c.
-- `rozkladMasy.tylProc` = jaki procent masy pojazdu (w stanie seryjnym, z silnikiem fabrycznym) leży na tylnej osi; używane od 1.3c.
+- `rozkladMasy.tylProc` = jaki procent masy pojazdu (w stanie seryjnym, z silnikiem fabrycznym) leży na tylnej osi.
+- `rozkladMasy.wlaczone` (domyślnie `false`) = włącznik środka ciężkości z rozkładu masy (1.3c). **`false`: fizyka jak dotąd (środek ciężkości w środku rozstawu osi, obciążenie osi po połowie).** `true`: środek ciężkości wynika z `tylProc`, a przy wymianie silnika także z jego masy i położenia. Włącz dopiero po sprawdzeniu zawieszenia narzędziem `autkoDev.statyka()` (patrz `docs/INSTRUKCJA_DEVTOOLS.md`). Wymaga też `komoraSilnika` i silnika fabrycznego (`fabrycznaDla`) w katalogu części.
 
 **`wytrzymalosc`:** mnożniki żywotności części pojazdu (> 0, 1 = bazowo): `sprezyna`, `tlumik`, `sprzeglo`, `skrzynia`, `silnik`, `klocki`, `opona`, `oponaUderzenia`, `kierowca`.
 
@@ -579,7 +580,15 @@ Część w slocie `silnik` może zawierać dane silnika (wszystkie pola razem; s
 - Silnik z części podmienia: krzywą momentu i obroty (a z nich obroty jałowe skrzyni), moc (mnożnik = szczytowy moment nowego / fabrycznego), `hamowanieSilnikiem`, narastanie i opadanie gazu, limit prędkości kół (proporcjonalnie do obrotów maksymalnych) i spalanie na biegu jałowym.
 - Dopasowanie: wymiary ≤ `komoraSilnika` pojazdu i `mocowanie` z listy komory; inaczej montaż jest odrzucany komunikatem np. „Ten silnik nie pasuje: długość 640 mm > 580 mm”. Silnik fabryczny pojazdu pasuje zawsze.
 - Paliwo wynika z silnika (`rodzajPaliwa`). Montaż silnika na inne paliwo opróżnia bak; w migawce dla UI silnik ma pole `ostrzezenie` do pokazania przed montażem.
-- Masa, rozkład masy i środek ciężkości silnika wejdą do fizyki w 1.3b i 1.3c (na razie dane są tylko wczytywane i sprawdzane).
+- Masa silnika zmienia masę pojazdu (1.3b). Położenie silnika (`komoraSilnika.polozenieXMm` + `srodekMasy.xMm`, w mm od środka rozstawu osi, `+` = ku przodowi) wchodzi do fizyki w 1.3c.
+
+### 16.ż Środek ciężkości i środek geometryczny (od 1.3c)
+- **Środek geometryczny** = środek rozstawu osi. Od niego liczone są `rozstawKol`, `przesuniecieX/Y` grafiki, obrys, dach i komora silnika.
+- **Środek ciężkości** = punkt, wokół którego liczona jest fizyka (`auto.x`, `auto.y`). Dla pojazdu bez włączonego rozkładu masy leży w środku geometrycznym (zachowanie sprzed 1.3c).
+- Po włączeniu (`rozkladMasy.wlaczone`): seria `xCM = R·(1 − 2p)`, gdzie R to `rozstawKol`, a p = `tylProc`/100. Nadwozie bez silnika ma masę z JSON minus masa silnika fabrycznego. Silnik z części dokłada swoją masę w swoim miejscu i środek ciężkości przesuwa się zgodnie z równaniem momentów.
+- Koła są mocowane w odległościach `R + xCM` (tył) i `R − xCM` (przód) od środka ciężkości; rozstaw osi się nie zmienia. Grafika, obrys i dach są przesuwane o `−xCM`, więc na ekranie nic się nie przesuwa. Obciążenie statyczne osi: tył `(R − xCM)/2R`, przód `(R + xCM)/2R`.
+- Moment bezwładności: moment z pliku pojazdu jest dobrany pod grę (promień bezwładności ok. 12 px), więc nie sumujemy go ze Steinerem wprost. Zmianę liczymy względnie modelem fizycznym (nadwozie o promieniu bezwładności 0,3 rozstawu osi plus silnik w swoim miejscu) i stosujemy jako mnożnik momentu z pliku. Silnik fabryczny nie zmienia momentu.
+- Wysokość środka ciężkości zostaje na linii mocowania (liczymy tylko poziomo). Paliwo nie zmienia masy.
 
 ### 16.ż Rozmiar ekranu (od 1.2e)
 

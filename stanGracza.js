@@ -5,7 +5,7 @@
 
 import { znormalizujCzynnikiOpony, pomnozCzynnikiOpony, nazwaNawierzchni } from './nawierzchnie.js';
 import { RODZAJE_PALIW, PALIWA_DOMYSLNE } from './paliwo.js';
-import { sprawdzSilnikCzesci, czyPasujeSilnik } from './silnik.js';
+import { sprawdzSilnikCzesci, czyPasujeSilnik, policzSrodekCiezkosci } from './silnik.js';
 import { STYLE_BIEZNIKA, PARAMETRY_OPONY, sprawdzRozmiar, geometria, parametryOpony, czyPasuje } from './kola.js';
 
 export const WERSJA_ZAPISU = 3;
@@ -618,13 +618,32 @@ export function efekty(stan, katalog, pojazdId) {
     const sil = typZamontowany(stan, katalog, pojazdId, 'silnik');
     wynik.silnik = sil && sil.silnik && !sil.fabryczna && !(sil.fabrycznaDla && sil.fabrycznaDla.pojazd === pojazdId) ? sil.silnik : null;
     // masa silnika fabrycznego (do wyznaczenia różnicy masy względem fabrycznej konfiguracji; null = brak takiej części w katalogu → masa silnika nie zmienia masy pojazdu)
-    let masaFab = null;
-    for (const t of katalog.typy.values()) if (t.slot === 'silnik' && t.silnik && t.fabrycznaDla && t.fabrycznaDla.pojazd === pojazdId) { masaFab = t.silnik.masaKg; break; }
+    let masaFab = null, xFab = null;
+    for (const t of katalog.typy.values()) if (t.slot === 'silnik' && t.silnik && t.fabrycznaDla && t.fabrycznaDla.pojazd === pojazdId) { masaFab = t.silnik.masaKg; xFab = t.silnik.srodekMasyXMm; break; }
     wynik.silnikMasaFabrycznaKg = masaFab;
+    wynik.silnikFabrycznyXMm = xFab;     // środek masy silnika fabrycznego względem punktu mocowania [mm] (do środka ciężkości, 1.3c)
     return wynik;
 }
 
 // ------------------------------------------------------------------ migawka dla UI (czysty JSON, bez referencji do stanu)
+
+// Podgląd rozkładu masy po wymianie silnika (dla UI, 1.3c): { przedTylProc, poTylProc, masaPrzedKg, masaPoKg } albo null, gdy pojazd nie ma włączonego rozkładu masy,
+// komory silnika albo silnika fabrycznego w katalogu. Procenty to udział masy na tylnej osi (przód = 100 − tył).
+function podgladRozkladuMasy(typ, aktywny, opcje, ctx) {
+    if (!ctx || !ctx.stan || typ.slot !== 'silnik' || !typ.silnik || !opcje || !opcje.silnik) return null;
+    const c = opcje.silnik(aktywny);
+    if (!c || !c.komora || !c.rozkladMasy || !c.rozkladMasy.wlaczone) return null;
+    let fab = null;
+    for (const t of ctx.katalog.typy.values()) if (t.slot === 'silnik' && t.silnik && t.fabrycznaDla && t.fabrycznaDla.pojazd === aktywny) { fab = t; break; }
+    if (!fab) return null;
+    const akt = (t) => (!t || !t.silnik || t.fabryczna || (t.fabrycznaDla && t.fabrycznaDla.pojazd === aktywny)) ? null
+        : { masa: t.silnik.masaKg / c.kgNaJednostke, x: (c.komora.polozenieXMm + t.silnik.srodekMasyXMm) / c.mmNaPx };
+    const wejscie = { R: c.R, M: c.M, I: c.I, tylProc: c.rozkladMasy.tylProc, fab: { masa: fab.silnik.masaKg / c.kgNaJednostke, x: (c.komora.polozenieXMm + fab.silnik.srodekMasyXMm) / c.mmNaPx } };
+    const przed = policzSrodekCiezkosci({ ...wejscie, akt: akt(typZamontowany(ctx.stan, ctx.katalog, aktywny, 'silnik')) });
+    const po = policzSrodekCiezkosci({ ...wejscie, akt: akt(typ) });
+    const r1 = (v) => Math.round(v * 10) / 10;
+    return { przedTylProc: r1(przed.tylProc), poTylProc: r1(po.tylProc), masaPrzedKg: r1(przed.masa * c.kgNaJednostke), masaPoKg: r1(po.masa * c.kgNaJednostke) };
+}
 
 // ctx = { stan, katalog } (potrzebne do sprawdzenia pary opona + felga na osiach aktywnego pojazdu).
 function widokTypu(typ, aktywny, opcje, ctx) {
@@ -659,6 +678,7 @@ function widokTypu(typ, aktywny, opcje, ctx) {
         pasujeNaOsi, powodyNaOsi, pasujeDoPojazduNaOsi, wymagaKompletu,
         efektyOpis: opisEfektow(typ), pasuje: [...typ.pasuje], fabryczna: typ.fabryczna,
         pasujeDoAktywnego: kolo ? zgodny && osie.some((os) => pasujeDoPojazduNaOsi[os]) : (zgodny && !niezgSilnika), powodNiezgodnosci: niezg, ostrzezenie,
+        rozkladMasy: podgladRozkladuMasy(typ, aktywny, opcje, ctx),
         silnik: typ.silnik ? { masaKg: typ.silnik.masaKg, wymiary: { ...typ.silnik.wymiary }, mocowanie: typ.silnik.mocowanie, rodzajPaliwa: typ.silnik.rodzajPaliwa, obrotyMaxRpm: typ.silnik.obrotyMaxRpm, szczytNm: typ.silnik.moment.szczytNm } : null,
         masa: typ.masa || null, liftCm: typ.lift ? typ.lift.liftCm : null, fabrycznaDla: typ.fabrycznaDla ? { pojazd: typ.fabrycznaDla.pojazd, osie: [...typ.fabrycznaDla.osie] } : null,
         rozmiar: typ.opona ? { ...typ.opona.rozmiar } : (typ.felga ? { felgaCale: typ.felga.felgaCale } : null),
