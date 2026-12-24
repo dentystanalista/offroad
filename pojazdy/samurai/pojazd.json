@@ -21,6 +21,14 @@
     "dachPolDlugosc": 48,
     "tolerancjaDachu": 6
   },
+"komoraSilnika": {
+  "maxDlugoscMm": 690,
+  "maxSzerokoscMm": 700,
+  "maxWysokoscMm": 740,
+  "mocowanie": ["samochodowe"],
+  "polozenieXMm": 900
+},
+"rozkladMasy": { "tylProc": 48 },
   "silnik": {
     "mocSilnika": 0.137789,
     "maxPredkoscWPrzod": 30.092593,
