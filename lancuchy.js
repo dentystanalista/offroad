@@ -1,0 +1,77 @@
+// lancuchy.js – łańcuchy na koła jako część pojazdu (1.4a): sprawdzanie danych części i dopasowanie rozmiaru do opony. Logika bez DOM-u.
+// Plik części (slot "lancuch" = na dowolną oś, jak opona): pole "lancuch":
+//   rozmiar: { felgaCale: [14, 15, 16], szerokoscMm: { min, max }, profilProc?: { min, max } }   – zakres opon, na które pasuje (brak profilProc = dowolny profil)
+//   masaKg?, wytrzymalosc? (domyślnie 1)
+//   przyczepnosc?, drgania?, zuzycie?, obciazenie?: { <nawierzchnia>: liczba }   – tabele wpływu na nawierzchniach (brak wpisu = neutralnie);
+//   w kroku 1.4a są tylko sprawdzane i zapamiętywane, fizyka ich jeszcze nie używa.
+import { IDENTYFIKATORY_NAWIERZCHNI } from './nawierzchnie.js';
+
+export const TABELE_LANCUCHA = Object.freeze({
+    przyczepnosc: { min: 0.1, max: 5, opis: 'mnożnik przyczepności opony (1 = bez zmian)' },
+    drgania: { min: 0, max: 5, opis: 'względna amplituda drgań koła' },
+    zuzycie: { min: 0.01, max: 10, opis: 'mnożnik tempa zużycia' },
+    obciazenie: { min: 0.01, max: 10, opis: 'mnożnik obciążenia mechanicznego (ryzyko zerwania)' }
+});
+const liczba = (x) => typeof x === 'number' && Number.isFinite(x);
+const obiekt = (x) => x && typeof x === 'object' && !Array.isArray(x);
+
+function zakres(w, nazwa, lo, hi, bledy) {
+    if (!obiekt(w)) { bledy.push(`${nazwa}: obiekt {"min": liczba, "max": liczba}`); return null; }
+    for (const k of Object.keys(w)) if (k !== 'min' && k !== 'max') bledy.push(`${nazwa}.${k}: nieznane pole (dozwolone: min, max)`);
+    if (!liczba(w.min) || !liczba(w.max) || w.min < lo || w.max > hi || w.min > w.max) { bledy.push(`${nazwa}: min i max to liczby z zakresu ${lo}–${hi}, min <= max`); return null; }
+    return { min: w.min, max: w.max };
+}
+
+// Zwraca { bledy, dane }; dane = null przy błędach.
+export function sprawdzLancuch(l) {
+    const bledy = [];
+    if (!obiekt(l)) return { bledy: ['lancuch: wymagany obiekt { "rozmiar": {...}, ... }'], dane: null };
+    const dozwolone = ['rozmiar', 'masaKg', 'wytrzymalosc', ...Object.keys(TABELE_LANCUCHA)];
+    for (const k of Object.keys(l)) if (!dozwolone.includes(k)) bledy.push(`lancuch.${k}: nieznane pole (dozwolone: ${dozwolone.join(', ')})`);
+    let rozmiar = null;
+    const r = l.rozmiar;
+    if (!obiekt(r)) bledy.push('lancuch.rozmiar: wymagany obiekt { "felgaCale": [...], "szerokoscMm": {min, max}, "profilProc": {min, max} }');
+    else {
+        for (const k of Object.keys(r)) if (!['felgaCale', 'szerokoscMm', 'profilProc'].includes(k)) bledy.push(`lancuch.rozmiar.${k}: nieznane pole (dozwolone: felgaCale, szerokoscMm, profilProc)`);
+        let fel = null;
+        if (!Array.isArray(r.felgaCale) || r.felgaCale.length === 0 || !r.felgaCale.every((c) => liczba(c) && c >= 8 && c <= 50)) bledy.push('lancuch.rozmiar.felgaCale: niepusta lista średnic felg w calach (8–50), np. [14, 15, 16]');
+        else fel = [...new Set(r.felgaCale)].sort((a, b) => a - b);
+        const szer = zakres(r.szerokoscMm, 'lancuch.rozmiar.szerokoscMm', 50, 800, bledy);
+        const prof = r.profilProc === undefined ? { min: 0, max: 100 } : zakres(r.profilProc, 'lancuch.rozmiar.profilProc', 10, 100, bledy);
+        if (fel && szer && prof) rozmiar = { felgaCale: fel, szerokoscMm: szer, profilProc: prof, profilDowolny: r.profilProc === undefined };
+    }
+    let masaKg = null;
+    if (l.masaKg !== undefined) { if (!liczba(l.masaKg) || l.masaKg <= 0) bledy.push('lancuch.masaKg: liczba > 0 (kg, jedna sztuka)'); else masaKg = l.masaKg; }
+    let wytrzymalosc = 1;
+    if (l.wytrzymalosc !== undefined) { if (!liczba(l.wytrzymalosc) || l.wytrzymalosc <= 0) bledy.push('lancuch.wytrzymalosc: liczba > 0 (1 = bazowo)'); else wytrzymalosc = l.wytrzymalosc; }
+    const tabele = {};
+    for (const [nazwa, lim] of Object.entries(TABELE_LANCUCHA)) {
+        tabele[nazwa] = {};
+        const t = l[nazwa];
+        if (t === undefined) continue;
+        if (!obiekt(t)) { bledy.push(`lancuch.${nazwa}: obiekt { nawierzchnia: liczba } (${lim.opis})`); continue; }
+        for (const [id, v] of Object.entries(t)) {
+            if (!IDENTYFIKATORY_NAWIERZCHNI.includes(id)) bledy.push(`lancuch.${nazwa}.${id}: nieznana nawierzchnia (dozwolone: ${IDENTYFIKATORY_NAWIERZCHNI.join(', ')})`);
+            else if (!liczba(v) || v < lim.min || v > lim.max) bledy.push(`lancuch.${nazwa}.${id}: liczba ${lim.min}–${lim.max} (${lim.opis})`);
+            else tabele[nazwa][id] = v;
+        }
+    }
+    if (bledy.length) return { bledy, dane: null };
+    return { bledy, dane: { rozmiar, masaKg, wytrzymalosc, ...tabele } };
+}
+
+// Czy łańcuch (dane z sprawdzLancuch) pasuje na oponę o rozmiarze { szerokoscMm, profilProc, felgaCale }? → { ok, powody: [tekst] }
+export function czyPasujeLancuch(dane, rozmiarOpony) {
+    if (!dane) return { ok: true, powody: [] };
+    if (!rozmiarOpony || rozmiarOpony.szerokoscMm === undefined) return { ok: false, powody: ['nieznany rozmiar opony na tej osi'] };
+    const r = dane.rozmiar, o = rozmiarOpony, powody = [];
+    if (!r.felgaCale.includes(o.felgaCale)) powody.push(`średnica felgi ${o.felgaCale}″ (łańcuch: ${opisFelg(r.felgaCale)})`);
+    if (o.szerokoscMm < r.szerokoscMm.min || o.szerokoscMm > r.szerokoscMm.max) powody.push(`szerokość opony ${o.szerokoscMm} mm (łańcuch: ${r.szerokoscMm.min}–${r.szerokoscMm.max} mm)`);
+    if (!r.profilDowolny && (o.profilProc < r.profilProc.min || o.profilProc > r.profilProc.max)) powody.push(`profil opony ${o.profilProc}% (łańcuch: ${r.profilProc.min}–${r.profilProc.max}%)`);
+    return { ok: powody.length === 0, powody };
+}
+function opisFelg(l) { return l.length === 1 ? `${l[0]}″` : (l.every((c, i) => i === 0 || c === l[i - 1] + 1) ? `${l[0]}–${l[l.length - 1]}″` : l.map((c) => c + '″').join(', ')); }
+export function opisRozmiaruLancucha(dane) {
+    const r = dane.rozmiar;
+    return `${opisFelg(r.felgaCale)} · ${r.szerokoscMm.min}–${r.szerokoscMm.max} mm${r.profilDowolny ? '' : ` · profil ${r.profilProc.min}–${r.profilProc.max}%`}`;
+}

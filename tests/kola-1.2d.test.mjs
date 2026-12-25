@@ -102,7 +102,7 @@ test('walidacja: masa, fabrycznaDla i lift tylko tam, gdzie mają sens', () => {
 });
 test('migracja zapisu 2→3: każdy pojazd dostaje fabryczny slot lift, reszta bez zmian', () => {
     const s = nowy('Fiat126p'); const st = JSON.parse(JSON.stringify(s)); delete st.instancje[st.pojazdy.Fiat126p.zamontowane.lift]; delete st.pojazdy.Fiat126p.zamontowane.lift; st.wersja = 2;
-    const m = SG.migruj(st); assert.ok(m.ok); assert.equal(m.stan.wersja, 3);
+    const m = SG.migruj(st); assert.ok(m.ok); assert.equal(m.stan.wersja, 4);
     assert.equal(m.stan.instancje[m.stan.pojazdy.Fiat126p.zamontowane.lift].typId, 'fabryczna:Fiat126p:lift');
     assert.equal(Object.keys(m.stan.instancje).length, Object.keys(s.instancje).length);
 });

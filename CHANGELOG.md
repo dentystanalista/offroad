@@ -15,6 +15,16 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.4a – łańcuchy na koła jako części (dane i montaż, fizyka bez zmian)
+
+- Nowy rodzaj części `lancuch` (slot `lancuch`, jak opona: na dowolną oś; konkretne sloty `lancuchPrzod` i `lancuchTyl`). Każda oś ma własny łańcuch i własne (później) zużycie. Pojazd startuje z fabrycznym „Bez łańcucha”; zdjęcie łańcucha = zamontowanie „Bez łańcucha” z magazynu (jak zestaw podnoszący).
+- Dopasowanie rozmiarem: łańcuch ma ZAKRES (`felgaCale`: lista, `szerokoscMm`: min–max, `profilProc`: min–max, opcjonalnie). Gra sprawdza go z rozmiarem opony założonej na osi (np. 155/65 R15). Brak znanego rozmiaru opony (fabryczna opona pojazdu bez `zabudowaKol`) = łańcuch nie pasuje, z powodem po polsku.
+- Zmiana opony pod założonym łańcuchem jest zablokowana, jeśli nowa opona do niego nie pasuje („Najpierw zdejmij łańcuch”); dotyczy też montażu kompletu (`zamontuj-kolo`).
+- Plik części: pole `lancuch` (rozmiar, masaKg, wytrzymalosc, tabele przyczepnosc/drgania/zuzycie/obciazenie po nawierzchniach). Tabele są sprawdzane i zapamiętywane, ale fizyka ich jeszcze NIE używa (przyczepność: 1.4b, zużycie i zerwanie: 1.4c, drgania: 1.4d). Nowy moduł `lancuchy.js`.
+- Zapis gry v4 (`WERSJA_ZAPISU = 4`), migracja v3 → v4 dodaje sloty łańcuchów do wszystkich pojazdów. Stare zapisy wczytują się bez błędu.
+- Migawka: dla łańcucha `rodzaj: 'lancuch'`, `osie`, `pasujeNaOsi`, `powodyNaOsi`, `lancuch {felgaCale, szerokoscMm, profilProc, opisRozmiaru, masaKg, wytrzymalosc}`; w efektach linie „Śnieg: przyczepność +38%” i „Pasuje na opony: …”. Sklep pokazuje łańcuch zawsze, gdy pasuje do pojazdu; pasowanie do opony sprawdza się przy montażu.
+- Testy: `tests/lancuchy-1.4a.test.mjs` (9). Dostosowane testy zapisu do v4. Fizyka bez zmian.
+
 ## 1.3c – środek ciężkości z rozkładu masy i położenia silnika
 
 - Rozróżnienie **środek geometryczny** (środek rozstawu osi) i **środek ciężkości** (`statystykiAuta.srodekCiezkosciX`, px, + = ku przodowi): `auto.x/y` to teraz środek ciężkości. Koła mocują się w `R ∓ xCM`, rysunek, obrys i dach przesuwają się o `−xCM` (na ekranie bez zmian).

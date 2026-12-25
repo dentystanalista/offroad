@@ -3,12 +3,13 @@
 // wysyła zamiar (zdarzenie 'gra:zadanie'), dostaje wynik ('gra:zadanie-wynik') i migawkę stanu ('gra:stan-gracza').
 // Zużycie części jest nieprzezroczystym blokiem { zdrowie: 0..1, dane: dowolny JSON } dostarczanym przez model zniszczeń.
 
+import { sprawdzLancuch, czyPasujeLancuch, opisRozmiaruLancucha } from './lancuchy.js';
 import { znormalizujCzynnikiOpony, pomnozCzynnikiOpony, nazwaNawierzchni } from './nawierzchnie.js';
 import { RODZAJE_PALIW, PALIWA_DOMYSLNE } from './paliwo.js';
 import { sprawdzSilnikCzesci, czyPasujeSilnik, policzSrodekCiezkosci } from './silnik.js';
 import { STYLE_BIEZNIKA, PARAMETRY_OPONY, sprawdzRozmiar, geometria, parametryOpony, czyPasuje } from './kola.js';
 
-export const WERSJA_ZAPISU = 3;
+export const WERSJA_ZAPISU = 4;
 export const KLUCZ_ZAPISU = 'autko.stanGracza';
 export const KLUCZ_KOPII = 'autko.stanGracza.kopia';   // surowa kopia zapisu, którego nie dało się wczytać (zapis nie ginie po cichu)
 export const FORMAT_EKSPORTU = 'autko-zapis';
@@ -29,6 +30,8 @@ export const SLOTY = Object.freeze([
     { klucz: 'oponaTyl',         etykieta: 'Opona tył',         grupa: 'kola',        parametry: ['przyczepnosc', 'przyczepnoscSlizgowa', 'cisnienieOpony', 'oporToczeniaOpony'] },
     { klucz: 'felgaPrzod',       etykieta: 'Felgi przód',       grupa: 'kola',        parametry: [] },
     { klucz: 'felgaTyl',         etykieta: 'Felgi tył',         grupa: 'kola',        parametry: [] },
+    { klucz: 'lancuchPrzod',     etykieta: 'Łańcuch przód',     grupa: 'kola',        parametry: [] },
+    { klucz: 'lancuchTyl',       etykieta: 'Łańcuch tył',       grupa: 'kola',        parametry: [] },
     { klucz: 'hamulecPrzod',     etykieta: 'Hamulce przód',     grupa: 'kola',        parametry: ['udzialHamowania'] },
     { klucz: 'hamulecTyl',       etykieta: 'Hamulce tył',       grupa: 'kola',        parametry: ['udzialHamowania'] },
     { klucz: 'hamulecPlyn',      etykieta: 'Płyn hamulcowy',    grupa: 'kola',        parametry: [] },
@@ -39,7 +42,8 @@ export const SLOTY = Object.freeze([
 export const OSIE = Object.freeze(['przod', 'tyl']);
 export const RODZAJE_KOL = Object.freeze({
     opona: { przod: 'oponaPrzod', tyl: 'oponaTyl', etykieta: 'Opona' },
-    felga: { przod: 'felgaPrzod', tyl: 'felgaTyl', etykieta: 'Felga' }
+    felga: { przod: 'felgaPrzod', tyl: 'felgaTyl', etykieta: 'Felga' },
+    lancuch: { przod: 'lancuchPrzod', tyl: 'lancuchTyl', etykieta: 'Łańcuch' }   // 1.4a: łańcuch na dowolną oś, dopasowany rozmiarem do zamontowanej opony (lancuchy.js)
 });
 function rodzajSlotu(klucz) {
     for (const [rodzaj, d] of Object.entries(RODZAJE_KOL)) for (const os of OSIE) if (d[os] === klucz) return { rodzaj, os };
@@ -141,6 +145,9 @@ export function walidujTypCzesci(o) {
     let silnik = null;   // 1.3a: dane silnika jako części (patrz silnik.js)
     if (o.slot === 'silnik') { const r = sprawdzSilnikCzesci(o); bledy.push(...r.bledy); silnik = r.dane; }
     else for (const p of ['wymiary', 'srodekMasy', 'mocowanie', 'rodzajPaliwa', 'silnik']) if (o[p] !== undefined) bledy.push(`${p}: tylko dla części w slocie "silnik"`);
+    let lancuch = null;   // 1.4a: dane łańcucha (lancuchy.js)
+    if (rodzaj === 'lancuch') { const r = sprawdzLancuch(o.lancuch); bledy.push(...r.bledy); lancuch = r.dane; if (lancuch && lancuch.masaKg !== null && o.masa !== undefined) bledy.push('masa: dla łańcucha użyj lancuch.masaKg'); }
+    else if (o.lancuch !== undefined) bledy.push('lancuch: tylko dla części w slocie "lancuch"');
     if (o.slot === 'lift') {
         if (!o.lift || typeof o.lift !== 'object' || Array.isArray(o.lift) || !jestLiczba(o.lift.liftCm) || o.lift.liftCm <= 0) bledy.push('lift: zestaw podnoszący wymaga {"liftCm": liczba > 0}');
         else lift = { liftCm: o.lift.liftCm };
@@ -191,7 +198,7 @@ export function walidujTypCzesci(o) {
         opis: o.opis || '', grafika: o.grafika || null, wSklepie: o.wSklepie !== false,
         efekty: { nawierzchnie: czynnikiNaw, wytrzymalosc: ef.wytrzymalosc === undefined ? 1 : ef.wytrzymalosc, parametry: { ...(ef.parametry || {}) }, ulepszenia: { ...(ef.ulepszenia || {}) },
             paliwo: { rodzaj: (ef.paliwo && ef.paliwo.rodzaj) || (silnik && silnik.rodzajPaliwa) || null, mnoznikZuzycia: (ef.paliwo && ef.paliwo.mnoznikZuzycia) || 1 } },
-        opona, felga, bieznik, grafikaKola, masa, fabrycznaDla, lift, silnik, rodzaj, sloty: ogolny ? OSIE.map((os) => RODZAJE_KOL[o.slot][os]) : [o.slot], osFabryczna: null, fabryczna: false
+        opona, felga, bieznik, grafikaKola, masa, fabrycznaDla, lift, silnik, lancuch, rodzaj, sloty: ogolny ? OSIE.map((os) => RODZAJE_KOL[o.slot][os]) : [o.slot], osFabryczna: null, fabryczna: false
     };
     return { typ, bledy, ostrzezenia };
 }
@@ -199,8 +206,8 @@ export function walidujTypCzesci(o) {
 // Część fabryczna pojazdu (wirtualna, nie ma pliku): każdy pojazd startuje z kompletem takich części, a po wymianie trafiają do magazynu.
 export function typFabryczny(slot, pojazdId) {
     const s = slotInfo(slot); if (!s) return null;
-    return { id: `fabryczna:${pojazdId}:${slot}`, kod: 'STD', slot, nazwa: slot === 'lift' ? 'Bez zestawu podnoszącego' : `Fabryczna: ${s.etykieta.toLowerCase()}`, klasa: 'seria', cena: 0, zlom: 0, pasuje: [pojazdId],
-        opis: 'Część dostarczona z pojazdem.', grafika: null, efekty: { nawierzchnie: {}, wytrzymalosc: 1, parametry: {}, ulepszenia: {}, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } }, fabryczna: true, masa: null, fabrycznaDla: null, lift: null, silnik: null,
+    return { id: `fabryczna:${pojazdId}:${slot}`, kod: 'STD', slot, nazwa: slot === 'lift' ? 'Bez zestawu podnoszącego' : (rodzajSlotu(slot) || {}).rodzaj === 'lancuch' ? 'Bez łańcucha' : `Fabryczna: ${s.etykieta.toLowerCase()}`, klasa: 'seria', cena: 0, zlom: 0, pasuje: [pojazdId],
+        opis: 'Część dostarczona z pojazdem.', grafika: null, efekty: { nawierzchnie: {}, wytrzymalosc: 1, parametry: {}, ulepszenia: {}, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } }, fabryczna: true, masa: null, fabrycznaDla: null, lift: null, silnik: null, lancuch: null,
         rodzaj: (rodzajSlotu(slot) || {}).rodzaj || null, sloty: [slot], felga: null, osFabryczna: (rodzajSlotu(slot) || {}).os || null };   // fabryczna opona/felga zostaje na swojej osi (jej parametry zna tylko plik pojazdu)
 }
 
@@ -267,9 +274,27 @@ const typZamontowany = (stan, katalog, pojazdId, slot) => { const poj = stan.poj
 // Czy część kołowa (opona/felga) pasuje na oś `os` pojazdu przy aktualnie zamontowanym drugim elemencie koła? `zastap` = { opona?, felga? } (typy) podmienia element do sprawdzenia.
 export function niezgodnoscNaOsi(stan, katalog, pojazdId, typ, os, opcje, zastap = {}) {
     if (!typ || !typ.rodzaj || !stan.pojazdy[pojazdId]) return null;
+    if (typ.rodzaj === 'lancuch') {   // łańcuch: rozmiar musi pasować do opony zamontowanej na tej osi (albo podanej w zastap.opona)
+        const op = zastap.opona !== undefined ? zastap.opona : typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.opona[os]);
+        return niezgodnoscLancuchaZOpona(typ, op, pojazdId, opcje);
+    }
     const opona = zastap.opona !== undefined ? zastap.opona : (typ.rodzaj === 'opona' ? typ : typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.opona[os]));
     const felga = zastap.felga !== undefined ? zastap.felga : (typ.rodzaj === 'felga' ? typ : typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.felga[os]));
     return niezgodnoscPary(opona, felga, os, pojazdId, opcje, liftZamontowany(stan, katalog, pojazdId));
+}
+// Łańcuch a opona: tekst powodu niezgodności albo null. Łańcuch fabryczny („bez łańcucha”) pasuje zawsze.
+function niezgodnoscLancuchaZOpona(lancuch, opona, pojazdId, opcje) {
+    if (!lancuch || !lancuch.lancuch) return null;
+    if (!opona) return 'na tej osi nie ma opony';
+    const w = czyPasujeLancuch(lancuch.lancuch, rozmiarCzesci(opona, pojazdId, opcje));
+    return w.ok ? null : w.powody.join('; ');
+}
+// Zmiana opony na osi, na której jest założony łańcuch: musi pasować do łańcucha (inaczej najpierw trzeba zdjąć łańcuch). Tekst powodu albo null.
+function niezgodnoscOponyZLancuchem(stan, katalog, pojazdId, os, nowaOpona, opcje) {
+    const l = typZamontowany(stan, katalog, pojazdId, RODZAJE_KOL.lancuch[os]);
+    if (!l || !l.lancuch) return null;
+    const n = niezgodnoscLancuchaZOpona(l, nowaOpona, pojazdId, opcje);
+    return n ? `na tej osi jest założony łańcuch (${l.nazwa}), a nowa opona do niego nie pasuje: ${n}. Najpierw zdejmij łańcuch` : null;
 }
 // Czy silnik (część z danymi) mieści się w komorze aktywnego pojazdu? Tekst powodu albo null. Silnik fabryczny tego pojazdu pasuje zawsze;
 // silnik bez danych (stary) i pojazd niewczytany (brak kontekstu) nie są sprawdzane.
@@ -307,6 +332,10 @@ export function opisEfektow(typ) {
         if (c.sztywnoscPoslizgu !== 1) cz.push(`sztywność poślizgu ${procent(c.sztywnoscPoslizgu)}`);
         if (c.oporToczenia !== 1) cz.push(`opór toczenia ${procent(c.oporToczenia)}`);
         if (cz.length) w.push(`${nazwaNawierzchni(id)}: ${cz.join(', ')}`);
+    }
+    if (typ.lancuch) {   // łańcuch: wpływ na przyczepność na nawierzchniach (np. "Śnieg: przyczepność +38%") i zakres rozmiarów
+        for (const [id, v] of Object.entries(typ.lancuch.przyczepnosc)) if (v !== 1) w.push(`${nazwaNawierzchni(id)}: przyczepność ${procent(v)}`);
+        w.push(`Pasuje na opony: ${opisRozmiaruLancucha(typ.lancuch)}`);
     }
     if (e.paliwo && e.paliwo.rodzaj) w.push(`Paliwo: ${(PALIWA_DOMYSLNE[e.paliwo.rodzaj] || {}).nazwa || e.paliwo.rodzaj}`);
     if (e.paliwo && e.paliwo.mnoznikZuzycia !== 1) w.push(`Zużycie paliwa ${procent(e.paliwo.mnoznikZuzycia)}`);
@@ -431,7 +460,8 @@ export function zamontuj(stan, katalog, pojazdId, instancjaId, opcje = {}) {
     if (cel.slot === 'lift') { const n = niezgodnoscLiftu(stan, katalog, pojazdId, typ, opcje); if (n) return blad(`Nie da się zmienić zestawu podnoszącego: ${n}.`); }
     if (os) {
         const niezg = niezgodnoscNaOsi(stan, katalog, pojazdId, typ, os, opcje);
-        if (niezg) return blad(typ.rodzaj === 'felga' ? `Ta felga nie pasuje: ${niezg}. Zamontuj ją razem z pasującą oponą.` : `Ta opona nie pasuje: ${niezg}.`);
+        if (niezg) return blad(typ.rodzaj === 'felga' ? `Ta felga nie pasuje: ${niezg}. Zamontuj ją razem z pasującą oponą.` : typ.rodzaj === 'lancuch' ? `Ten łańcuch nie pasuje: ${niezg}.` : `Ta opona nie pasuje: ${niezg}.`);
+        if (typ.rodzaj === 'opona') { const nl = niezgodnoscOponyZLancuchem(stan, katalog, pojazdId, os, typ, opcje); if (nl) return blad(`Nie da się zmienić opony: ${nl}.`); }
     }
     if (cel.slot === 'silnik') { const n = niezgodnoscSilnika(typ, pojazdId, opcje); if (n) return blad(`Ten silnik nie pasuje: ${n}.`); }
     const staraId = poj.zamontowane[cel.slot];
@@ -456,6 +486,7 @@ export function zamontujKolo(stan, katalog, pojazdId, felgaInstId, oponaInstId, 
     }
     const niezg = niezgodnoscNaOsi(stan, katalog, pojazdId, el.opona.typ, os, opcje, { opona: el.opona.typ, felga: el.felga.typ });
     if (niezg) return blad('Ten komplet nie pasuje: ' + niezg + '.');
+    const nl = niezgodnoscOponyZLancuchem(stan, katalog, pojazdId, os, el.opona.typ, opcje); if (nl) return blad(`Nie da się zmienić opony: ${nl}.`);
     const zdjete = {};
     for (const rodzaj of ['felga', 'opona']) {
         const slot = RODZAJE_KOL[rodzaj][os], staraId = poj.zamontowane[slot];
@@ -656,6 +687,11 @@ function widokTypu(typ, aktywny, opcje, ctx) {
     const pasujeNaOsi = { przod: false, tyl: false }, powodyNaOsi = { przod: null, tyl: null };
     const pasujeDoPojazduNaOsi = { przod: false, tyl: false }, wymagaKompletu = { przod: false, tyl: false }; let powodLimitow = null;
     if (typ.rodzaj && zgodny) for (const os of osie) {
+        if (ctx && typ.rodzaj === 'lancuch') {   // łańcuch: pasowanie sprawdzane tylko z oponą założoną na osi; sklep pokazuje łańcuch zawsze, gdy pasuje do pojazdu
+            const n = niezgodnoscNaOsi(ctx.stan, ctx.katalog, aktywny, typ, os, opcje); powodyNaOsi[os] = n; pasujeNaOsi[os] = !n; pasujeDoPojazduNaOsi[os] = true;
+            if (n && !powodLimitow) powodLimitow = n;
+            continue;
+        }
         if (ctx) {
             const n = niezgodnoscNaOsi(ctx.stan, ctx.katalog, aktywny, typ, os, opcje); powodyNaOsi[os] = n; pasujeNaOsi[os] = !n;
             const l = niezgodnoscNaOsi(ctx.stan, ctx.katalog, aktywny, typ, os, opcje, typ.rodzaj === 'opona' ? { felga: null } : { opona: null });
@@ -665,7 +701,7 @@ function widokTypu(typ, aktywny, opcje, ctx) {
     }
     const kolo = !!typ.rodzaj;
     const niezgSilnika = zgodny ? niezgodnoscSilnika(typ, aktywny, opcje) : null;
-    const niezg = kolo && zgodny && !osie.some((os) => pasujeDoPojazduNaOsi[os]) ? powodLimitow : (niezgSilnika ? `Ten silnik nie pasuje: ${niezgSilnika}` : null);
+    const niezg = kolo && zgodny && (typ.rodzaj === 'lancuch' ? !osie.some((os) => pasujeNaOsi[os]) : !osie.some((os) => pasujeDoPojazduNaOsi[os])) ? powodLimitow : (niezgSilnika ? `Ten silnik nie pasuje: ${niezgSilnika}` : null);
     // ostrzeżenie przed zmianą rodzaju paliwa: bak zostanie opróżniony (patrz obsluzZadanie 'zamontuj')
     let ostrzezenie = null;
     if (typ.slot === 'silnik' && typ.efekty.paliwo.rodzaj && zgodny && !niezgSilnika && opcje && opcje.paliwoPojazdu) {
@@ -682,6 +718,8 @@ function widokTypu(typ, aktywny, opcje, ctx) {
         silnik: typ.silnik ? { masaKg: typ.silnik.masaKg, wymiary: { ...typ.silnik.wymiary }, mocowanie: typ.silnik.mocowanie, rodzajPaliwa: typ.silnik.rodzajPaliwa, obrotyMaxRpm: typ.silnik.obrotyMaxRpm, szczytNm: typ.silnik.moment.szczytNm } : null,
         masa: typ.masa || null, liftCm: typ.lift ? typ.lift.liftCm : null, fabrycznaDla: typ.fabrycznaDla ? { pojazd: typ.fabrycznaDla.pojazd, osie: [...typ.fabrycznaDla.osie] } : null,
         rozmiar: typ.opona ? { ...typ.opona.rozmiar } : (typ.felga ? { felgaCale: typ.felga.felgaCale } : null),
+        lancuch: typ.lancuch ? { felgaCale: [...typ.lancuch.rozmiar.felgaCale], szerokoscMm: { ...typ.lancuch.rozmiar.szerokoscMm }, profilProc: typ.lancuch.rozmiar.profilDowolny ? null : { ...typ.lancuch.rozmiar.profilProc },
+            opisRozmiaru: opisRozmiaruLancucha(typ.lancuch), masaKg: typ.lancuch.masaKg, wytrzymalosc: typ.lancuch.wytrzymalosc } : null,
         paliwoRodzaj: (typ.efekty.paliwo && typ.efekty.paliwo.rodzaj) || null };   // tylko silniki: rodzaj paliwa narzucany przez część (null = bez zmiany)
 }
 function widokInstancji(inst, typ, aktywny, opcje, ctx) {
@@ -690,7 +728,7 @@ function widokInstancji(inst, typ, aktywny, opcje, ctx) {
         zatarta: typ.slot === 'silnik' && czescZatarta(inst), naprawy: inst.naprawy || 0 };
     // partnerzy: dla opony/felgi w magazynie, instancje drugiego elementu koła z magazynu, z którymi tworzy poprawny komplet na danej osi (do zadania 'zamontuj-kolo')
     w.partnerzy = { przod: [], tyl: [] };
-    if (typ.rodzaj && !inst.zamontowanaW && aktywny && ctx && zgodnaZPojazdem(typ, aktywny)) {
+    if (typ.rodzaj && typ.rodzaj !== 'lancuch' && !inst.zamontowanaW && aktywny && ctx && zgodnaZPojazdem(typ, aktywny)) {
         const inny = typ.rodzaj === 'opona' ? 'felga' : 'opona';
         for (const i2 of Object.values(ctx.stan.instancje)) {
             if (i2.zamontowanaW) continue;
@@ -823,6 +861,19 @@ export const MIGRACJE = {
             const id = 'i' + s.nastepneId++;
             s.instancje[id] = { id, typId: `fabryczna:${pid}:lift`, zuzycie: null, zamontowanaW: pid };
             p.zamontowane.lift = id;
+        }
+        return s;
+    },
+    // v3 → v4 (1.4a): nowe sloty łańcuchów (lancuchPrzod, lancuchTyl); każdy pojazd dostaje fabryczne „bez łańcucha”.
+    3: (s) => {
+        for (const [pid, p] of Object.entries(s.pojazdy || {})) {
+            if (!p || !p.zamontowane) continue;
+            for (const sl of ['lancuchPrzod', 'lancuchTyl']) {
+                if (p.zamontowane[sl]) continue;
+                const id = 'i' + s.nastepneId++;
+                s.instancje[id] = { id, typId: `fabryczna:${pid}:${sl}`, zuzycie: null, zamontowanaW: pid };
+                p.zamontowane[sl] = id;
+            }
         }
         return s;
     }

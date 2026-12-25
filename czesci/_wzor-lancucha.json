@@ -1,0 +1,21 @@
+{
+  "id": "lancuch_terenowy_r14_16",
+  "kod": "LAN-T",
+  "slot": "lancuch",
+  "nazwa": "Łańcuchy terenowe 14–16″",
+  "klasa": "sport",
+  "cena": 900,
+  "zlom": 90,
+  "pasuje": ["*"],
+  "opis": "Krótki opis (flavor). Efekty i rozmiary UI generuje z liczb w polu lancuch.",
+  "grafika": "czesci/grafiki/lancuch_terenowy_r14_16.png",
+  "lancuch": {
+    "rozmiar": { "felgaCale": [14, 15, 16], "szerokoscMm": { "min": 155, "max": 205 }, "profilProc": { "min": 55, "max": 80 } },
+    "masaKg": 4.0,
+    "wytrzymalosc": 1.0,
+    "przyczepnosc": { "gleba": 1.08, "blotko": 1.20, "piasek": 0.95, "zwir": 1.10, "skala": 1.02, "asfalt": 0.78, "lod": 1.65, "snieg": 1.38 },
+    "drgania":      { "gleba": 0.25, "blotko": 0.15, "piasek": 0.20, "zwir": 0.75, "skala": 1.40, "asfalt": 1.70, "lod": 0.15, "snieg": 0.20 },
+    "zuzycie":      { "gleba": 0.60, "blotko": 0.50, "piasek": 0.60, "zwir": 1.30, "skala": 1.80, "asfalt": 2.00, "lod": 0.50, "snieg": 0.60 },
+    "obciazenie":   { "gleba": 0.40, "blotko": 0.30, "piasek": 0.40, "zwir": 1.20, "skala": 1.80, "asfalt": 2.00, "lod": 0.30, "snieg": 0.40 }
+  }
+}

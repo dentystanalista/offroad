@@ -590,6 +590,24 @@ Część w slocie `silnik` może zawierać dane silnika (wszystkie pola razem; s
 - Moment bezwładności: moment z pliku pojazdu jest dobrany pod grę (promień bezwładności ok. 12 px), więc nie sumujemy go ze Steinerem wprost. Zmianę liczymy względnie modelem fizycznym (nadwozie o promieniu bezwładności 0,3 rozstawu osi plus silnik w swoim miejscu) i stosujemy jako mnożnik momentu z pliku. Silnik fabryczny nie zmienia momentu.
 - Wysokość środka ciężkości zostaje na linii mocowania (liczymy tylko poziomo). Paliwo nie zmienia masy.
 
+### 16.ć Łańcuchy na koła (od 1.4a)
+
+Część w slocie `"lancuch"` (na dowolną oś; gracz wybiera oś w garażu, każda oś ma własny łańcuch). Dopasowanie po rozmiarze opony założonej na osi, więc część może pasować do wielu rozmiarów:
+
+```json
+{ "id": "lancuch_terenowy_r14_16", "slot": "lancuch", "nazwa": "Łańcuchy terenowe", "klasa": "sport", "cena": 900, "zlom": 90, "pasuje": ["*"],
+  "lancuch": {
+    "rozmiar": { "felgaCale": [14, 15, 16], "szerokoscMm": { "min": 155, "max": 205 }, "profilProc": { "min": 55, "max": 80 } },
+    "masaKg": 4.0, "wytrzymalosc": 1.0,
+    "przyczepnosc": { "snieg": 1.38, "lod": 1.65, "asfalt": 0.78 },
+    "drgania": { "asfalt": 1.7 }, "zuzycie": { "asfalt": 2.0 }, "obciazenie": { "asfalt": 2.0 } } }
+```
+
+- `rozmiar.felgaCale` (lista średnic felg) i `rozmiar.szerokoscMm` (min–max) są wymagane; `profilProc` jest opcjonalny (brak = dowolny profil).
+- Tabele po nawierzchniach (`gleba, piasek, blotko, skala, zwir, snieg, lod, asfalt`; brak wpisu = neutralnie): `przyczepnosc` (mnożnik przyczepności opony), `drgania` (amplituda), `zuzycie` (tempo zużycia), `obciazenie` (ryzyko zerwania). W 1.4a są tylko sprawdzane i zapamiętywane, fizyka zacznie ich używać w kolejnych krokach (1.4b przyczepność, 1.4c zużycie i zerwanie, 1.4d drgania).
+- Zmiana opony na osi z łańcuchem jest możliwa tylko na oponę, do której łańcuch pasuje; inaczej najpierw trzeba zdjąć łańcuch (zamontować „Bez łańcucha” z magazynu).
+- Test: `node tests/lancuchy-1.4a.test.mjs`.
+
 ### 16.ż Rozmiar ekranu (od 1.2e)
 
 - Rozmiar canvasa i miejsce auta na ekranie są w `ekran.js`. Zmiana rozmiaru = zmiana tam i w atrybutach `<canvas>` w `index.html` (pilnuje tego `tests/ekran.test.mjs`).
@@ -681,6 +699,8 @@ Stan gracza (monety, odblokowane pojazdy, magazyn, zamontowane części, zużyci
 **Eksport i import:** w menu głównym przyciski „Eksportuj zapis” i „Importuj zapis”. Eksport pobiera plik JSON `autko-zapis-RRRR-MM-DD_GG-MM.json` (koperta: `format`, `wersjaZapisu`, `data`, `stan`). Import sprawdza plik tą samą walidacją co zwykłe wczytanie, pyta o potwierdzenie, zachowuje poprzedni zapis w `autko.stanGracza.kopia` i odświeża grę. Import jest zablokowany podczas jazdy.
 
 **Wersje zapisu:** `WERSJA_ZAPISU` w `stanGracza.js`. Przy zmianie struktury zapisu podnieś ją i dopisz funkcję w `MIGRACJE[poprzedniaWersja]`, która przerabia zapis na nową wersję (funkcja dostaje kopię zapisu i zwraca zapis; wersję podnosi sama migracja). Zapis nowszy niż gra jest odrzucany, a zapis, którego nie da się wczytać, jest przed nadpisaniem kopiowany do `autko.stanGracza.kopia`.
+
+Aktualna wersja zapisu: **4** (1.4a: sloty łańcuchów).
 
 **Testy:** `node tests/zapis.test.mjs` z katalogu głównego gry.
 
