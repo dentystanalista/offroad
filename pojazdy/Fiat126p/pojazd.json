@@ -32,7 +32,7 @@
   "mocowanie": ["samochodowe"],
   "polozenieXMm": -1150
 },
-"rozkladMasy": { "tylProc": 60 },
+"rozkladMasy": { "tylProc": 60, "wlaczone":true },
   "silnik": {
     "mocSilnika": 0.049,
     "maxPredkoscWPrzod": 33,
