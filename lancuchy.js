@@ -75,3 +75,32 @@ export function opisRozmiaruLancucha(dane) {
     const r = dane.rozmiar;
     return `${opisFelg(r.felgaCale)} · ${r.szerokoscMm.min}–${r.szerokoscMm.max} mm${r.profilDowolny ? '' : ` · profil ${r.profilProc.min}–${r.profilProc.max}%`}`;
 }
+
+// ===== Drgania łańcucha ("bicie koła", 1.4d) =====
+// Okresowe zaburzenie wysokości terenu widzianej przez koło z łańcuchem: δ = A · sin(garby · obrót koła).
+// Faza zależy od kąta obrotu koła (nie od czasu), więc drgania rosną i przyspieszają razem z prędkością.
+// Nie zmienia promienia koła ani geometrii kolizji: zawieszenie reaguje istniejącą fizyką. Wartości startowe do wyważenia.
+export const DRGANIA_LANCUCHA = Object.freeze({
+    amplitudaBazowa: 0.75,    // px (1 px = 2 cm) przy prędkości odniesienia i wpisie tabeli = 1
+    amplitudaMax: 1.5,        // px: twardy limit (ochrona przed odbijaniem koła od terenu)
+    garbyNaObrot: 3,          // tyle uderzeń na jeden obrót koła
+    predkoscMin: 2.31,        // px/klatkę (≈10 km/h): poniżej tego drgań prawie nie ma
+    predkoscRef: 9.26,        // px/klatkę (≈40 km/h): tu mnożnik prędkości = 1
+    mnoznikPredkosciMax: 2    // powyżej prędkości odniesienia drgania rosną liniowo, ale nie bardziej niż tyle razy
+});
+
+// Amplituda [px] dla prędkości auta (px/klatkę) i wpisu tabeli "drgania" na danej nawierzchni.
+// UWAGA: inaczej niż w pozostałych tabelach, brak wpisu = BRAK drgań (0), nie 1 – łańcuch bez tabeli drgań jeździ jak przed 1.4d.
+export function amplitudaDrgan(predkosc, wpisTabeli) {
+    const P = DRGANIA_LANCUCHA, v = Math.abs(predkosc);
+    const tab = wpisTabeli === undefined ? 0 : wpisTabeli;
+    if (!(tab > 0) || !(v > P.predkoscMin)) return 0;
+    const f = Math.min(P.mnoznikPredkosciMax, (v - P.predkoscMin) / (P.predkoscRef - P.predkoscMin));
+    return Math.min(P.amplitudaMax, P.amplitudaBazowa * tab * f);
+}
+
+// Przesunięcie terenu pod kołem [px, dodatnie = teren wyżej]; obrot = skumulowany kąt koła [rad].
+export function drganiaLancucha(obrot, predkosc, wpisTabeli) {
+    const A = amplitudaDrgan(predkosc, wpisTabeli);
+    return A === 0 ? 0 : A * Math.sin(DRGANIA_LANCUCHA.garbyNaObrot * obrot);
+}

@@ -6,6 +6,7 @@ import { EKRAN_SZEROKOSC, EKRAN_WYSOKOSC, AUTO_EKRAN_X, WIDOK_PRZED_AUTEM } from
 import { rysujInterfejs } from './interface.js';
 import { wczytajPojazd, PARAMETRY_OSI } from './pojazd.js';
 import { nowyRejestrObciazen, ustawObciazenieStatyczne, resetujObciazenia, obserwujKolo, obserwujKoloPowietrze, obserwujNadwozie, obserwujOmegeNadwozia, obserwujNaped, obserwujLancuch, zamknijKlatke, maksima1s, nzMax1s, obciazeniaCSV } from './obciazenia.js';
+import { drganiaLancucha } from './lancuchy.js';
 import { przygotujMoment, momentWzgledny, przygotujSkrzynie, nowyStanPrzekladni, resetujPrzekladnie, aktualizujPrzekladnie, napedAktywny, zmienBieg, przelaczLuz, przelaczAutomat, przelaczReduktor, pokazKomunikat } from './skrzynia.js';
 import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszkodzenia, przetworzNaped as przetworzUszkodzeniaNapedu, przetworzHamulce as przetworzUszkodzeniaHamulcow, ustawModyfikatory as ustawModyfikatoryUszkodzen, ustawWytrzymaloscPojazdu, ustawWytrzymaloscSlotow, eksportujZuzycie, importujZuzycie, przetworzOpony as przetworzUszkodzeniaOpon, przetworzKierowce as przetworzUszkodzeniaKierowcy, kierowcaWytrzymal, silnikZatarty, daneZuzyciaSilnika, wspolczynnikPrzyczepnosciOpony, wspolczynnikCisnieniaOpony, wspolczynnikOporuToczenia, wspolczynnikHamulca, wspolczynnikSprezyny, wspolczynnikTlumika, wspolczynnikNapedu, mnoznikPrzerwy, uzupelnijDaneUszkodzen, przetworzLancuchy as przetworzUszkodzeniaLancuchow, wspolczynnikLancucha, ustawLancuchy } from './uszkodzenia.js';
 import * as SG from './stanGracza.js';
@@ -1164,7 +1165,10 @@ function krokFizyki(dt) {
             grunt.nachylenie = k.nachWyg;
         }
         k.nachRys = grunt.nachylenie;
-        const wolne = (grunt.y - my)/ cosOgr;
+        // Drgania łańcucha (1.4d): teren pod kołem z łańcuchem chwilowo wyżej/niżej o δ (zależnie od obrotu koła i prędkości); bez łańcucha dokładnie 0
+        const ixDr = k.strona < 0 ? 0 : 1;
+        k.drganiaPx = (nawierzchnieWlaczone && lancuchDane[ixDr]) ? drganiaLancucha(k.obrot, auto.vx, lancuchDane[ixDr].drgania[aktualnyRodzajPodloza(k.x)]) : 0;
+        const wolne = (grunt.y - k.drganiaPx - my)/ cosOgr;
 
         // Długość sprężyny jest CIĄGŁA: grunt może ją skrócić od razu,
         // ale rozprężać się może tylko z ograniczoną prędkością (jak amortyzator).

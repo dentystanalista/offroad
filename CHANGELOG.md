@@ -15,6 +15,14 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.4d – łańcuchy: drgania („bicie koła")
+
+- Koło z łańcuchem widzi teren chwilowo wyżej lub niżej o δ = A · sin(3 · kąt obrotu koła). Promień koła i geometria kolizji bez zmian; zawieszenie reaguje istniejącą fizyką, więc drgania zużywają tłumik przez dotychczasowy model (na asfalcie ok. 1000× szybciej niż bez łańcucha).
+- Amplituda A = 0,75 px · wpis tabeli `drgania` na danej nawierzchni · mnożnik prędkości (0 poniżej ok. 10 km/h, 1 przy ok. 40 km/h, rośnie liniowo, maks. 2), twardy limit 1,5 px. Stałe w `lancuchy.js` (`DRGANIA_LANCUCHA`) – wartości startowe do wyważenia.
+- **Brak wpisu w tabeli `drgania` = brak drgań** (inaczej niż w pozostałych tabelach, gdzie brak wpisu = ×1), więc łańcuch bez tej tabeli jeździ jak przed 1.4d. Zużycie łańcucha nie zmienia drgań; zerwany łańcuch nie drga (zniknął). Shift+F9 (nawierzchnie wył.) wyłącza też drgania.
+- Miejsce w kodzie: `main.js`, pole `k.drganiaPx` tuż po `gruntPodKolem`; bez łańcucha dokładnie 0 (test A/B bez zmian).
+- Test: `node tests/fizyka/lancuchy-drgania.test.mjs` (7 testów).
+
 ## 1.4c – łańcuchy: zużycie i zerwanie
 
 - Zużycie łańcucha (osobne na każdej osi, zapisywane w stanie gracza razem z innymi częściami): rośnie z drogą obwodową koła po nawierzchni: `mnożnik zużycia nawierzchni · (v/vRef)^1,5`, gdzie v to prędkość obwodowa KOŁA (nie auta), vRef ≈ 40 km/h. Wartości startowe: pełne zużycie po 25 min jazdy z 40 km/h po nawierzchni z mnożnikiem 1 (stałe `zywotnoscLancuchaMin` i spółka w `uszkodzenia.js`). Tabela `lancuch.zuzycie` z pliku części; brak wpisu = 1. Mnoży też `lancuch.wytrzymalosc`.

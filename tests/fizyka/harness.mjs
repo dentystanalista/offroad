@@ -76,7 +76,8 @@ export async function uruchom({ root, adres = '?nowyzapis&odblokuj', pojazd = nu
         czekaj: async (n = 5) => { for (let i = 0; i < n; i++) await tick(); },
         klatka: (n = 1) => { for (let i = 0; i < n; i++) { t += 1000 / 60; const fn = raf; raf = null; if (fn) fn(t); } },
         get stan() { return api.stan; },
-        migawka: () => JSON.stringify({ a: licz(api.auto), k: api.kola.map(licz), p: licz(api.prz), u: bezLancuchow(api.uszk), pal: licz(api.paliwo()) }),
+        migawka: () => JSON.stringify({ a: licz(api.auto), k: api.kola.map((k) => { const r = licz(k); delete r.drganiaPx; return r; }),   // drganiaPx (1.4d) to nowe pole, bez łańcucha zawsze 0: poza odciskiem, żeby odniesienie z 1.0 pozostało ważne
+         p: licz(api.prz), u: bezLancuchow(api.uszk), pal: licz(api.paliwo()) }),
         koniec: () => { globalThis.fetch = fetchPrzedtem; console.warn = wyciszone.warn; console.error = wyciszone.error; console.log = wyciszone.log; }
     };
     h.klatka(); await h.czekaj();
