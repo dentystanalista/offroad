@@ -335,6 +335,7 @@ export function opisEfektow(typ) {
     }
     if (typ.lancuch) {   // łańcuch: wpływ na przyczepność na nawierzchniach (np. "Śnieg: przyczepność +38%") i zakres rozmiarów
         for (const [id, v] of Object.entries(typ.lancuch.przyczepnosc)) if (v !== 1) w.push(`${nazwaNawierzchni(id)}: przyczepność ${procent(v)}`);
+        for (const [id, v] of Object.entries(typ.lancuch.oporToczenia)) if (v !== 1) w.push(`${nazwaNawierzchni(id)}: opór toczenia ${procent(v)}`);   // 1.4e
         w.push(`Pasuje na opony: ${opisRozmiaruLancucha(typ.lancuch)}`);
     }
     if (e.paliwo && e.paliwo.rodzaj) w.push(`Paliwo: ${(PALIWA_DOMYSLNE[e.paliwo.rodzaj] || {}).nazwa || e.paliwo.rodzaj}`);
@@ -731,7 +732,7 @@ function widokTypu(typ, aktywny, opcje, ctx) {
         silnik: typ.silnik ? { masaKg: typ.silnik.masaKg, wymiary: { ...typ.silnik.wymiary }, mocowanie: typ.silnik.mocowanie, rodzajPaliwa: typ.silnik.rodzajPaliwa, obrotyMaxRpm: typ.silnik.obrotyMaxRpm, szczytNm: typ.silnik.moment.szczytNm } : null,
         masa: typ.masa || null, liftCm: typ.lift ? typ.lift.liftCm : null, fabrycznaDla: typ.fabrycznaDla ? { pojazd: typ.fabrycznaDla.pojazd, osie: [...typ.fabrycznaDla.osie] } : null,
         rozmiar: typ.opona ? { ...typ.opona.rozmiar } : (typ.felga ? { felgaCale: typ.felga.felgaCale } : null),
-        lancuch: typ.lancuch ? { felgaCale: [...typ.lancuch.rozmiar.felgaCale], szerokoscMm: { ...typ.lancuch.rozmiar.szerokoscMm }, profilProc: typ.lancuch.rozmiar.profilDowolny ? null : { ...typ.lancuch.rozmiar.profilProc },
+        lancuch: typ.lancuch ? { srednicaMm: typ.lancuch.rozmiar.srednicaMm ? { ...typ.lancuch.rozmiar.srednicaMm } : null, felgaCale: typ.lancuch.rozmiar.felgaCale ? [...typ.lancuch.rozmiar.felgaCale] : null, szerokoscMm: typ.lancuch.rozmiar.szerokoscMm ? { ...typ.lancuch.rozmiar.szerokoscMm } : null, profilProc: typ.lancuch.rozmiar.profilDowolny ? null : { ...typ.lancuch.rozmiar.profilProc },
             opisRozmiaru: opisRozmiaruLancucha(typ.lancuch), masaKg: typ.lancuch.masaKg, wytrzymalosc: typ.lancuch.wytrzymalosc } : null,
         paliwoRodzaj: (typ.efekty.paliwo && typ.efekty.paliwo.rodzaj) || null };   // tylko silniki: rodzaj paliwa narzucany przez część (null = bez zmiany)
 }

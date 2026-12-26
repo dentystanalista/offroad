@@ -15,6 +15,13 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.4e – łańcuchy: dopasowanie po średnicy opony i opór toczenia
+
+- `rozmiar` łańcucha może zawierać `srednicaMm: { min, max }` (średnica zewnętrzna opony = felga·25,4 + 2·szerokość·profil/100, nominalna z parametrów opony). Wystarczy samo `srednicaMm`; można je łączyć z `felgaCale` + `szerokoscMm` (+ `profilProc`), wtedy warunki działają razem. Zakresy łańcuchów mogą na siebie zachodzić (opona pasuje wtedy do kilku). Stary format działa bez zmian. Pasują np.: Fiat 135/80 R12 ≈ 521 mm (grupa S), Samurai 205/70 R15 ≈ 668 mm (XL).
+- Nowa tabela `oporToczenia` łańcucha (po nawierzchniach, brak wpisu = ×1; > 1 = łańcuch hamuje): mnoży opór toczenia opony na danej nawierzchni (ten sam czynnik `cO` co bieżnik opony). Działa tylko z założonym łańcuchem i nie zależy od zużycia.
+- Widok części (`migawka`): `lancuch.srednicaMm`, `felgaCale`/`szerokoscMm` mogą być `null`, `opisRozmiaru` np. „śr. 485–550 mm", dodatkowa linia efektów „Asfalt: opór toczenia +15%". UI powinno używać `opisRozmiaru`.
+- Testy: `node tests/lancuchy-1.4e.test.mjs` (7), `node tests/fizyka/lancuchy-opor.test.mjs` (4, prawdziwa gra). Bez łańcucha fizyka bez zmian (A/B).
+
 ## 1.4d – łańcuchy: drgania („bicie koła")
 
 - Koło z łańcuchem widzi teren chwilowo wyżej lub niżej o δ = A · sin(3 · kąt obrotu koła). Promień koła i geometria kolizji bez zmian; zawieszenie reaguje istniejącą fizyką, więc drgania zużywają tłumik przez dotychczasowy model (na asfalcie ok. 1000× szybciej niż bez łańcucha).

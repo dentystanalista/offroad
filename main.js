@@ -1331,6 +1331,7 @@ function krokFizyki(dt) {
                     if (tabLan) {
                         const idL = mat.id || aktualnyRodzajPodloza(xGruntu + c.dx), ixL = k.strona < 0 ? 0 : 1, daneL = lancuchDane[ixL];
                         const mL = tabLan[idL]; if (mL !== undefined) { const mm = 1 + (mL - 1) * lancuchSprawnosc[ixL]; cS *= mm; cG *= mm; }
+                        { const oL2 = daneL.oporToczenia[idL]; if (oL2 !== undefined) cO *= oL2; }   // opór toczenia łańcucha na tej nawierzchni (1.4e); pełny dopóki łańcuch jest na kole
                         { const zL = daneL.zuzycie[idL], oL = daneL.obciazenie[idL]; obserwujLancuch(obc, ixL, zL === undefined ? 1 : zL, oL === undefined ? 1 : oL, dt / kont.length); }   // tylko odczyt: zużycie i obciążenie łańcucha na tej nawierzchni (1.4c)
                     }
                 }
