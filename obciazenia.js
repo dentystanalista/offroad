@@ -30,7 +30,8 @@ export function nowyRejestrObciazen(liczbaKol, pojemnosc = POJEMNOSC_KLATEK) {
         liczbaKol, pojemnosc, kolumny, bufor: new Float64Array(pojemnosc * kolumny.length), zapis: 0, t: 0,
         Fstat: new Float64Array(liczbaKol).fill(1), hamulec: 0, hamulecSila: new Float64Array(liczbaKol),
         kola: Array.from({ length: liczbaKol }, () => ({ nMax: 0, nSum: 0, vSciskMax: 0, vRozMax: 0, dobicieMax: 0, dobicieCzas: 0, E_odbojnik: 0, E_tlumik: 0, E_sprezynaMax: 0,
-            felgaMax: 0, nFelgaMax: 0, deltaProcMax: 0, poslizgMax: 0, E_poslizg: 0, E_hamulec: 0, obwodMax: 0, naZiemiCzas: 0, powietrzeCzas: 0, tarcieMax: 0 })),
+            felgaMax: 0, nFelgaMax: 0, deltaProcMax: 0, poslizgMax: 0, E_poslizg: 0, E_hamulec: 0, obwodMax: 0, naZiemiCzas: 0, powietrzeCzas: 0, tarcieMax: 0,
+            lan_zuz: 0, lan_obcMax: 0, lan_dt: 0 })),   // lan_*: łańcuch (1.4c), nie idą do CSV
         nadwozie: { nzMax: -1e9, nzMin: 1e9, nxMax: -1e9, nxMin: 1e9, alfaMax: 0, omegaMax: 0, nzSuma: 0, nxSuma: 0 },   // nzSuma/nxSuma = całka przeciążenia po czasie klatki (średnia klatki = suma / dtSuma), nie idą do CSV
         naped: { E_naped: 0, E_sprzeglo: 0, czasLimiter: 0, czasWysokie: 0, obrotyKolMax: 0, E_poslizgSprz: 0, L_sum: 0, L_max: 0, M_obr_sum: 0, M_obr2_sum: 0, czasNiskie: 0 },
         dtSuma: 0,
@@ -98,6 +99,9 @@ export function obserwujKolo(ak, i, k, p, F, v, poslizg, tarcie, dt) {
     if (nT > a.tarcieMax && !ak.hamulec) a.tarcieMax = nT;   // przy hamowaniu tarcie nie idzie przez napęd
     a.naZiemiCzas += dt;
 }
+
+// Łańcuch na osi w jednym podkroku (1.4c): zuz = mnożnik zużycia nawierzchni pod kołem, obc = mnożnik obciążenia nawierzchni, dt = czas (klatki, ułamek przypadający na jeden styk).
+export function obserwujLancuch(ak, i, zuz, obc, dt) { const a = ak.kola[i]; a.lan_zuz += zuz * dt; if (obc > a.lan_obcMax) a.lan_obcMax = obc; a.lan_dt += dt; }
 
 // Zmiana prędkości nadwozia w jednym podkroku (px/klatkę), dt w klatkach, grawitacja w px/klatkę².
 // nz = 1 − (przyspieszenie pionowe)/g: 1 = stoi, 0 = spadek swobodny, >1 = lądowanie; nx > 0 = przyspieszanie do przodu.

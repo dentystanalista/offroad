@@ -15,6 +15,22 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.4c – łańcuchy: zużycie i zerwanie
+
+- Zużycie łańcucha (osobne na każdej osi, zapisywane w stanie gracza razem z innymi częściami): rośnie z drogą obwodową koła po nawierzchni: `mnożnik zużycia nawierzchni · (v/vRef)^1,5`, gdzie v to prędkość obwodowa KOŁA (nie auta), vRef ≈ 40 km/h. Wartości startowe: pełne zużycie po 25 min jazdy z 40 km/h po nawierzchni z mnożnikiem 1 (stałe `zywotnoscLancuchaMin` i spółka w `uszkodzenia.js`). Tabela `lancuch.zuzycie` z pliku części; brak wpisu = 1. Mnoży też `lancuch.wytrzymalosc`.
+- Zużycie rozmywa wpływ łańcucha na przyczepność: sprawność = 1 − zużycie (zużycie 100% = łańcuch nie pomaga i nie przeszkadza). Wyłączenie skutków zużycia (Shift+F8) przywraca pełną sprawność.
+- Zerwanie bez losowości: obciążenie = `mnożnik obciążenia nawierzchni (lancuch.obciazenie) · (v/vRef)² · (1 + 0,15·(n − 1))` (n = siła zawieszenia / obciążenie statyczne koła). Gdy przekracza próg `lancuchObciazenieProg` × wytrzymałość łańcucha (zmniejszaną zużyciem do 40%), kumuluje się przeciążenie; po `lancuchZerwanieZyw` łańcuch pęka (komunikat „Łańcuch przód: zerwany!”, od razu przestaje działać).
+- Zerwany łańcuch jest utracony: przy zapisie stanu (koniec próby, operacja w garażu) zostaje usunięty, nie wraca do magazynu, oś dostaje nowe „Bez łańcucha”. `stanGracza.zerwijLancuch`. Nie ma naprawy.
+- Dane o obciążeniach: `obciazenia.js` ma nowe akumulatory koła `lan_zuz`, `lan_obcMax`, `lan_dt` (nie idą do CSV), zbierane w pętli styku (`main.js`); model w `uszkodzenia.js` (`przetworzLancuchy`, `ustawLancuchy`, `wspolczynnikLancucha`). Zapis zużycia: sloty `lancuchPrzod` i `lancuchTyl` (`Dz` zużycie, `Pz` przeciążenie).
+- Testy: `tests/fizyka/lancuchy-zuzycie.test.mjs` (5, prawdziwa gra na asfalcie i lodzie), `zerwijLancuch` w `tests/lancuchy-1.4a.test.mjs`. Bez łańcucha jazda jest identyczna jak w 1.4b (A/B 45/45 bit w bit). Drgania koła: 1.4d.
+
+## 1.4b – łańcuchy: przyczepność na nawierzchniach
+
+- Tabela `lancuch.przyczepnosc` działa w fizyce: na każdej osi z założonym łańcuchem przyczepność statyczna i ślizgowa opony na danej nawierzchni jest mnożona przez wpis z tabeli (`mu_końcowe = mu_opony × mu_nawierzchni × mu_łańcucha`). Brak wpisu dla nawierzchni = ×1 (dokładnie jak bez łańcucha). Łańcuch przedni i tylny działają niezależnie.
+- Miejsce w kodzie: `main.js` w pętli styku (obok czynników bieżnika opony); `stanGracza.efekty()` zwraca `lancuch: { przod, tyl }`. Mnożnik jest rozmywany do 1 przez sprawność łańcucha (`lancuchSprawnosc`, na razie 1; zużycie ustawi ją w 1.4c).
+- Shift+F9 (nawierzchnie wyłączone) wyłącza też łańcuchy. Opór toczenia nie jest zmieniany.
+- Test: `tests/fizyka/lancuchy-przyczepnosc.test.mjs` (6, prawdziwa gra na płaskim lodzie). Bez łańcucha jazda jest identyczna jak w 1.4a (A/B 45/45 bit w bit).
+
 ## 1.4a – łańcuchy na koła jako części (dane i montaż, fizyka bez zmian)
 
 - Nowy rodzaj części `lancuch` (slot `lancuch`, jak opona: na dowolną oś; konkretne sloty `lancuchPrzod` i `lancuchTyl`). Każda oś ma własny łańcuch i własne (później) zużycie. Pojazd startuje z fabrycznym „Bez łańcucha”; zdjęcie łańcucha = zamontowanie „Bez łańcucha” z magazynu (jak zestaw podnoszący).

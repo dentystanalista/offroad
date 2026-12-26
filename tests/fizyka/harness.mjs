@@ -20,6 +20,8 @@ function przeksztalc(kod) {
         .replace(/\bimport\((\w+)\)/g, '__impDyn($1)');
 }
 
+// Odcisk stanu fizyki nie obejmuje łańcuchów (1.4c): ich stan i parametry (klucze z „ancuch”) są pomijane, dzięki czemu odniesienie z 1.0 zostaje ważne. Testy łańcuchów czytają api.uszk.lancuchy wprost.
+function bezLancuchow(u) { return { ...u, lancuchy: undefined, p: Object.fromEntries(Object.entries(u.p).filter(([k]) => !/ancuch/.test(k))) }; }
 export function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // pojazdyZrodlo: folder z zamrożonymi plikami pojazdów <id>/pojazd.json (domyślnie tests/dane/pojazdy-1.0, jeśli istnieje), żeby strojenie JSON-ów
@@ -74,7 +76,7 @@ export async function uruchom({ root, adres = '?nowyzapis&odblokuj', pojazd = nu
         czekaj: async (n = 5) => { for (let i = 0; i < n; i++) await tick(); },
         klatka: (n = 1) => { for (let i = 0; i < n; i++) { t += 1000 / 60; const fn = raf; raf = null; if (fn) fn(t); } },
         get stan() { return api.stan; },
-        migawka: () => JSON.stringify({ a: licz(api.auto), k: api.kola.map(licz), p: licz(api.prz), u: api.uszk, pal: licz(api.paliwo()) }),
+        migawka: () => JSON.stringify({ a: licz(api.auto), k: api.kola.map(licz), p: licz(api.prz), u: bezLancuchow(api.uszk), pal: licz(api.paliwo()) }),
         koniec: () => { globalThis.fetch = fetchPrzedtem; console.warn = wyciszone.warn; console.error = wyciszone.error; console.log = wyciszone.log; }
     };
     h.klatka(); await h.czekaj();

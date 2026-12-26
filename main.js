@@ -5,9 +5,9 @@ import { rysujAuto } from './render/auto.js';
 import { EKRAN_SZEROKOSC, EKRAN_WYSOKOSC, AUTO_EKRAN_X, WIDOK_PRZED_AUTEM } from './ekran.js';
 import { rysujInterfejs } from './interface.js';
 import { wczytajPojazd, PARAMETRY_OSI } from './pojazd.js';
-import { nowyRejestrObciazen, ustawObciazenieStatyczne, resetujObciazenia, obserwujKolo, obserwujKoloPowietrze, obserwujNadwozie, obserwujOmegeNadwozia, obserwujNaped, zamknijKlatke, maksima1s, nzMax1s, obciazeniaCSV } from './obciazenia.js';
+import { nowyRejestrObciazen, ustawObciazenieStatyczne, resetujObciazenia, obserwujKolo, obserwujKoloPowietrze, obserwujNadwozie, obserwujOmegeNadwozia, obserwujNaped, obserwujLancuch, zamknijKlatke, maksima1s, nzMax1s, obciazeniaCSV } from './obciazenia.js';
 import { przygotujMoment, momentWzgledny, przygotujSkrzynie, nowyStanPrzekladni, resetujPrzekladnie, aktualizujPrzekladnie, napedAktywny, zmienBieg, przelaczLuz, przelaczAutomat, przelaczReduktor, pokazKomunikat } from './skrzynia.js';
-import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszkodzenia, przetworzNaped as przetworzUszkodzeniaNapedu, przetworzHamulce as przetworzUszkodzeniaHamulcow, ustawModyfikatory as ustawModyfikatoryUszkodzen, ustawWytrzymaloscPojazdu, ustawWytrzymaloscSlotow, eksportujZuzycie, importujZuzycie, przetworzOpony as przetworzUszkodzeniaOpon, przetworzKierowce as przetworzUszkodzeniaKierowcy, kierowcaWytrzymal, silnikZatarty, daneZuzyciaSilnika, wspolczynnikPrzyczepnosciOpony, wspolczynnikCisnieniaOpony, wspolczynnikOporuToczenia, wspolczynnikHamulca, wspolczynnikSprezyny, wspolczynnikTlumika, wspolczynnikNapedu, mnoznikPrzerwy, uzupelnijDaneUszkodzen } from './uszkodzenia.js';
+import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszkodzenia, przetworzNaped as przetworzUszkodzeniaNapedu, przetworzHamulce as przetworzUszkodzeniaHamulcow, ustawModyfikatory as ustawModyfikatoryUszkodzen, ustawWytrzymaloscPojazdu, ustawWytrzymaloscSlotow, eksportujZuzycie, importujZuzycie, przetworzOpony as przetworzUszkodzeniaOpon, przetworzKierowce as przetworzUszkodzeniaKierowcy, kierowcaWytrzymal, silnikZatarty, daneZuzyciaSilnika, wspolczynnikPrzyczepnosciOpony, wspolczynnikCisnieniaOpony, wspolczynnikOporuToczenia, wspolczynnikHamulca, wspolczynnikSprezyny, wspolczynnikTlumika, wspolczynnikNapedu, mnoznikPrzerwy, uzupelnijDaneUszkodzen, przetworzLancuchy as przetworzUszkodzeniaLancuchow, wspolczynnikLancucha, ustawLancuchy } from './uszkodzenia.js';
 import * as SG from './stanGracza.js';
 import { zbudujObrys } from './nadwozie.js';
 import { PARAMETRY_OPONY, MM_NA_PX } from './kola.js';
@@ -330,7 +330,16 @@ let oponaNaw = [{}, {}];
 function przeliczCzynnikiOpon(ef) {
     ef = ef || SG.efekty(stan, katalogCzesci, aktualnyPojazd.folder);
     oponaNaw = [pomnozCzynnikiOpony(czynnikiPojazdu[0], ef && ef.nawierzchnie.oponaTyl), pomnozCzynnikiOpony(czynnikiPojazdu[1], ef && ef.nawierzchnie.oponaPrzod)];
+    lancuchDane = [ef && ef.lancuch && ef.lancuch.tyl || null, ef && ef.lancuch && ef.lancuch.przod || null];
+    lancuchNaw = [lancuchDane[0] ? lancuchDane[0].przyczepnosc : null, lancuchDane[1] ? lancuchDane[1].przyczepnosc : null];
+    ustawLancuchy(uszk, lancuchDane);   // model zużycia: które osie mają łańcuch i jaki
 }
+// ŁAŃCUCHY (1.4b): mnożnik przyczepności łańcucha na nawierzchni, { idNawierzchni: mnożnik } albo null (brak łańcucha). Indeks 0 = tył, 1 = przód.
+// Dotyczy przyczepności statycznej i ślizgowej opony (mu_końcowe = mu_opony × mu_nawierzchni × mu_łańcucha); brak wpisu dla nawierzchni = 1. Sprawność łańcucha
+// (1 = nowy; 0 = bez działania) rozmywa mnożnik do 1; zużycie ustawi ją w 1.4c.
+let lancuchNaw = [null, null];
+let lancuchDane = [null, null];   // dane założonych łańcuchów (tabele przyczepności, zużycia i obciążenia), 0 = tył, 1 = przód
+const lancuchSprawnosc = [1, 1];
 let montazMoc = 1;                       // mnożnik mocy silnika od zamontowanego silnika
 let montazWersja = 0;                    // rośnie przy zmianie montażu; osie porównują ją z wersją ostatnio zastosowaną
 const montazZastosowany = [-1, -1];
@@ -338,6 +347,7 @@ let wspNapedu = 1;                       // zastosowany współczynnik siły nap
 const wspOpon = [1, 1, 1, 1, 1, 1];        // zastosowane współczynniki opon: [przyczepność, ciśnienie, opór toczenia] tył, potem przód
 const wspUszkodzen = [1, 1, 1, 1, 1, 1];  // zastosowane współczynniki osi: [sprężyna, tłumik, hamulec] tył, potem przód
 function zastosujUszkodzenia() {
+    for (let i = 0; i < 2; i++) lancuchSprawnosc[i] = uszkodzeniaSkutki ? wspolczynnikLancucha(uszk, i) : 1;   // zużyty lub zerwany łańcuch przestaje pomagać (1.4c)
     wspNapedu = uszkodzeniaSkutki ? wspolczynnikNapedu(uszk) : 1;
     przekladnia.mnoznikPrzerwy = uszkodzeniaSkutki ? mnoznikPrzerwy(uszk) : 1;
     for (let i = 0; i < 2; i++) {
@@ -372,6 +382,14 @@ function zapiszZuzycieDoStanu() {
     zapiszPaliwoDoStanu();
     if (!ZUZYCIE_TRWALE) return;
     SG.zapiszZuzycie(stan, aktualnyPojazd.folder, eksportujZuzycie(uszk));
+    for (let i = 0; i < 2; i++) {   // zerwany łańcuch jest utracony: usuwamy go ze stanu, oś dostaje „bez łańcucha” (1.4c)
+        if (!uszk.lancuchy.zerwany[i]) continue;
+        const slot = i === 0 ? 'lancuchTyl' : 'lancuchPrzod';
+        SG.zapiszZuzycie(stan, aktualnyPojazd.folder, { [slot]: null });
+        if (SG.zerwijLancuch(stan, aktualnyPojazd.folder, slot).ok) {
+            lancuchDane[i] = null; lancuchNaw[i] = null; ustawLancuchy(uszk, lancuchDane);   // model: oś bez łańcucha (fizyka już nie korzystała z zerwanego)
+        }
+    }
 }
 // Paliwo ze stanu gracza do modelu: rodzaj paliwa silnika (część może nadpisać rodzaj z pojazdu), litry (null = pełny bak); niezgodny rodzaj w baku = pusty bak.
 function ladujPaliwo(rodzajZCzesci) {
@@ -1305,6 +1323,12 @@ function krokFizyki(dt) {
                     const tabOp = oponaNaw[k.strona < 0 ? 0 : 1];
                     const cz = tabOp[mat.id || aktualnyRodzajPodloza(xGruntu + c.dx)];
                     if (cz) { cS = cz.przyczepnoscStatyczna; cG = cz.przyczepnoscSlizgowa; cK = cz.sztywnoscPoslizgu; cO = cz.oporToczenia; }
+                    const tabLan = lancuchNaw[k.strona < 0 ? 0 : 1];   // łańcuch na tej osi (1.4b)
+                    if (tabLan) {
+                        const idL = mat.id || aktualnyRodzajPodloza(xGruntu + c.dx), ixL = k.strona < 0 ? 0 : 1, daneL = lancuchDane[ixL];
+                        const mL = tabLan[idL]; if (mL !== undefined) { const mm = 1 + (mL - 1) * lancuchSprawnosc[ixL]; cS *= mm; cG *= mm; }
+                        { const zL = daneL.zuzycie[idL], oL = daneL.obciazenie[idL]; obserwujLancuch(obc, ixL, zL === undefined ? 1 : zL, oL === undefined ? 1 : oL, dt / kont.length); }   // tylko odczyt: zużycie i obciążenie łańcucha na tej nawierzchni (1.4c)
+                    }
                 }
                 c.opor = mat.oporToczenia * cO;
                 const sztywnosc = zablokowane ? sztywnoscBazowa * Math.min(1, mat.sztywnoscPoslizgu * cK) : sztywnoscBazowa * (mat.sztywnoscPoslizgu * cK);   // zablokowane: limit 3 * masa to granica stabilności, więc mnożnik tylko w dół
@@ -2090,7 +2114,7 @@ function zamknijObcKlatke() {
     c.bieg = przekladnia.bieg; c.reduktor = przekladnia.reduktor; c.przerwa = przekladnia.przerwa; c.automat = przekladnia.automat ? 1 : 0;
     c.obroty = przekladnia.obroty; c.rpm = momentSilnika ? przekladnia.obroty * momentSilnika.obrotyMaxRpm : 0; c.moment = przekladnia.moment;
     c.kola_na_ziemi = (kola[0].naZiemi ? 1 : 0) + (kola[1].naZiemi ? 1 : 0); c.dach_licznik = licznikDachu;
-    if (obc.dtSuma > 0) { przetworzUszkodzenia(uszk, obc.dtSuma, obc.kola, obc.Fstat, kola[0].p.sztywnoscSprezyny, kola[1].p.sztywnoscSprezyny); przetworzUszkodzeniaNapedu(uszk, obc.dtSuma, obc.naped, obc.kola, kola[0].p.udzialNapedu > 0, kola[1].p.udzialNapedu > 0, przekladnia.bieg, przekladnia.obroty, przekladnia.obrotyKolPot, Math.abs(auto.vx) * KMH_NA_PX_KLATKE); przetworzUszkodzeniaHamulcow(uszk, obc.dtSuma, obc.kola); przetworzUszkodzeniaOpon(uszk, obc.dtSuma, obc.kola); przetworzUszkodzeniaKierowcy(uszk, obc.dtSuma, obc.nadwozie); zastosujUszkodzenia();
+    if (obc.dtSuma > 0) { przetworzUszkodzenia(uszk, obc.dtSuma, obc.kola, obc.Fstat, kola[0].p.sztywnoscSprezyny, kola[1].p.sztywnoscSprezyny); przetworzUszkodzeniaNapedu(uszk, obc.dtSuma, obc.naped, obc.kola, kola[0].p.udzialNapedu > 0, kola[1].p.udzialNapedu > 0, przekladnia.bieg, przekladnia.obroty, przekladnia.obrotyKolPot, Math.abs(auto.vx) * KMH_NA_PX_KLATKE); przetworzUszkodzeniaHamulcow(uszk, obc.dtSuma, obc.kola); przetworzUszkodzeniaOpon(uszk, obc.dtSuma, obc.kola); przetworzUszkodzeniaLancuchow(uszk, obc.dtSuma, obc.kola); przetworzUszkodzeniaKierowcy(uszk, obc.dtSuma, obc.nadwozie); zastosujUszkodzenia();
         if (uszkodzeniaSkutki && !kierowcaWytrzymal(uszk)) zakonczGre('Kierowca nie wytrzymał przeciążeń');
         if (uszkodzeniaSkutki && silnikZatarty(uszk)) zakonczGre('Silnik się zatarł'); }
     if (uszkodzeniaSkutki && paliwoStan.koniec) zakonczGre('Skończyło się paliwo');   // zdrowie kierowcy wyczerpane: koniec próby

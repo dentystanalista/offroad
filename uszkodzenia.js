@@ -98,7 +98,16 @@ export const PARAMETRY_DOMYSLNE = Object.freeze({
     kierowcaGMax: 6,              // przeciążenie powyżej tej wartości liczy się jak ta wartość (pojedyncze rozbicia nie zabijają od razu)
     kierowcaRefNaMin: 300,        // typowa dawka Σ(g − próg)² na minutę jazdy po trudnym terenie (logi jazdy: teren 3 ok. 260, teren 5 ok. 265, teren 2 ok. 600, teren 1 ok. 2)
     zywotnoscKierowcyMin: 10,     // minuty takiej jazdy do utraty sił (kierowca się regeneruje po przejeździe, więc to wytrzymałość na jeden przejazd)
-    kierowcaRegeneracja: 1        // ułamek zdrowia odzyskany po przejeździe (1 = pełne, 0 = nic)
+    kierowcaRegeneracja: 1,       // ułamek zdrowia odzyskany po przejeździe (1 = pełne, 0 = nic)
+    // --- łańcuchy na koła (1.4c); wartości startowe do balansu ---
+    zywotnoscLancuchaMin: 25,     // minuty jazdy z prędkością odniesienia po nawierzchni o mnożniku zużycia 1 do pełnego zużycia (wytrzymałość łańcucha mnoży)
+    lancuchPredkoscRef: 9.26,     // prędkość obwodowa koła odniesienia [px/klatkę] = ok. 40 km/h
+    lancuchWykladnikPredkosci: 1.5, // zużycie rośnie z prędkością obrotową koła: (v / vRef)^wykładnik
+    lancuchObciazenieProg: 5,     // obciążenie (mnożnik nawierzchni · (v / vRef)² · nacisk) powyżej tego progu × wytrzymałość zaczyna ciąć łańcuch
+    lancuchSlabniecie: 0.6,       // zużyty łańcuch (zużycie 1) ma (1 − 0,6) wytrzymałości
+    lancuchNaciskWsp: 0.15,       // wpływ przeciążenia koła (n = siła / obciążenie statyczne ponad 1) na obciążenie łańcucha
+    lancuchNaciskMax: 6,          // ucięcie n
+    lancuchZerwanieZyw: 3600      // suma (obciążenie − próg) po klatkach, przy której łańcuch pęka (nadwyżka 1 przez 60 s, nadwyżka 3 przez 20 s)
 });
 
 const KLATEK_NA_MIN = 3600;
@@ -113,6 +122,7 @@ function nowyNaped() {
 function nowyKierowca() { return { D: 0, gz: 0, gx: 0, g: 0, gMax: 0, poziom: 0, dawka: 0 }; }
 function noweOpony() { return { Db: [0, 0], Pu: [0, 0], wyciek: [0, 0], poziomB: [0, 0], poziomP: [0, 0], sumaE: [0, 0] }; }
 function noweHamulce() { return { Dh: [0, 0], poziomH: [0, 0], Tplyn: 0, poziomPlyn: 0, sumaE: [0, 0] }; }
+function nowyLancuch() { return { aktywny: [false, false], wytrz: [1, 1], Dz: [0, 0], Pz: [0, 0], zerwany: [false, false], poziom: [0, 0] }; }
 function nowaOs() {
     return { Ds: 0, Dt: 0, T: 0, wCyklu: false, szczyt: 0, eOdb: 0, luka: 0, poziomS: 0, poziomT: 0 };
 }
@@ -152,7 +162,7 @@ export function nowyStanUszkodzen(liczbaOsi = 2, nadpisania = {}) {
     const p = { ...PARAMETRY_DOMYSLNE, ...nadpisania };
     const s = {
         p,
-        osie: Array.from({ length: liczbaOsi }, nowaOs), naped: nowyNaped(), ham: noweHamulce(), opony: noweOpony(), kierowca: nowyKierowca(),
+        osie: Array.from({ length: liczbaOsi }, nowaOs), naped: nowyNaped(), ham: noweHamulce(), opony: noweOpony(), kierowca: nowyKierowca(), lancuchy: nowyLancuch(),
         mod: { trwaloscKlockow: 1, odpornoscPlynu: 1 },   // modyfikatory od ulepszeń (nie są zużyciem: reset ani zapis ich nie ruszają)
         wytrzPojazdu: nowaWytrzymalosc(), wytrzUlepszen: nowaWytrzymalosc(), wytrz: nowaWytrzymalosc(), wytrzSloty: nowaWytrzymaloscSlotow(),
         czas: 0, komunikat: '', komunikatCzas: 0
@@ -191,6 +201,7 @@ export function ustawWytrzymaloscUlepszen(s, m) {
 export function resetujUszkodzenia(s) {
     for (let i = 0; i < s.osie.length; i++) s.osie[i] = nowaOs();
     s.naped = nowyNaped(); s.ham = noweHamulce(); s.opony = noweOpony(); s.kierowca = nowyKierowca();
+    { const l = s.lancuchy; s.lancuchy = nowyLancuch(); s.lancuchy.aktywny = l.aktywny; s.lancuchy.wytrz = l.wytrz; }   // wyposażenie (które osie mają łańcuch i jaki) zostaje, zużycie od zera
     s.czas = 0; s.komunikat = ''; s.komunikatCzas = 0;
 }
 
@@ -360,6 +371,37 @@ export function przetworzOpony(s, dt, kolaObc) {
         o.poziomB[i] = pb; o.poziomP[i] = pp;
     }
 }
+// Łańcuchy w jednej klatce (1.4c). Zużycie rośnie z drogą obwodową koła po nawierzchni (mnożnik zużycia nawierzchni · (v/vRef)^w); zużyty łańcuch traci wytrzymałość.
+// Zerwanie: obciążenie = mnożnik nawierzchni · (v/vRef)² · (1 + wsp · (n − 1)) ponad próg × wytrzymałość daje przeciążenie, które się kumuluje; po przekroczeniu
+// łańcuch pęka. Bez losowości. kolaObc[i].lan_zuz / lan_obcMax / lan_dt zbiera main.js w pętli styku (obserwujLancuch).
+export function przetworzLancuchy(s, dt, kolaObc) {
+    if (!(dt > 0) || s.czas < s.p.ochronaStartuKlatki) return;
+    const p = s.p, l = s.lancuchy;
+    const n = Math.min(2, kolaObc.length);
+    for (let i = 0; i < n; i++) {
+        if (!l.aktywny[i] || l.zerwany[i]) continue;
+        const a = kolaObc[i];
+        if (!(a.lan_dt > 0)) continue;
+        const r = a.obwodMax / p.lancuchPredkoscRef;
+        const w = Math.max(0.2, l.wytrz[i]);
+        l.Dz[i] = Math.min(1, l.Dz[i] + a.lan_zuz * Math.pow(r, p.lancuchWykladnikPredkosci) / (KLATEK_NA_MIN * p.zywotnoscLancuchaMin * w));
+        const nacisk = 1 + p.lancuchNaciskWsp * Math.max(0, Math.min(p.lancuchNaciskMax, a.nMax) - 1);
+        const obciazenie = a.lan_obcMax * r * r * nacisk, wytrzymalosc = w * (1 - p.lancuchSlabniecie * l.Dz[i]) * p.lancuchObciazenieProg;
+        if (obciazenie > wytrzymalosc) l.Pz[i] = Math.min(1, l.Pz[i] + (obciazenie - wytrzymalosc) * a.lan_dt / p.lancuchZerwanieZyw);
+        const nazwa = 'Łańcuch ' + (i === 0 ? 'tył' : 'przód');
+        if (l.Pz[i] >= 1) { l.zerwany[i] = true; ustawKomunikat(s, nazwa + ': zerwany!'); l.poziom[i] = 2; continue; }
+        const pz = poziom(s, l.Dz[i]);
+        if (pz > l.poziom[i]) ustawKomunikat(s, nazwa + (pz === 2 ? ': prawie zużyty' : ': zużywa się'));
+        l.poziom[i] = pz;
+    }
+}
+// Sprawność łańcucha na osi 0..1 (1 = nowy, 0 = zużyty lub zerwany): rozmywa jego wpływ na przyczepność do 1.
+export function wspolczynnikLancucha(s, i) { const l = s.lancuchy; return l.aktywny[i] && !l.zerwany[i] ? 1 - l.Dz[i] : 0; }
+// Które osie mają łańcuch i jak wytrzymały (wytrzymalosc z pliku części). dane = [tył, przód], każdy { wytrzymalosc } albo null.
+export function ustawLancuchy(s, dane) {
+    const l = s.lancuchy;
+    for (let i = 0; i < 2; i++) { const d = dane && dane[i]; l.aktywny[i] = !!d; l.wytrz[i] = d ? d.wytrzymalosc : 1; if (!d) { l.Dz[i] = 0; l.Pz[i] = 0; l.zerwany[i] = false; l.poziom[i] = 0; } }
+}
 // Kierowca w jednej klatce: obciąża go przeciążenie nadwozia (średnia z klatki, wygładzona filtrem ~65 ms): pionowe ponad 1 g
 // (lądowania, dobicia) i wzdłużne. Dawka = (g − próg)² · czas, więc miękkie zawieszenie, które rozkłada uderzenie w czasie, jest łagodniejsze.
 // nadw = ak.nadwozie z obciazenia.js (nzSuma, nxSuma = całki po czasie klatki), dt = czas klatki.
@@ -435,7 +477,7 @@ export function uzupelnijDaneUszkodzen(s, d) {
 }
 
 export function zapiszUszkodzenia(s) {
-    return JSON.parse(JSON.stringify({ wersja: 5, osie: s.osie, naped: s.naped, ham: s.ham, opony: s.opony, kierowca: s.kierowca, czas: s.czas, komunikat: s.komunikat, komunikatCzas: s.komunikatCzas }));
+    return JSON.parse(JSON.stringify({ wersja: 5, osie: s.osie, naped: s.naped, ham: s.ham, opony: s.opony, kierowca: s.kierowca, lancuchy: s.lancuchy, czas: s.czas, komunikat: s.komunikat, komunikatCzas: s.komunikatCzas }));
 }
 export function wczytajUszkodzenia(s, dane) {
     if (!dane || (dane.wersja !== 1 && dane.wersja !== 2 && dane.wersja !== 3 && dane.wersja !== 4 && dane.wersja !== 5) || !Array.isArray(dane.osie) || dane.osie.length !== s.osie.length) return false;
@@ -444,6 +486,7 @@ export function wczytajUszkodzenia(s, dane) {
     s.ham = { ...noweHamulce(), ...(dane.ham || {}) };
     s.opony = { ...noweOpony(), ...(dane.opony || {}) };
     s.kierowca = { ...nowyKierowca(), ...(dane.kierowca || {}) };
+    { const l = nowyLancuch(); const d = dane.lancuchy || {}; for (const k of ['Dz', 'Pz', 'zerwany', 'poziom']) if (Array.isArray(d[k])) l[k] = [d[k][0], d[k][1]]; l.aktywny = s.lancuchy.aktywny; l.wytrz = s.lancuchy.wytrz; s.lancuchy = l; }
     s.czas = Number(dane.czas) || 0; s.komunikat = String(dane.komunikat || ''); s.komunikatCzas = Number(dane.komunikatCzas) || 0;
     return true;
 }
@@ -464,6 +507,8 @@ export function eksportujZuzycie(s) {
         wynik['opona' + nz] = { zdrowie: Math.min(1 - o.Db[i], 1 - o.Pu[i]), dane: { Db: o.Db[i], Pu: o.Pu[i], wyciek: o.wyciek[i] } };
         wynik['hamulec' + nz] = { zdrowie: 1 - h.Dh[i], dane: { Dh: h.Dh[i] } };
     }
+    const lan = s.lancuchy;   // łańcuch zamontowany na osi: zużycie i przeciążenie; bez łańcucha (albo zerwany: część już utracona) null
+    for (const [nz, i] of os) wynik['lancuch' + nz] = lan.aktywny[i] && !lan.zerwany[i] ? { zdrowie: 1 - lan.Dz[i], dane: { Dz: lan.Dz[i], Pz: lan.Pz[i] } } : null;
     wynik.hamulecPlyn = null; wynik.kierowca = null;
     for (const k of Object.keys(wynik)) if (wynik[k] && wynik[k].zdrowie < 0) wynik[k].zdrowie = 0;
     return wynik;
@@ -481,5 +526,6 @@ export function importujZuzycie(s, mapa) {
         const op = d('opona' + nz); o.Db[i] = kl(op.Db); o.Pu[i] = kl(op.Pu); o.wyciek[i] = kl(op.wyciek);
         o.poziomB[i] = poziom(s, o.Db[i]); o.poziomP[i] = o.Pu[i] >= 1 ? 2 : 0;
         h.Dh[i] = kl(d('hamulec' + nz).Dh); h.poziomH[i] = poziom(s, h.Dh[i]);
+        const ln = d('lancuch' + nz), L = s.lancuchy; L.Dz[i] = kl(ln.Dz); L.Pz[i] = kl(ln.Pz); L.zerwany[i] = false; L.poziom[i] = poziom(s, L.Dz[i]);
     });
 }

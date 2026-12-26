@@ -96,4 +96,12 @@ test('migracja v3 → v4: stary zapis dostaje sloty łańcuchów, reszta bez zmi
     const mag = { tekst: null, getItem() { return this.tekst; }, setItem(k, v) { this.tekst = v; } };
     assert.ok(SG.zapisz(m.stan, mag)); const w = SG.wczytaj(mag); assert.ok(w && w.wersja === 4);
 });
+test('zerwijLancuch (1.4c): część znika bez zwrotu do magazynu, oś dostaje nowe „bez łańcucha”, druga oś nietknięta', () => {
+    const s = s0(); assert.ok(mont(s, kupId(s, 'op155'), 'przod').ok); assert.ok(mont(s, kupId(s, 'op155'), 'tyl').ok);
+    const l1 = kupId(s, 'lan_maly'), l2 = kupId(s, 'lan_maly'); assert.ok(mont(s, l1, 'przod').ok); assert.ok(mont(s, l2, 'tyl').ok);
+    const r = SG.zerwijLancuch(s, 'samurai', 'lancuchPrzod'); assert.ok(r.ok); assert.equal(r.utraconyTypId, 'lan_maly');
+    assert.equal(s.instancje[l1], undefined); assert.equal(slot(s, 'lancuchPrzod'), 'fabryczna:samurai:lancuchPrzod'); assert.equal(slot(s, 'lancuchTyl'), 'lan_maly');
+    assert.equal(SG.zerwijLancuch(s, 'samurai', 'lancuchPrzod').ok, false);   // już bez łańcucha
+    assert.equal(SG.zerwijLancuch(s, 'samurai', 'oponaPrzod').ok, false);
+});
 console.log(`\nWynik: ${ok} ok, ${zle} błędów`); process.exit(zle ? 1 : 0);

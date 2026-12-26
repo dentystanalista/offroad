@@ -516,6 +516,18 @@ export function zapiszZuzycie(stan, pojazdId, mapa) {
     }
     return { ok: true };
 }
+// Zerwany łańcuch (1.4c): część jest utracona (nie wraca do magazynu, nie da się jej naprawić), slot dostaje nowe fabryczne „bez łańcucha”.
+export function zerwijLancuch(stan, pojazdId, slot) {
+    const poj = stan.pojazdy[pojazdId]; if (!poj) return blad('Pojazd nie jest odblokowany.');
+    const r = rodzajSlotu(slot); if (!r || r.rodzaj !== 'lancuch') return blad('To nie jest slot łańcucha.');
+    const id = poj.zamontowane[slot]; const inst = id && stan.instancje[id];
+    if (!inst || inst.typId.startsWith('fabryczna:')) return blad('Na tej osi nie ma założonego łańcucha.');
+    const nowe = 'i' + stan.nastepneId++;
+    stan.instancje[nowe] = { id: nowe, typId: `fabryczna:${pojazdId}:${slot}`, zuzycie: null, zamontowanaW: pojazdId };
+    poj.zamontowane[slot] = nowe;
+    delete stan.instancje[id];
+    return { ok: true, slot, utraconyTypId: inst.typId };
+}
 export function zuzycieSlotu(stan, pojazdId, slot) {
     const poj = stan.pojazdy[pojazdId]; const id = poj && poj.zamontowane[slot];
     return id ? stan.instancje[id].zuzycie : null;
@@ -624,12 +636,13 @@ function mnoznikMomentuKola(katalog, pojazdId, os, op, fe) {
 
 export function efekty(stan, katalog, pojazdId) {
     const poj = stan.pojazdy[pojazdId]; if (!poj) return null;
-    const wynik = { nawierzchnie: {}, wytrzymalosc: {}, parametry: {}, ulepszenia: {}, opony: { oponaPrzod: null, oponaTyl: null }, kola: { przod: null, tyl: null }, paliwo: { rodzaj: null, mnoznikZuzycia: 1 } };
+    const wynik = { nawierzchnie: {}, wytrzymalosc: {}, parametry: {}, ulepszenia: {}, opony: { oponaPrzod: null, oponaTyl: null }, kola: { przod: null, tyl: null }, paliwo: { rodzaj: null, mnoznikZuzycia: 1 }, lancuch: { przod: null, tyl: null } };   // lancuch: dane założonego łańcucha na osi (1.4b) albo null
     for (const s of SLOTY) {
         const id = poj.zamontowane[s.klucz]; const typ = id && pobierzTyp(katalog, stan.instancje[id].typId);
         wynik.wytrzymalosc[s.klucz] = typ ? typ.efekty.wytrzymalosc : 1;
         wynik.parametry[s.klucz] = typ ? { ...typ.efekty.parametry } : {};
         wynik.nawierzchnie[s.klucz] = typ && typ.efekty.nawierzchnie ? typ.efekty.nawierzchnie : {};
+        if (typ && typ.lancuch) { const os = s.klucz === RODZAJE_KOL.lancuch.przod ? 'przod' : (s.klucz === RODZAJE_KOL.lancuch.tyl ? 'tyl' : null); if (os) wynik.lancuch[os] = typ.lancuch; }
         if (typ && typ.opona && s.klucz in wynik.opony) wynik.opony[s.klucz] = { ...typ.opona.parametry };   // parametry bezwzględne opony: nadpisują wartości osi z pliku pojazdu
         if (typ) for (const [k, v] of Object.entries(typ.efekty.ulepszenia)) wynik.ulepszenia[k] = (wynik.ulepszenia[k] || 1) * v;
         if (typ && s.klucz === 'silnik' && typ.efekty.paliwo) wynik.paliwo = { rodzaj: typ.efekty.paliwo.rodzaj, mnoznikZuzycia: typ.efekty.paliwo.mnoznikZuzycia };

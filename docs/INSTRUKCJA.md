@@ -604,9 +604,9 @@ Część w slocie `"lancuch"` (na dowolną oś; gracz wybiera oś w garażu, ka�
 ```
 
 - `rozmiar.felgaCale` (lista średnic felg) i `rozmiar.szerokoscMm` (min–max) są wymagane; `profilProc` jest opcjonalny (brak = dowolny profil).
-- Tabele po nawierzchniach (`gleba, piasek, blotko, skala, zwir, snieg, lod, asfalt`; brak wpisu = neutralnie): `przyczepnosc` (mnożnik przyczepności opony), `drgania` (amplituda), `zuzycie` (tempo zużycia), `obciazenie` (ryzyko zerwania). W 1.4a są tylko sprawdzane i zapamiętywane, fizyka zacznie ich używać w kolejnych krokach (1.4b przyczepność, 1.4c zużycie i zerwanie, 1.4d drgania).
+- Tabele po nawierzchniach (`gleba, piasek, blotko, skala, zwir, snieg, lod, asfalt`; brak wpisu = neutralnie): `przyczepnosc` (mnożnik przyczepności opony), `drgania` (amplituda), `zuzycie` (tempo zużycia), `obciazenie` (ryzyko zerwania). `przyczepnosc` działa w fizyce od 1.4b (mnożnik przyczepności statycznej i ślizgowej opony na danej nawierzchni, brak wpisu = ×1). `zuzycie` (mnożnik tempa zużycia) i `obciazenie` (obciążenie mechaniczne, ryzyko zerwania) działają od 1.4c; `drgania` są na razie tylko sprawdzane i zapamiętywane (1.4d). `wytrzymalosc` mnoży żywotność i próg zerwania. Zerwany łańcuch jest utracony (bez naprawy i bez zwrotu do magazynu); parametry żywotności są w `uszkodzenia.js` (`zywotnoscLancuchaMin`, `lancuchObciazenieProg`, …).
 - Zmiana opony na osi z łańcuchem jest możliwa tylko na oponę, do której łańcuch pasuje; inaczej najpierw trzeba zdjąć łańcuch (zamontować „Bez łańcucha” z magazynu).
-- Test: `node tests/lancuchy-1.4a.test.mjs`.
+- Testy: `node tests/lancuchy-1.4a.test.mjs`, `node tests/fizyka/lancuchy-przyczepnosc.test.mjs`, `node tests/fizyka/lancuchy-zuzycie.test.mjs`.
 
 ### 16.ż Rozmiar ekranu (od 1.2e)
 
