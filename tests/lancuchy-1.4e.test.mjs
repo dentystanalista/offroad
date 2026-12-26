@@ -50,5 +50,6 @@ test('migawka: łańcuch ze średnicą ma srednicaMm i opisRozmiaru (felgaCale/s
     const m = SG.migawka(s, katalog, opcje); const w = m.magazyn.find((x) => x.id === 'chain_XL'); assert.ok(w && w.lancuch, 'widok łańcucha');
     assert.deepEqual(w.lancuch.srednicaMm, { min: 650, max: 710 }); assert.equal(w.lancuch.felgaCale, null); assert.equal(w.lancuch.szerokoscMm, null); assert.equal(w.lancuch.opisRozmiaru, 'śr. 650–710 mm');
     assert.ok(w.efektyOpis.some((l) => /Asfalt: opór toczenia \+15%/.test(l)), w.efektyOpis.join(' | '));
+    const t = w.lancuch.tabela; assert.equal(t.length, 8); assert.equal(t[0].id, 'snieg'); assert.equal(t[7].id, 'asfalt'); const asf = t.find((x) => x.id === 'asfalt'); assert.equal(asf.oporToczeniaOpis, '+15%'); assert.equal(asf.przyczepnosc, 1);   // chain_XL testowy: tylko opór na asfalcie
 });
 console.log(`\nWynik: ${ok} ok, ${zle} błędów`); process.exit(zle ? 1 : 0);

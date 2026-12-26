@@ -22,7 +22,10 @@ const stan = SG.nowyStanGracza({ monety: 100000, pojazdStartowy: 'samurai' }); S
 const wyniki = [];
 const zad = (z) => { const w = SG.obsluzZadanie(stan, katalog, z, opcje); wyniki.push(w); return w; };
 const k1 = zad({ typ: 'kup', czescId: 'felga_stalowa_16' }), k2 = zad({ typ: 'kup', czescId: 'opona_przod_mt' }), k3 = zad({ typ: 'kup', czescId: 'demo_opona_205_70_r16' });
-zad({ typ: 'zamontuj', instancjaId: k2.instancjaId, os: 'przod' }); zad({ typ: 'zamontuj', instancjaId: k3.instancjaId, os: 'przod' });   // błąd: opona 16″ na felgę 15″ (wynik z blad)
+zad({ typ: 'zamontuj', instancjaId: k2.instancjaId, os: 'przod' }); zad({ typ: 'zamontuj', instancjaId: k3.instancjaId, os: 'przod' });
+// łańcuchy (1.4f): jeden założony na przód Samuraja (205/70 R15 ≈ 668 mm), drugi w magazynie – migawka ma wtedy pola łańcucha (lancuch.*, pasujeNaOsi, powodyNaOsi)
+const kL1 = zad({ typ: 'kup', czescId: 'chain_xl' }); zad({ typ: 'kup', czescId: 'chain_terenowe_xl' }); zad({ typ: 'kup', czescId: 'chain_s' });
+zad({ typ: 'zamontuj', instancjaId: kL1.instancjaId, os: 'przod' });   // błąd: opona 16″ na felgę 15″ (wynik z blad)
 zad({ typ: 'zamontuj-kolo', felgaInstancjaId: k1.instancjaId, oponaInstancjaId: k3.instancjaId, os: 'tyl' });
 zad({ typ: 'zlomuj', instancjaId: zad({ typ: 'kup', czescId: 'felga_stalowa_12' }).instancjaId }); SG.zapiszPaliwo(stan, 'samurai', 10, null); zad({ typ: 'tankuj', rodzaj: 'benzyna', kwota: 'pelny' }); zad({ typ: 'napraw-silnik' }); zad({ typ: 'ustaw-pojazd', pojazdId: 'Fiat126p' }); zad({ typ: 'kup-pojazd', pojazdId: 'Fiat126p' });
 assert.ok(wyniki.some((w) => w.typ === 'zamontuj-kolo' && w.ok), 'przygotowanie testu: zamontuj-kolo musi się udać');

@@ -1,0 +1,73 @@
+{
+  "id": "chain_terenowe_l",
+  "kod": "CHN-TRL",
+  "slot": "lancuch",
+  "nazwa": "Łańcuchy terenowe L",
+  "klasa": "sport",
+  "cena": 420,
+  "zlom": 42,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Wzmocniony zestaw terenowy o agresywniejszym układzie ogniw. Zapewnia mocne wgryzanie się w śnieg i lód, kosztem większych oporów i drgań.",
+  "lancuch": {
+    "rozmiar": {
+      "srednicaMm": {
+        "min": 595,
+        "max": 660
+      }
+    },
+    "masaKg": 1.85,
+    "wytrzymalosc": 1.55,
+    "przyczepnosc": {
+      "gleba": 1.18,
+      "blotko": 1.35,
+      "piasek": 1.0,
+      "zwir": 1.08,
+      "skala": 0.95,
+      "asfalt": 0.78,
+      "lod": 1.82,
+      "snieg": 1.62
+    },
+    "oporToczenia": {
+      "gleba": 1.12,
+      "blotko": 1.3,
+      "piasek": 1.25,
+      "zwir": 1.32,
+      "skala": 1.42,
+      "asfalt": 1.6,
+      "lod": 1.48,
+      "snieg": 1.38
+    },
+    "drgania": {
+      "gleba": 0.055,
+      "blotko": 0.04,
+      "piasek": 0.06,
+      "zwir": 0.145,
+      "skala": 0.235,
+      "asfalt": 0.285,
+      "lod": 0.055,
+      "snieg": 0.04
+    },
+    "zuzycie": {
+      "gleba": 0.95,
+      "blotko": 0.9,
+      "piasek": 1.2,
+      "zwir": 1.55,
+      "skala": 2.1,
+      "asfalt": 2.5,
+      "lod": 1.0,
+      "snieg": 0.88
+    },
+    "obciazenie": {
+      "gleba": 1.05,
+      "blotko": 1.0,
+      "piasek": 1.1,
+      "zwir": 1.35,
+      "skala": 1.65,
+      "asfalt": 1.8,
+      "lod": 1.05,
+      "snieg": 1.0
+    }
+  }
+}

@@ -19,6 +19,7 @@ test('katalog z paczki 1.2d wczytuje się bez błędów; każda opona i felga ma
     assert.deepEqual(katalog.bledy, []);
     for (const t of katalog.typy.values()) if (t.rodzaj) {
         if (t.rodzaj === 'opona' && !t.opona) continue;   // stare opony bez rozmiaru (ukryte w sklepie)
+        if (t.rodzaj === 'lancuch') { assert.ok(t.lancuch.masaKg > 0, `${t.id}: brak lancuch.masaKg`); continue; }   // łańcuch ma masę w polu lancuch.masaKg
         assert.ok(t.masa > 0, `${t.id}: brak masy`);
         if (t.rodzaj === 'felga') assert.ok(t.grafikaKola && fs.existsSync(path.join(ROOT, t.grafikaKola)), `${t.id}: brak pliku grafiki koła ${t.grafikaKola}`);
     }

@@ -691,6 +691,13 @@ function podgladRozkladuMasy(typ, aktywny, opcje, ctx) {
 }
 
 // ctx = { stan, katalog } (potrzebne do sprawdzenia pary opona + felga na osiach aktywnego pojazdu).
+// Tabela do pokazania w UI (1.4f): po jednym wierszu na nawierzchnię, z mnożnikami (1 = bez zmian) i opisem procentowym; kolejność: korzyści najpierw (śnieg, lód, błoto…), asfalt na końcu.
+const KOLEJNOSC_TABELI_LANCUCHA = ['snieg', 'lod', 'blotko', 'gleba', 'piasek', 'zwir', 'skala', 'asfalt'];
+function tabelaNawierzchniLancucha(l) {
+    const ids = [...new Set([...KOLEJNOSC_TABELI_LANCUCHA, ...Object.keys(l.przyczepnosc), ...Object.keys(l.oporToczenia)])];
+    return ids.map((id) => { const p = l.przyczepnosc[id] === undefined ? 1 : l.przyczepnosc[id], o = l.oporToczenia[id] === undefined ? 1 : l.oporToczenia[id];
+        return { id, nazwa: nazwaNawierzchni(id), przyczepnosc: p, przyczepnoscOpis: procent(p), oporToczenia: o, oporToczeniaOpis: procent(o) }; });
+}
 function widokTypu(typ, aktywny, opcje, ctx) {
     const s = slotInfo(typ.slot) || slotInfo(RODZAJE_KOL[typ.rodzaj] ? RODZAJE_KOL[typ.rodzaj].przod : typ.slot);
     const zgodny = !!aktywny && zgodnaZPojazdem(typ, aktywny);
@@ -733,7 +740,8 @@ function widokTypu(typ, aktywny, opcje, ctx) {
         masa: typ.masa || null, liftCm: typ.lift ? typ.lift.liftCm : null, fabrycznaDla: typ.fabrycznaDla ? { pojazd: typ.fabrycznaDla.pojazd, osie: [...typ.fabrycznaDla.osie] } : null,
         rozmiar: typ.opona ? { ...typ.opona.rozmiar } : (typ.felga ? { felgaCale: typ.felga.felgaCale } : null),
         lancuch: typ.lancuch ? { srednicaMm: typ.lancuch.rozmiar.srednicaMm ? { ...typ.lancuch.rozmiar.srednicaMm } : null, felgaCale: typ.lancuch.rozmiar.felgaCale ? [...typ.lancuch.rozmiar.felgaCale] : null, szerokoscMm: typ.lancuch.rozmiar.szerokoscMm ? { ...typ.lancuch.rozmiar.szerokoscMm } : null, profilProc: typ.lancuch.rozmiar.profilDowolny ? null : { ...typ.lancuch.rozmiar.profilProc },
-            opisRozmiaru: opisRozmiaruLancucha(typ.lancuch), masaKg: typ.lancuch.masaKg, wytrzymalosc: typ.lancuch.wytrzymalosc } : null,
+            opisRozmiaru: opisRozmiaruLancucha(typ.lancuch), masaKg: typ.lancuch.masaKg, wytrzymalosc: typ.lancuch.wytrzymalosc,
+            tabela: tabelaNawierzchniLancucha(typ.lancuch) } : null,
         paliwoRodzaj: (typ.efekty.paliwo && typ.efekty.paliwo.rodzaj) || null };   // tylko silniki: rodzaj paliwa narzucany przez część (null = bez zmiany)
 }
 function widokInstancji(inst, typ, aktywny, opcje, ctx) {

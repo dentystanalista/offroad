@@ -11,7 +11,7 @@ import { IDENTYFIKATORY_NAWIERZCHNI } from './nawierzchnie.js';
 export const TABELE_LANCUCHA = Object.freeze({
     przyczepnosc: { min: 0.1, max: 5, opis: 'mnożnik przyczepności opony (1 = bez zmian)' },
     oporToczenia: { min: 0.1, max: 5, opis: 'mnożnik oporu toczenia opony (1 = bez zmian; > 1 = łańcuch hamuje)' },
-    drgania: { min: 0, max: 5, opis: 'względna amplituda drgań koła' },
+    drgania: { min: 0, max: 5, opis: 'amplituda drgań koła w px przy prędkości odniesienia ≈ 40 km/h (1.4f; brak wpisu = brak drgań)' },
     zuzycie: { min: 0.01, max: 10, opis: 'mnożnik tempa zużycia' },
     obciazenie: { min: 0.01, max: 10, opis: 'mnożnik obciążenia mechanicznego (ryzyko zerwania)' }
 });
@@ -97,10 +97,11 @@ export function opisRozmiaruLancucha(dane) {
 
 // ===== Drgania łańcucha ("bicie koła", 1.4d) =====
 // Okresowe zaburzenie wysokości terenu widzianej przez koło z łańcuchem: δ = A · sin(garby · obrót koła).
+// A [px] = wpis tabeli "drgania" (amplituda w px przy prędkości odniesienia) · mnożnik prędkości, z twardym limitem amplitudaMax.
 // Faza zależy od kąta obrotu koła (nie od czasu), więc drgania rosną i przyspieszają razem z prędkością.
 // Nie zmienia promienia koła ani geometrii kolizji: zawieszenie reaguje istniejącą fizyką. Wartości startowe do wyważenia.
 export const DRGANIA_LANCUCHA = Object.freeze({
-    amplitudaBazowa: 0.75,    // px (1 px = 2 cm) przy prędkości odniesienia i wpisie tabeli = 1
+    amplitudaBazowa: 1.0,    // mnożnik globalny do wyważenia; 1 = wpis tabeli to amplituda w px (1 px = 2 cm) przy prędkości odniesienia
     amplitudaMax: 1.5,        // px: twardy limit (ochrona przed odbijaniem koła od terenu)
     garbyNaObrot: 3,          // tyle uderzeń na jeden obrót koła
     predkoscMin: 2.31,        // px/klatkę (≈10 km/h): poniżej tego drgań prawie nie ma

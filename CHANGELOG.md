@@ -15,6 +15,14 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.4f – łańcuchy: dane 6 części od ChatGPT, drgania w pikselach
+
+- Dodane części (`czesci/`, wpisane do `katalog.json`): lekkie (`seria`) `chain_s`, `chain_m`, `chain_l`, `chain_xl` oraz terenowe (`sport`) `chain_terenowe_l`, `chain_terenowe_xl`; rozmiar po `srednicaMm` (S 485–550, M 540–605, L 595–660, XL 650–740 mm, bo opony Samuraja 225–235/75 R15 mają ok. 720–735 mm).
+- Skala drgań: wpis tabeli `drgania` jest teraz amplitudą w pikselach przy prędkości odniesienia (≈ 40 km/h); wcześniej mnożył 0,75 px. Stała `DRGANIA_LANCUCHA.amplitudaBazowa` (=1) zostaje jako globalne pokrętło do wyważenia.
+- `tests/kola-1.2d.test.mjs`: łańcuch ma masę w `lancuch.masaKg` (nie w `masa`).
+- Widok części: `lancuch.tabela` = 8 wierszy (śnieg, lód, błoto, gleba, piasek, żwir, skała, asfalt) z mnożnikami i opisami procentowymi przyczepności i oporu toczenia – gotowe dla UI (zamiast parsowania `efektyOpis`). `tests/ui-kontrakt.test.mjs` zakłada teraz łańcuch w migawce testowej.
+- Uwaga: `masaKg` łańcucha jest na razie tylko zapamiętywana i pokazywana, nie wpływa na masę ani bezwładność koła.
+
 ## 1.4e – łańcuchy: dopasowanie po średnicy opony i opór toczenia
 
 - `rozmiar` łańcucha może zawierać `srednicaMm: { min, max }` (średnica zewnętrzna opony = felga·25,4 + 2·szerokość·profil/100, nominalna z parametrów opony). Wystarczy samo `srednicaMm`; można je łączyć z `felgaCale` + `szerokoscMm` (+ `profilProc`), wtedy warunki działają razem. Zakresy łańcuchów mogą na siebie zachodzić (opona pasuje wtedy do kilku). Stary format działa bez zmian. Pasują np.: Fiat 135/80 R12 ≈ 521 mm (grupa S), Samurai 205/70 R15 ≈ 668 mm (XL).

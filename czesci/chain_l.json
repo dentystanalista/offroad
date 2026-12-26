@@ -1,0 +1,73 @@
+{
+  "id": "chain_l",
+  "kod": "CHN-L",
+  "slot": "lancuch",
+  "nazwa": "Łańcuchy lekkie L",
+  "klasa": "seria",
+  "cena": 270,
+  "zlom": 27,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Lekki zestaw łańcuchów do większych kół. Łączy poprawę trakcji z umiarkowanymi oporami i niewielkim biciem.",
+  "lancuch": {
+    "rozmiar": {
+      "srednicaMm": {
+        "min": 595,
+        "max": 660
+      }
+    },
+    "masaKg": 1.0,
+    "wytrzymalosc": 1.0,
+    "przyczepnosc": {
+      "gleba": 1.1,
+      "blotko": 1.2,
+      "piasek": 1.05,
+      "zwir": 1.1,
+      "skala": 1.0,
+      "asfalt": 0.9,
+      "lod": 1.5,
+      "snieg": 1.4
+    },
+    "oporToczenia": {
+      "gleba": 1.05,
+      "blotko": 1.2,
+      "piasek": 1.15,
+      "zwir": 1.1,
+      "skala": 1.15,
+      "asfalt": 1.15,
+      "lod": 1.3,
+      "snieg": 1.25
+    },
+    "drgania": {
+      "gleba": 0.035,
+      "blotko": 0.025,
+      "piasek": 0.035,
+      "zwir": 0.09,
+      "skala": 0.16,
+      "asfalt": 0.19,
+      "lod": 0.035,
+      "snieg": 0.025
+    },
+    "zuzycie": {
+      "gleba": 1.0,
+      "blotko": 0.9,
+      "piasek": 1.15,
+      "zwir": 1.45,
+      "skala": 1.9,
+      "asfalt": 2.2,
+      "lod": 0.95,
+      "snieg": 0.85
+    },
+    "obciazenie": {
+      "gleba": 0.95,
+      "blotko": 0.9,
+      "piasek": 1.0,
+      "zwir": 1.15,
+      "skala": 1.35,
+      "asfalt": 1.45,
+      "lod": 0.95,
+      "snieg": 0.9
+    }
+  }
+}

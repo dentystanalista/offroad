@@ -1,0 +1,73 @@
+{
+  "id": "chain_m",
+  "kod": "CHN-M",
+  "slot": "lancuch",
+  "nazwa": "Łańcuchy lekkie M",
+  "klasa": "seria",
+  "cena": 220,
+  "zlom": 22,
+  "pasuje": [
+    "*"
+  ],
+  "opis": "Uniwersalny zestaw lekkich łańcuchów do kół średniej wielkości. Dobrze sprawdza się na śniegu i błocie.",
+  "lancuch": {
+    "rozmiar": {
+      "srednicaMm": {
+        "min": 540,
+        "max": 605
+      }
+    },
+    "masaKg": 0.82,
+    "wytrzymalosc": 0.95,
+    "przyczepnosc": {
+      "gleba": 1.1,
+      "blotko": 1.2,
+      "piasek": 1.05,
+      "zwir": 1.1,
+      "skala": 1.0,
+      "asfalt": 0.9,
+      "lod": 1.5,
+      "snieg": 1.4
+    },
+    "oporToczenia": {
+      "gleba": 1.05,
+      "blotko": 1.2,
+      "piasek": 1.15,
+      "zwir": 1.1,
+      "skala": 1.15,
+      "asfalt": 1.15,
+      "lod": 1.3,
+      "snieg": 1.25
+    },
+    "drgania": {
+      "gleba": 0.035,
+      "blotko": 0.025,
+      "piasek": 0.035,
+      "zwir": 0.09,
+      "skala": 0.16,
+      "asfalt": 0.19,
+      "lod": 0.035,
+      "snieg": 0.025
+    },
+    "zuzycie": {
+      "gleba": 1.0,
+      "blotko": 0.9,
+      "piasek": 1.15,
+      "zwir": 1.45,
+      "skala": 1.9,
+      "asfalt": 2.2,
+      "lod": 0.95,
+      "snieg": 0.85
+    },
+    "obciazenie": {
+      "gleba": 0.95,
+      "blotko": 0.9,
+      "piasek": 1.0,
+      "zwir": 1.15,
+      "skala": 1.35,
+      "asfalt": 1.45,
+      "lod": 0.95,
+      "snieg": 0.9
+    }
+  }
+}
