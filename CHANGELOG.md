@@ -15,6 +15,12 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.4g – łańcuchy: interfejs (Gemini) w garażu i sklepie
+
+- `ui/garaz.js`, `ui/sklep.js`, `style.css`: łańcuch jak koło z wyborem osi (bez kompletów), blokada „Zamontuj" z powodem po polsku, badge rozmiaru („Pasuje na opony: śr. … mm"), masa, wytrzymałość, kolorowa tabela nawierzchni (`lancuch.tabela`), „Bez łańcucha" jako „brak" bez paska zdrowia.
+- Poprawki rdzenia po przeglądzie: tabela łańcucha mieści się w wąskim panelu sklepu (`table-layout: fixed`), a panel opisu części w garażu może się bardziej skurczyć (kolumna nie wystaje na dolne przyciski).
+- Znane drobiazgi do późniejszego dopracowania: komunikat po montażu „Zdjęto: Bez łańcucha (100%) → magazyn"; masa z kropką („2.25 kg"), a wytrzymałość z przecinkiem („×1,70"); w garażu panel opisu z tabelą jest niski i się przewija.
+
 ## 1.4f – łańcuchy: dane 6 części od ChatGPT, drgania w pikselach
 
 - Dodane części (`czesci/`, wpisane do `katalog.json`): lekkie (`seria`) `chain_s`, `chain_m`, `chain_l`, `chain_xl` oraz terenowe (`sport`) `chain_terenowe_l`, `chain_terenowe_xl`; rozmiar po `srednicaMm` (S 485–550, M 540–605, L 595–660, XL 650–740 mm, bo opony Samuraja 225–235/75 R15 mają ok. 720–735 mm).

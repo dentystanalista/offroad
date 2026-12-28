@@ -3687,3 +3687,102 @@ button:disabled {
     white-space: nowrap;
 
 }
+
+/* =========================================================
+   ŁAŃCUCHY NA KOŁA: BADGE, METADANE I TABELA NAWIERZCHNI
+   ========================================================= */
+.garaz-procent-czesci.brak {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.lancuch-rozmiar-badge {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    color: var(--amber-bright);
+    white-space: nowrap;
+}
+
+.lancuch-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.lancuch-tabela-wrap {
+    margin: 5px 0 4px;
+    border: 1px solid var(--border-steel);
+    border-radius: 5px;
+    overflow: hidden;
+    background: rgba(11, 15, 21, 0.85);
+}
+
+.lancuch-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+    line-height: 1.25;
+}
+
+.lancuch-tabela th {
+    font-family: var(--font-display);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--amber);
+    background: rgba(18, 22, 28, 0.95);
+    padding: 4px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-steel);
+}
+
+.lancuch-tabela td {
+    padding: 3.5px 6px;
+    border-bottom: 1px solid rgba(75, 85, 99, 0.32);
+    color: var(--text-main);
+}
+
+.lancuch-tabela tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.lancuch-tabela td:nth-child(2),
+.lancuch-tabela td:nth-child(3),
+.lancuch-tabela th:nth-child(2),
+.lancuch-tabela th:nth-child(3) {
+    text-align: right;
+    font-family: var(--font-display);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.lancuch-wartosc-dodatnia {
+    color: #2ed573;
+}
+
+.lancuch-wartosc-ujemna {
+    color: #ef4444;
+}
+
+/* poprawka rdzenia (1.4g): tabela łańcucha ma mieścić się w wąskim panelu szczegółów (wcześniej kolumna „Opór toczenia" była ucinana) */
+.lancuch-tabela { table-layout: fixed; }
+.lancuch-tabela th:nth-child(1), .lancuch-tabela td:nth-child(1) { width: 34%; }
+.lancuch-tabela th:nth-child(2), .lancuch-tabela td:nth-child(2),
+.lancuch-tabela th:nth-child(3), .lancuch-tabela td:nth-child(3) { width: 33%; }
+.lancuch-tabela th { white-space: normal; overflow-wrap: anywhere; letter-spacing: 0.02em; padding: 4px 5px; }
+.lancuch-tabela td { padding: 3.5px 5px; }
+.garaz-opis-czesci { min-height: 56px; }   /* panel opisu może się bardziej skurczyć, żeby kolumna garażu nie wystawała na dolne przyciski (opis i tak się przewija) */

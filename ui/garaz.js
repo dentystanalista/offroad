@@ -17,7 +17,10 @@ function pobierzAktywnyPojazd(stan) {
     return stan.pojazdy.find((p) => p.id === stan.aktywnyPojazd || p.aktywny) || stan.pojazdy[0];
 }
 
-function formatujRozmiar(rozmiar, rodzaj) {
+function formatujRozmiar(rozmiar, rodzaj, lancuch) {
+    if (rodzaj === 'lancuch' && lancuch?.opisRozmiaru) {
+        return lancuch.opisRozmiaru;
+    }
     if (!rozmiar || typeof rozmiar !== 'object') return '';
     if (rodzaj === 'felga' || (rozmiar.felgaCale !== undefined && rozmiar.szerokoscMm === undefined)) {
         return rozmiar.felgaCale !== undefined ? `${rozmiar.felgaCale}″` : '';
@@ -30,6 +33,12 @@ function formatujRozmiar(rozmiar, rodzaj) {
     }
     if (felga !== undefined) return `${felga}″`;
     return '';
+}
+
+function formatujMnoznik(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return '—';
+    return '×' + n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function etykietaOsi(os) {
@@ -46,6 +55,57 @@ function przejdzDoEkranu(nazwaEkranu) {
     window.dispatchEvent(new CustomEvent('gra:pokaz-ekran', {
         detail: { ekran: nazwaEkranu }
     }));
+}
+
+function zbudujTabeleLancucha(lancuch) {
+    const tabela = Array.isArray(lancuch?.tabela) ? lancuch.tabela : [];
+    const wrapper = document.createElement('div');
+    wrapper.className = 'lancuch-tabela-wrap';
+
+    const tbl = document.createElement('table');
+    tbl.className = 'lancuch-tabela';
+
+    const thead = document.createElement('thead');
+    const trHead = document.createElement('tr');
+    for (const h of ['Nawierzchnia', 'Przyczepność', 'Opór toczenia']) {
+        const th = document.createElement('th');
+        th.textContent = h;
+        trHead.appendChild(th);
+    }
+    thead.appendChild(trHead);
+    tbl.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const row of tabela) {
+        const tr = document.createElement('tr');
+
+        const tdNazwa = document.createElement('td');
+        tdNazwa.textContent = row?.nazwa || row?.id || '—';
+
+        const tdPrzycz = document.createElement('td');
+        const pVal = Number(row?.przyczepnosc);
+        tdPrzycz.textContent = row?.przyczepnoscOpis || '+0%';
+        if (Number.isFinite(pVal)) {
+            if (pVal > 1) tdPrzycz.className = 'lancuch-wartosc-dodatnia';
+            else if (pVal < 1) tdPrzycz.className = 'lancuch-wartosc-ujemna';
+        }
+
+        const tdOpor = document.createElement('td');
+        const oVal = Number(row?.oporToczenia);
+        tdOpor.textContent = row?.oporToczeniaOpis || '+0%';
+        if (Number.isFinite(oVal)) {
+            if (oVal > 1) tdOpor.className = 'lancuch-wartosc-ujemna';
+            else if (oVal < 1) tdOpor.className = 'lancuch-wartosc-dodatnia';
+        }
+
+        tr.appendChild(tdNazwa);
+        tr.appendChild(tdPrzycz);
+        tr.appendChild(tdOpor);
+        tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrapper.appendChild(tbl);
+    return wrapper;
 }
 
 function renderujZuzycie(aktywnyPojazd) {
@@ -65,9 +125,11 @@ function renderujZuzycie(aktywnyPojazd) {
         const inst = wpis.instancja || null;
         const rodzaj = wpis.rodzaj || inst?.rodzaj || null;
         const jestFelga = rodzaj === 'felga';
+        const jestLancuch = rodzaj === 'lancuch';
+        const jestBrakLancucha = jestLancuch && !!inst?.fabryczna;
         const jestPlyn = slot === 'hamulecPlyn';
 
-        const rozmiarTekst = formatujRozmiar(inst?.rozmiar, rodzaj);
+        const rozmiarTekst = formatujRozmiar(inst?.rozmiar, rodzaj, inst?.lancuch);
         const zdrowieProc = Math.max(0, Math.min(100, Math.round(Number(inst?.zdrowieProcent ?? ((Number(inst?.zdrowie ?? 1)) * 100)))));
         const kolor = kolorZdrowia(zdrowieProc);
 
@@ -88,6 +150,9 @@ function renderujZuzycie(aktywnyPojazd) {
         if (jestFelga) {
             procSpan.style.color = '#fbbf24';
             procSpan.textContent = rozmiarTekst || '—';
+        } else if (jestBrakLancucha) {
+            procSpan.classList.add('brak');
+            procSpan.textContent = 'brak';
         } else if (jestPlyn) {
             procSpan.style.color = kolor;
             procSpan.textContent = '100% (stały)';
@@ -114,7 +179,7 @@ function renderujZuzycie(aktywnyPojazd) {
             wiersz.appendChild(podtytul);
         }
 
-        if (!jestFelga && !jestPlyn) {
+        if (!jestFelga && !jestPlyn && !jestBrakLancucha) {
             const pasekTlo = document.createElement('div');
             pasekTlo.className = 'garaz-pasek-zdrowia-tlo';
 
@@ -213,7 +278,7 @@ function wyznaczOsDlaInstancji(inst) {
     if (wybranaOs && osie.includes(wybranaOs)) return wybranaOs;
 
     const pasujeNaOsi = inst.pasujeNaOsi || {};
-    const wymagaKompletu = inst.wymagaKompletu || {};
+    const wymagaKompletu = inst.rodzaj === 'lancuch' ? {} : (inst.wymagaKompletu || {});
     const pasujeDoPojazdu = inst.pasujeDoPojazduNaOsi || {};
 
     for (const os of osie) {
@@ -257,9 +322,11 @@ function renderujMagazyn() {
     for (const inst of filtrowane) {
         const pasuje = inst.pasujeDoAktywnego !== false;
         const jestFelga = inst.rodzaj === 'felga';
+        const jestLancuch = inst.rodzaj === 'lancuch';
+        const jestBrakLancucha = jestLancuch && !!inst.fabryczna;
         const zdrowieProc = Math.max(0, Math.min(100, Math.round(Number(inst.zdrowieProcent ?? ((Number(inst.zdrowie ?? 1)) * 100)))));
         const kolor = kolorZdrowia(zdrowieProc);
-        const rozmiarTekst = formatujRozmiar(inst.rozmiar, inst.rodzaj);
+        const rozmiarTekst = formatujRozmiar(inst.rozmiar, inst.rodzaj, inst.lancuch);
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -297,7 +364,13 @@ function renderujMagazyn() {
         btn.appendChild(ikonaBox);
         btn.appendChild(nazwaSpan);
 
-        if (rozmiarTekst) {
+        if (jestBrakLancucha) {
+            const brakSpan = document.createElement('span');
+            brakSpan.className = 'garaz-kafelek-zdrowie';
+            brakSpan.style.color = '#9ca3af';
+            brakSpan.textContent = 'brak';
+            btn.appendChild(brakSpan);
+        } else if (rozmiarTekst && !jestLancuch) {
             const rozSpan = document.createElement('span');
             rozSpan.className = 'garaz-rozmiar-etykieta';
             rozSpan.textContent = rozmiarTekst;
@@ -310,7 +383,7 @@ function renderujMagazyn() {
             btn.appendChild(procSpan);
         }
 
-        if (jestFelga && rozmiarTekst) {
+        if ((jestFelga || jestLancuch) && rozmiarTekst) {
             btn.title = `${inst.nazwa || inst.id} (${rozmiarTekst})`;
         }
 
@@ -328,7 +401,7 @@ function renderujMagazyn() {
 }
 
 function znajdzPartnerow(inst, os) {
-    if (!inst || !os) return [];
+    if (!inst || !os || inst.rodzaj === 'lancuch') return [];
     const ids = Array.isArray(inst.partnerzy?.[os]) ? inst.partnerzy[os] : [];
     const magazyn = Array.isArray(migawka?.magazyn) ? migawka.magazyn : [];
     return ids
@@ -380,7 +453,8 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
         return;
     }
 
-    const jestKolo = inst.rodzaj === 'opona' || inst.rodzaj === 'felga';
+    const jestLancuch = inst.rodzaj === 'lancuch';
+    const jestKolo = inst.rodzaj === 'opona' || inst.rodzaj === 'felga' || jestLancuch;
     const osie = Array.isArray(inst.osie) ? inst.osie : [];
     const aktywnaOs = jestKolo ? wyznaczOsDlaInstancji(inst) : null;
     if (jestKolo) wybranaOs = aktywnaOs;
@@ -401,7 +475,7 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
     const zdrowieProc = Math.max(0, Math.min(100, Math.round(Number(inst.zdrowieProcent ?? ((Number(inst.zdrowie ?? 1)) * 100)))));
     const pasujeDoPojazdu = inst.pasujeDoAktywnego !== false;
     const zlomKwota = Number(inst.zlom) || 0;
-    const rozmiarTekst = formatujRozmiar(inst.rozmiar, inst.rodzaj);
+    const rozmiarTekst = formatujRozmiar(inst.rozmiar, inst.rodzaj, inst.lancuch);
 
     const czesciPojazdu = Array.isArray(aktywnyPojazd.czesci) ? aktywnyPojazd.czesci : [];
     const slotyInst = Array.isArray(inst.sloty) && inst.sloty.length > 0 ? inst.sloty : [inst.slot];
@@ -417,7 +491,7 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
     const pasujeNaOsi = !jestKolo
         ? pasujeDoPojazdu
         : Boolean(aktywnaOs && inst.pasujeNaOsi?.[aktywnaOs]);
-    const wymagaKompletu = Boolean(jestKolo && aktywnaOs && inst.wymagaKompletu?.[aktywnaOs]);
+    const wymagaKompletu = Boolean(!jestLancuch && jestKolo && aktywnaOs && inst.wymagaKompletu?.[aktywnaOs]);
     const powodOsi = (jestKolo && aktywnaOs)
         ? (inst.powodyNaOsi?.[aktywnaOs] || inst.powodNiezgodnosci || '')
         : (inst.powodNiezgodnosci || '');
@@ -441,7 +515,7 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
             } else {
                 kompletTekstEl.textContent = `Wymaga montażu w komplecie na osi: ${etykietaOsi(aktywnaOs)}. Wybierz partnera:`;
                 for (const p of partnerzy) {
-                    const pRoz = formatujRozmiar(p.rozmiar, p.rodzaj);
+                    const pRoz = formatujRozmiar(p.rozmiar, p.rodzaj, p.lancuch);
                     const pBtn = document.createElement('button');
                     pBtn.type = 'button';
                     pBtn.className = 'garaz-partner-btn' + (p.instancjaId === wybranyPartnerId ? ' wybrany' : '');
@@ -458,35 +532,64 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
     }
 
     if (opisEl) {
-        const efekty = Array.isArray(inst.efektyOpis) && inst.efektyOpis.length > 0
+        const efekty = (!jestLancuch && Array.isArray(inst.efektyOpis) && inst.efektyOpis.length > 0)
             ? `Efekty: ${inst.efektyOpis.join(', ')}. `
             : '';
         const osLabel = jestKolo && aktywnaOs ? ` [${etykietaOsi(aktywnaOs)}]` : '';
-        const zamontowanaInfo = aktualnaCzesc
-            ? `Zamontowana teraz${osLabel}: ${aktualnaCzesc.nazwa || '—'}${aktualnaCzesc.rodzaj === 'felga' ? '' : ` (${aktualneZdrowie}%)`}.`
+        const aktBrakLancucha = aktualnaCzesc?.rodzaj === 'lancuch' && !!aktualnaCzesc?.fabryczna;
+        const aktualnaInfo = aktualnaCzesc
+            ? (aktBrakLancucha
+                ? `Zamontowana teraz${osLabel}: brak.`
+                : `Zamontowana teraz${osLabel}: ${aktualnaCzesc.nazwa || '—'}${aktualnaCzesc.rodzaj === 'felga' ? '' : ` (${aktualneZdrowie}%)`}.`)
             : 'Slot obecnie pusty.';
 
         opisEl.innerHTML = '';
         const nagl = document.createElement('div');
         nagl.style.fontWeight = '700';
         nagl.style.color = '#f3f4f6';
-        const stanCzesci = inst.rodzaj === 'felga' ? (rozmiarTekst || 'felga') : `${zdrowieProc}%`;
-        nagl.textContent = `${inst.nazwa || inst.id} — ${inst.slotEtykieta || inst.slot}${rozmiarTekst ? ` · ${rozmiarTekst}` : ''} (${stanCzesci})`;
+        const stanCzesci = inst.rodzaj === 'felga'
+            ? (rozmiarTekst || 'felga')
+            : (jestLancuch && inst.fabryczna ? 'brak' : `${zdrowieProc}%`);
+        nagl.textContent = `${inst.nazwa || inst.id} — ${inst.slotEtykieta || inst.slot}${rozmiarTekst && !jestLancuch ? ` · ${rozmiarTekst}` : ''} (${stanCzesci})`;
 
         const por = document.createElement('div');
         por.style.color = '#fbbf24';
-        por.textContent = zamontowanaInfo;
-
-        const ef = document.createElement('div');
-        ef.style.color = '#2ed573';
-        ef.textContent = efekty;
-
-        const op = document.createElement('div');
-        op.textContent = inst.opis || '';
+        por.textContent = aktualnaInfo;
 
         opisEl.appendChild(nagl);
         opisEl.appendChild(por);
-        if (efekty) opisEl.appendChild(ef);
+
+        if (jestLancuch && inst.lancuch) {
+            const meta = document.createElement('div');
+            meta.className = 'lancuch-meta';
+
+            const badge = document.createElement('span');
+            badge.className = 'lancuch-rozmiar-badge';
+            badge.textContent = `Pasuje na opony: ${inst.lancuch.opisRozmiaru || '—'}`;
+            meta.appendChild(badge);
+
+            if (inst.lancuch.masaKg !== null && inst.lancuch.masaKg !== undefined) {
+                const masaSpan = document.createElement('span');
+                masaSpan.textContent = `Masa: ${inst.lancuch.masaKg} kg`;
+                meta.appendChild(masaSpan);
+            }
+            if (inst.lancuch.wytrzymalosc !== null && inst.lancuch.wytrzymalosc !== undefined) {
+                const wytrSpan = document.createElement('span');
+                wytrSpan.textContent = `Wytrzymałość ${formatujMnoznik(inst.lancuch.wytrzymalosc)}`;
+                meta.appendChild(wytrSpan);
+            }
+            opisEl.appendChild(meta);
+
+            if (Array.isArray(inst.lancuch.tabela) && inst.lancuch.tabela.length > 0) {
+                opisEl.appendChild(zbudujTabeleLancucha(inst.lancuch));
+            }
+        } else if (efekty) {
+            const ef = document.createElement('div');
+            ef.style.color = '#2ed573';
+            ef.textContent = efekty;
+            opisEl.appendChild(ef);
+        }
+
         if (inst.zatarta) {
             const zat = document.createElement('div');
             zat.style.color = '#ef4444';
@@ -499,6 +602,9 @@ function renderujSzczegolyIPrzyciski(aktywnyPojazd) {
             pow.textContent = `Nie można zamontować: ${powodOsi}`;
             opisEl.appendChild(pow);
         }
+
+        const op = document.createElement('div');
+        op.textContent = inst.opis || '';
         opisEl.appendChild(op);
     }
 
@@ -660,11 +766,12 @@ export function inicjalizujGaraz() {
             oczekujePotwierdzeniaZlom = false;
             komunikatGarazu = null;
 
-            const jestKolo = inst.rodzaj === 'opona' || inst.rodzaj === 'felga';
+            const jestLancuch = inst.rodzaj === 'lancuch';
+            const jestKolo = inst.rodzaj === 'opona' || inst.rodzaj === 'felga' || jestLancuch;
             if (jestKolo) {
                 const os = wyznaczOsDlaInstancji(inst);
                 if (!os) return;
-                if (inst.wymagaKompletu?.[os]) {
+                if (!jestLancuch && inst.wymagaKompletu?.[os]) {
                     if (!wybranyPartnerId) return;
                     const felgaId = inst.rodzaj === 'felga' ? inst.instancjaId : wybranyPartnerId;
                     const oponaId = inst.rodzaj === 'opona' ? inst.instancjaId : wybranyPartnerId;

@@ -15,7 +15,10 @@ function formatujKwote(kwota) {
     return bezpieczne.toLocaleString('pl-PL') + ' zł';
 }
 
-function formatujRozmiar(rozmiar, rodzaj) {
+function formatujRozmiar(rozmiar, rodzaj, lancuch) {
+    if (rodzaj === 'lancuch' && lancuch?.opisRozmiaru) {
+        return lancuch.opisRozmiaru;
+    }
     if (!rozmiar || typeof rozmiar !== 'object') return '';
     if (rodzaj === 'felga' || (rozmiar.felgaCale !== undefined && rozmiar.szerokoscMm === undefined)) {
         return rozmiar.felgaCale !== undefined ? `${rozmiar.felgaCale}″` : '';
@@ -28,6 +31,12 @@ function formatujRozmiar(rozmiar, rodzaj) {
     }
     if (felga !== undefined) return `${felga}″`;
     return '';
+}
+
+function formatujMnoznik(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return '—';
+    return '×' + n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function pobierzAktywnyPojazd(stan) {
@@ -61,6 +70,57 @@ function renderujGrafikeCzesci(kontener, czesc) {
             img.src = sciezka;
         }
     }
+}
+
+function zbudujTabeleLancucha(lancuch) {
+    const tabela = Array.isArray(lancuch?.tabela) ? lancuch.tabela : [];
+    const wrapper = document.createElement('div');
+    wrapper.className = 'lancuch-tabela-wrap';
+
+    const tbl = document.createElement('table');
+    tbl.className = 'lancuch-tabela';
+
+    const thead = document.createElement('thead');
+    const trHead = document.createElement('tr');
+    for (const h of ['Nawierzchnia', 'Przyczepność', 'Opór toczenia']) {
+        const th = document.createElement('th');
+        th.textContent = h;
+        trHead.appendChild(th);
+    }
+    thead.appendChild(trHead);
+    tbl.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const row of tabela) {
+        const tr = document.createElement('tr');
+
+        const tdNazwa = document.createElement('td');
+        tdNazwa.textContent = row?.nazwa || row?.id || '—';
+
+        const tdPrzycz = document.createElement('td');
+        const pVal = Number(row?.przyczepnosc);
+        tdPrzycz.textContent = row?.przyczepnoscOpis || '+0%';
+        if (Number.isFinite(pVal)) {
+            if (pVal > 1) tdPrzycz.className = 'lancuch-wartosc-dodatnia';
+            else if (pVal < 1) tdPrzycz.className = 'lancuch-wartosc-ujemna';
+        }
+
+        const tdOpor = document.createElement('td');
+        const oVal = Number(row?.oporToczenia);
+        tdOpor.textContent = row?.oporToczeniaOpis || '+0%';
+        if (Number.isFinite(oVal)) {
+            if (oVal > 1) tdOpor.className = 'lancuch-wartosc-ujemna';
+            else if (oVal < 1) tdOpor.className = 'lancuch-wartosc-dodatnia';
+        }
+
+        tr.appendChild(tdNazwa);
+        tr.appendChild(tdPrzycz);
+        tr.appendChild(tdOpor);
+        tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrapper.appendChild(tbl);
+    return wrapper;
 }
 
 function renderujKategorie() {
@@ -116,7 +176,8 @@ function renderujKatalog(aktywnyPojazd) {
 
     for (const czesc of filtrowane) {
         const zgodna = czesc.pasujeDoAktywnego !== false;
-        const rozmiarTekst = formatujRozmiar(czesc.rozmiar, czesc.rodzaj);
+        const jestLancuch = czesc.rodzaj === 'lancuch';
+        const rozmiarTekst = formatujRozmiar(czesc.rozmiar, czesc.rodzaj, czesc.lancuch);
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -172,7 +233,7 @@ function renderujKatalog(aktywnyPojazd) {
 
         if (rozmiarTekst) {
             const rozBadge = document.createElement('span');
-            rozBadge.className = 'sklep-rozmiar-badge';
+            rozBadge.className = jestLancuch ? 'lancuch-rozmiar-badge' : 'sklep-rozmiar-badge';
             rozBadge.textContent = rozmiarTekst;
             lewaDol.appendChild(rozBadge);
         }
@@ -230,13 +291,14 @@ function renderujSzczegoly(aktywnyPojazd) {
 
     if (paramEl) {
         paramEl.innerHTML = '';
+        const jestLancuch = czesc.rodzaj === 'lancuch' && czesc.lancuch;
         const wiersze = [
             ['Podzespół:', czesc.slotEtykieta || czesc.slot || '—'],
             ['Klasa:', ETYKIETY_KLASY[czesc.klasa] || czesc.klasa || 'Seria'],
             ['Cena:', formatujKwote(czesc.cena)]
         ];
-        const rozmiarTekst = formatujRozmiar(czesc.rozmiar, czesc.rodzaj);
-        if (czesc.rozmiar !== null && czesc.rozmiar !== undefined && rozmiarTekst) {
+        const rozmiarTekst = formatujRozmiar(czesc.rozmiar, czesc.rodzaj, czesc.lancuch);
+        if (czesc.rozmiar !== null && czesc.rozmiar !== undefined && rozmiarTekst && !jestLancuch) {
             wiersze.splice(1, 0, ['Rozmiar:', rozmiarTekst]);
         }
 
@@ -254,16 +316,42 @@ function renderujSzczegoly(aktywnyPojazd) {
             paramEl.appendChild(w);
         }
 
-        const efekty = Array.isArray(czesc.efektyOpis) ? czesc.efektyOpis : [];
-        if (efekty.length > 0) {
-            const listaEfektow = document.createElement('div');
-            listaEfektow.className = 'sklep-efekty-lista';
-            for (const linia of efekty) {
-                const p = document.createElement('div');
-                p.textContent = linia;
-                listaEfektow.appendChild(p);
+        if (jestLancuch) {
+            const meta = document.createElement('div');
+            meta.className = 'lancuch-meta';
+
+            const badge = document.createElement('span');
+            badge.className = 'lancuch-rozmiar-badge';
+            badge.textContent = `Pasuje na opony: ${czesc.lancuch.opisRozmiaru || '—'}`;
+            meta.appendChild(badge);
+
+            if (czesc.lancuch.masaKg !== null && czesc.lancuch.masaKg !== undefined) {
+                const mSpan = document.createElement('span');
+                mSpan.textContent = `Masa: ${czesc.lancuch.masaKg} kg`;
+                meta.appendChild(mSpan);
             }
-            paramEl.appendChild(listaEfektow);
+            if (czesc.lancuch.wytrzymalosc !== null && czesc.lancuch.wytrzymalosc !== undefined) {
+                const wSpan = document.createElement('span');
+                wSpan.textContent = `Wytrzymałość ${formatujMnoznik(czesc.lancuch.wytrzymalosc)}`;
+                meta.appendChild(wSpan);
+            }
+            paramEl.appendChild(meta);
+
+            if (Array.isArray(czesc.lancuch.tabela) && czesc.lancuch.tabela.length > 0) {
+                paramEl.appendChild(zbudujTabeleLancucha(czesc.lancuch));
+            }
+        } else {
+            const efekty = Array.isArray(czesc.efektyOpis) ? czesc.efektyOpis : [];
+            if (efekty.length > 0) {
+                const listaEfektow = document.createElement('div');
+                listaEfektow.className = 'sklep-efekty-lista';
+                for (const linia of efekty) {
+                    const p = document.createElement('div');
+                    p.textContent = linia;
+                    listaEfektow.appendChild(p);
+                }
+                paramEl.appendChild(listaEfektow);
+            }
         }
 
         if (czesc.pasujeDoAktywnego === false) {
