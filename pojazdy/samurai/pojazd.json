@@ -142,6 +142,22 @@
     "tlumienieOdbojnika": 0.45926964,
     "predkoscRozprezania": 7
   },
+	"holowanie": {
+      "zaczep": {
+        "typ": "kulowy",
+        "punkt": {
+          "x": -115,
+          "y": -3
+        },
+        "maxObciazeniePionoweKg": 75
+      },
+      "maxMasaBezHamulcowKg": 600,
+      "maxMasaZHamulcamiKg": 1500,
+      "maxMasaZestawuKg": 2300,
+      "dopuszczalneTypyZaczepu": [
+        "kulowy"
+      ]
+    },
   "osie": {
     "tyl": {},
     "przod": {}
