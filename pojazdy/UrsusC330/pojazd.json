@@ -112,6 +112,23 @@
     "tlumienieOdbojnika": 1.137237,
     "predkoscRozprezania": 6
   },
+	"holowanie": {
+      "zaczep": {
+        "typ": "rolniczy",
+        "punkt": {
+          "x": -96,
+          "y": 1
+        },
+        "maxObciazeniePionoweKg": 1000
+      },
+      "maxMasaBezHamulcowKg": 5000,
+      "maxMasaZHamulcamiKg": 8000,
+      "maxMasaZestawuKg": 8000,
+      "dopuszczalneTypyZaczepu": [
+        "kulowy",
+        "rolniczy"
+      ]
+    },
   "osie": {
     "tyl": {
       "promienKola": 31,
