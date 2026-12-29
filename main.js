@@ -1051,11 +1051,11 @@ function zarzadzajMonetami() {
 // =====================================================
 // Hamulec koła: zmniejsza obroty do zera i tam je zatrzymuje (koło się blokuje),
 // ale nie więcej niż pozwala moment hamulca. Działa też na koło w powietrzu.
-function hamujKolo(k, dt) {
-    if (!hamulecWcisniety) return;
-    const s = statystykiAuta, p = k.p;
+function hamujKolo(k, dt, kk) {
+    if (!kk.hamulec) return;
+    const p = k.p;
     // siła hamowania koła = silaHamowania * udział jego osi (rozdzialHamowania w pliku pojazdu; 50/50 = po połowie)
-    const spadekObrotow = ((s.silaHamowania * p.udzialHamowania) * p.promienOdniesienia / p.momentBezwladnosciKola) * dt;   // moment hamulca = siła * promień odniesienia (nie rzeczywisty promień koła)
+    const spadekObrotow = ((kk.silaHamowania * p.udzialHamowania) * p.promienOdniesienia / p.momentBezwladnosciKola) * dt;   // moment hamulca = siła * promień odniesienia (nie rzeczywisty promień koła)
     k.omega = (Math.abs(k.omega) <= spadekObrotow) ? 0 : k.omega - Math.sign(k.omega) * spadekObrotow;
 }
 
@@ -1063,6 +1063,328 @@ function hamujKolo(k, dt) {
 // Z krzywą momentu obroty ogranicza sama krzywa, więc ogranicznik jest tylko zabezpieczeniem: działa dopiero w ostatnich 3% limitu.
 function ogranicznikObwodu(obwod, maxObwod) {
     return momentSilnika ? Math.min(1, Math.max(0, (1 - obwod / maxObwod) / 0.03)) : Math.min(1, Math.max(0, 1 - obwod / maxObwod));
+}
+// Kontekst kroku kół (jedna instancja, pola ustawiane co krok): patrz opis przy krokKola.
+const ctxKolFizyki = { cialo: auto, kola, masa: 0, rozstawKol: 0, srodekCM: 0, wplywStoku: 1, sila: 0, maxObwod: 0, hamulec: false, silaHamowania: 0, cos: 1, sin: 0, cosOgr: 1,
+    oponaNaw: null, lancuchNaw: null, lancuchDane: null, lancuchSprawnosc: null, obc: null, rejestruj: false, Fx: 0, Fy: 0, M: 0, kolaNaZiemi: 0 };
+// Jeden krok jednego koła (zawieszenie, opona, styk z terenem, tarcie, obrót koła) dla DOWOLNEGO ciała z kołami: auta (kk.cialo = auto) albo, w przyszłości, przyczepy.
+// kk = kontekst kroku (jedna instancja, bez alokacji): stan ciała (cialo: x, y, kat, vx, vy, omega), jego parametry (masa, rozstawKol, srodekCM, wplywStoku),
+// napęd i hamulec (sila, maxObwod, hamulec, silaHamowania), trig kąta (cos, sin, cosOgr), tabele osi (oponaNaw, lancuchNaw, lancuchDane, lancuchSprawnosc),
+// opcjonalne obserwatory zużycia (obc) i rejestrator (rejestruj), oraz sumy sił i momentu na ciele (Fx, Fy, M) i liczba kół na ziemi (kolaNaZiemi), do których dopisuje.
+// Arytmetyka dokładnie jak wcześniej w pętli krokFizyki (1.5b-1; test A/B bit w bit).
+function krokKola(k, kk, dt) {
+    const A = kk.cialo, cos = kk.cos, sin = kk.sin, cosOgr = kk.cosOgr;
+    // numer osi (indeks w tabelach opon i łańcuchów, obserwatorach): koła auta = 0 tył / 1 przód (z k.strona), koło innego ciała podaje własne k.ixOsi
+    const ixO = k.ixOsi !== undefined ? k.ixOsi : (k.strona < 0 ? 0 : 1);
+    // poziome położenie mocowania zawieszenia względem środka ciężkości: auto = strona * rozstaw kół - przesunięcie środka ciężkości; inne ciało podaje k.offsetX (od środka geometrycznego)
+    const ramieMoc = (k.offsetX !== undefined ? k.offsetX : k.strona * kk.rozstawKol) - kk.srodekCM;
+        const p = k.p;                 // efektywne parametry TEGO koła (oś: domyślne + nadpisania)
+	// DANE DIAGNOSTYCZNE – zerujemy na początku każdego kroku
+
+		k.debugFx = 0;
+		k.debugFy = 0;
+		k.debugNacisk = 0;
+		k.debugTarcie = 0;
+		k.kontakty = [];              // lista styków opony z terenem (do 2): { dx, nachylenie, glebokosc, dlugosc, w, slizga, tarcie }; rysowanie koła używa jej do cięciw
+		k.scianyStyk = [];            // styki ze ścianą (F12): { bok, e } = strona (+1 przed kołem, -1 za kołem) i wnikanie w poziomie [px]
+		k.grubloscOpony = k.p.grubloscOpony;   // grubość opony tej osi: rysowanie nie zagina opony głębiej niż to
+		k.dlStyku = 0;                // długość styku opony z terenem (do rysowania i panelu F3)
+		k.nachRys = 0;                // kierunek styku użyty w fizyce (do rysowania spłaszczenia)
+		k.nawierzchnia = null;        // materiał pod głównym stykiem (do panelu F3 i HUD)
+        // punkt zamocowania zawieszenia na nadwoziu
+        const ramie = ramieMoc;   // odległość mocowania od środka ciężkości
+        const mx = A.x + ramie * cos;
+        const my = A.y + ramie * sin;
+
+        // ile miejsca jest między mocowaniem a gruntem
+        const xGruntu = k.x;           // c.dx styków liczy się względem TEJ pozycji koła (k.x jest niżej nadpisywane)
+        const grunt = gruntPodKolem(k.x, k.y, k.p.promienKola);
+        grunt.surowe = grunt.nachylenie;
+        if (wygladzanieKontaktu) {
+            // k.naZiemi to jeszcze wartość z poprzedniego podkroku: bez kontaktu nie ma czego wygładzać
+            if (k.nachWyg === undefined || !k.naZiemi) k.nachWyg = grunt.nachylenie;
+            else k.nachWyg += Math.max(-MAX_ZMIANA_NACHYLENIA, Math.min(MAX_ZMIANA_NACHYLENIA, grunt.nachylenie - k.nachWyg));
+            grunt.nachylenie = k.nachWyg;
+        }
+        k.nachRys = grunt.nachylenie;
+        // Drgania łańcucha (1.4d): teren pod kołem z łańcuchem chwilowo wyżej/niżej o δ (zależnie od obrotu koła i prędkości); bez łańcucha dokładnie 0
+        const ixDr = ixO;
+        k.drganiaPx = (nawierzchnieWlaczone && kk.lancuchDane[ixDr]) ? drganiaLancucha(k.obrot, A.vx, kk.lancuchDane[ixDr].drgania[aktualnyRodzajPodloza(k.x)]) : 0;
+        const wolne = (grunt.y - k.drganiaPx - my)/ cosOgr;
+
+        // Długość sprężyny jest CIĄGŁA: grunt może ją skrócić od razu,
+        // ale rozprężać się może tylko z ograniczoną prędkością (jak amortyzator).
+        // Dzięki temu koło nigdy nie "przeskakuje" w jednej klatce.
+        // dAkt = rzeczywista długość zawieszenia z poprzedniego kroku (k.d dla sztywnego koła + ugięcie opony).
+        // Gdy oś jest niżej niż wynikałoby ze sztywnego koła (wolne < dAkt), opona jest odkształcona i dotyka terenu.
+        const dAkt = k.d + k.delta;
+        let wcisniete = false;
+        if (wolne < dAkt) {
+            k.d = wolne; wcisniete = true;                        // grunt wciska koło
+        } else {
+            k.d = Math.min(wolne, p.dlugoscSprezyny, dAkt + p.predkoscRozprezania * dt);
+        }
+        k.naZiemi = (k.d >= wolne - 1e-6);                        // koło dotyka terenu?
+        if (k.naZiemi) kk.kolaNaZiemi++;
+
+        // --- ŚCIANA (F12): styk poziomy z tarciem pionowym, patrz komentarz przy wspinanieSciany ---
+        let momentSciany = 0;          // moment tarcia o ścianę na kole (dodatni = kręci koło do przodu)
+        let napedSciany = 0;           // moment silnika, gdy koło nie dotyka gruntu, a dotyka ściany (grunt liczy go sam)
+        let scianaN = 0, scianaT = 0;  // do rejestratora
+        if (wspinanieSciany) {
+            const rr = p.promienKola, osY = k.y;
+            const vMocX = A.vx - A.omega * ramieMoc * sin;       // prędkość mocowania zawieszenia
+            const vMocY = A.vy + A.omega * ramieMoc * cos;
+            const momSilnika = (kk.sila * p.udzialNapedu) * p.promienOdniesienia * ogranicznikObwodu(k.omega * p.promienOdniesienia * Math.sign(kk.sila), kk.maxObwod);
+            let wScianie = false;
+            for (const w of grunt.sciany) {
+                // ściana: górny koniec wyżej niż oś (o MARGINES), dolny niżej niż oś, więc koło dotyka jej bokiem na wysokości osi
+                if (!(w.yGora < osY - MARGINES_SCIANY && w.yDol > osY)) continue;
+                const e = rr - Math.abs(w.dx);                         // wnikanie w poziomie
+                if (e <= 0) continue;
+                const bok = w.dx > 0 ? 1 : -1;                         // +1: ściana przed kołem, -1: za kołem
+                const N = Math.max(0, SZTYWNOSC_SCIANY * e + TLUMIENIE_SCIANY * bok * vMocX);
+                if (N <= 0) continue;
+                wScianie = true;
+                k.scianyStyk.push({ bok, e });
+                // poślizg wzdłuż ściany (pion): prędkość osi + prędkość powierzchni opony w punkcie styku (przód: ωr w dół, tył: ωr w górę)
+                const poslizgS = vMocY + bok * k.omega * rr;
+                const matS = nawierzchniaWX(xGruntu + w.dx);                // materiał ściany: ten sam rodzajPodloza(x) w miejscu krawędzi
+                const zadana = -p.sztywnoscPoslizgu * matS.sztywnoscPoslizgu * poslizgS;
+                const maxStat = p.przyczepnosc * N * matS.przyczepnoscStatyczna, maxSl = p.przyczepnoscSlizgowa * N * matS.przyczepnoscSlizgowa;
+                if (Math.abs(zadana) > maxStat) k.slizgaSciana = true;
+                else if (Math.abs(zadana) < maxSl) k.slizgaSciana = false;
+                const maxT = k.slizgaSciana ? maxSl : maxStat;
+                let T = Math.max(-maxT, Math.min(maxT, zadana));          // siła tarcia na koło wzdłuż pionu (dodatnia = w dół)
+                if (ogranicznikTarcia) {
+                    // jak na gruncie: tarcie nie może przekroczyć wartości, która w tym podkroku zeruje poślizg (z uwzględnieniem silnika)
+                    const T0 = -(poslizgS * p.momentBezwladnosciKola / (rr * rr * dt)) - bok * momSilnika / rr;
+                    T = Math.max(Math.min(0, T0), Math.min(Math.max(0, T0), T));
+                }
+                const fxS = -bok * N;                                  // ściana odpycha koło (i auto) od siebie
+                kk.Fx += fxS; kk.Fy += T;
+                kk.M += (k.x - A.x) * T - (k.y - A.y) * fxS;
+                momentSciany += bok * rr * T;
+                scianaN += N; scianaT += T;
+            }
+            if (!wScianie) k.slizgaSciana = false;
+            if (wScianie && !k.naZiemi) napedSciany = momSilnika;
+        }
+
+        // koło kręci się (także w powietrzu); sama dynamika obrotowa jest niżej, bo potrzebuje nacisku F
+        k.obrot += k.omega * dt;
+
+        //k.x = mx;
+        //k.y = my + k.d;        
+		k.x = mx - k.d * sin
+        k.y = my + k.d * cos;
+        const X = p.dlugoscSprezyny - k.d;                        // > 0 = całkowite ściśnięcie (zawieszenie + opona), dla koła traktowanego jak sztywne
+
+        if (X <= 0) {
+            k.sciskanie = 0; k.X = 0; k.delta = 0; k.kPrev = [];
+            if (napedSciany !== 0 || momentSciany !== 0) k.omega += ((napedSciany + momentSciany) / p.momentBezwladnosciKola) * dt;
+            hamujKolo(k, dt, kk);        // koło w powietrzu też da się zahamować
+            if (kk.obc) obserwujKoloPowietrze(kk.obc, ixO, dt);
+            return;
+        }
+
+        // tempo zmiany całkowitego ściśnięcia X
+        let Vx = (X - k.X) / dt;
+        if (wcisniete && k.X > 0) {
+            // teren przestawił koło skokiem (uskok), więc różnica pozycji / dt dałaby fikcyjnie ogromną prędkość.
+            // Prędkość liczymy z kinematyki: ruch mocowania w pionie minus ruch obwiedni terenu pod kołem.
+            const vMocowaniaY = A.vy + A.omega * ramieMoc * cos;
+            const vMocowaniaX = A.vx - A.omega * ramieMoc * sin;
+            Vx = (vMocowaniaY - grunt.nachylenie * vMocowaniaX) / cosOgr;
+        }
+
+        // OPONA: ściśnięcie X dzieli się na ugięcie zawieszenia (sc) i ugięcie opony (delta): X = sc + delta.
+        // Koło nie ma masy, więc obie sprężyny dźwigają TĘ SAMĄ siłę. Szukamy delta, dla którego siły się równają.
+        const kOpony = p.cisnienieOpony * p.szerokoscOpony * p.wspSztywnosciOpony;
+        const silaOpony = (dl) => kOpony * dl + p.sztywnoscFelgi * Math.max(0, dl - p.grubloscOpony);
+        // siła zawieszenia: sprężyna + odbojnik + tłumik (v = prędkość ściskania samego zawieszenia)
+        const silaZawieszenia = (sc, vv) => {
+            let Fz = p.sztywnoscSprezyny * sc;
+            let c = p.tlumienieAmortyzatora;
+            const nad = sc - p.skokSprezyny;
+            if (nad > 0) { Fz += p.sztywnoscOdbojnika * nad; c += p.tlumienieOdbojnika * Math.min(1, nad / 3); }
+            return Fz + c * vv;
+        };
+        // różnica sił zawieszenia i opony przy ugięciu opony dl; maleje z dl, więc ma jedno miejsce zerowe
+        const roznica = (dl) => silaZawieszenia(X - dl, Vx - (dl - k.delta) / dt) - Math.max(0, silaOpony(dl) + p.tlumienieOpony * (dl - k.delta) / dt);
+        let delta = 0;
+        if (k.naZiemi && roznica(0) > 0) {        // opona odkształca się tylko gdy dotyka terenu
+            if (roznica(X) > 0) {
+                delta = X;
+            } else {
+                let lo = 0, hi = X;               // roznica(lo) > 0 >= roznica(hi): zawężamy połowieniem
+                for (let it = 0; it < 24; it++) {
+                    const mid = (lo + hi) / 2;
+                    if (roznica(mid) > 0) lo = mid; else hi = mid;
+                }
+                delta = (lo + hi) / 2;
+            }
+        }
+        // zawieszenie nie może się rozprężać szybciej niż predkoscRozprezania (liczone od długości z poprzedniego kroku);
+        // dotyczy to też odprężania opony, bo to ono wypycha oś w dół
+        delta = Math.min(delta, Math.max(0, dAkt + p.predkoscRozprezania * dt - k.d));
+        const sciskanie = X - delta;                              // ugięcie samego zawieszenia
+        const v = Vx - (delta - k.delta) / dt;                    // prędkość ściskania zawieszenia
+        k.sciskanie = sciskanie; k.X = X; k.delta = delta;
+        // oś jest bliżej terenu o delta: sprężyna jest o delta dłuższa niż dla sztywnego koła
+        k.x = mx - (k.d + delta) * sin;
+        k.y = my + (k.d + delta) * cos;
+
+        let F = silaZawieszenia(sciskanie, v);
+        if (F < 0) F = 0;            // sprężyna tylko pcha, nigdy nie ciągnie
+
+        // PRZYCZEPNOŚĆ, krok 3: dynamika obrotowa koła z LIMITEM tarcia, liczona osobno dla każdego styku opony z terenem.
+        // Silnik daje MOMENT na koło, a auto jest napędzane siłą tarcia wynikającą z POŚLIZGU
+        // (różnicy między prędkością obwodu koła a prędkością terenu pod nim).
+        // Tarcie nie może przekroczyć μ · nacisk - powyżej tego koło buksuje (lub się ślizga).
+        // Każdy styk ma własne nachylenie, więc własny kierunek siły normalnej i stycznej, własny poślizg i własną
+        // flagę poślizgu; dostaje część w nacisku F i część w sztywności tarcia (suma jak dla jednego styku).
+        let momentNaKole = 0;     // moment silnika/hamulca (dodatni = koło kręci się do przodu)
+        let silaTarcia = 0;       // suma tarcia ze wszystkich styków (dodatnia = popycha auto do przodu)
+        let poslizgSr = 0;        // poślizg uśredniony wagami styków (do ogranicznika i rejestratora)
+        let kont = [];            // styki w tym podkroku (pusta, gdy koło nie dotyka terenu)
+        if (k.naZiemi) {
+            kont = zbierzStyki(k, grunt);
+            k.nachRys = kont[0].nach;
+            // zablokowane koło (hamulec trzyma je w miejscu) trzyma teren sztywniej, dzięki temu auto nie pełza po stoku
+            const zablokowane = kk.hamulec && k.omega === 0;
+            // długość styku opony z terenem: odcinek, na którym spłaszczona opona leży na ziemi
+            const dl = k.delta, r = p.promienKola;
+            const dlStyku = 2 * Math.sqrt(Math.max(0, 2 * r * dl - dl * dl));
+            k.dlStyku = dlStyku;
+            const stosunekStyku = Math.min(3, Math.max(0.25, dlStyku / p.dlugoscStykuOdniesienia));
+            const mnoznikPrzyczepnosci = Math.pow(stosunekStyku, p.wplywStykuNaPrzyczepnosc);
+            const mnoznikSztywnosci = Math.pow(stosunekStyku, p.wplywStykuNaSztywnoscPoslizgu);
+            const sztywnoscBazowa = zablokowane ? Math.min(p.sztywnoscPoslizguHamulca, 3 * kk.masa) : p.sztywnoscPoslizgu * mnoznikSztywnosci;
+            for (const c of kont) {
+                const mat = c.mat = nawierzchniaWX(xGruntu + c.dx);   // materiał pod TYM punktem styku
+                // bieżnik opony na tej nawierzchni (0.48): czynniki osi nakładane na materiał; brak wpisu = dokładnie jak dotąd (mnożenie przez 1)
+                let cS = 1, cG = 1, cK = 1, cO = 1;
+                if (nawierzchnieWlaczone) {
+                    const tabOp = kk.oponaNaw[ixO];
+                    const cz = tabOp[mat.id || aktualnyRodzajPodloza(xGruntu + c.dx)];
+                    if (cz) { cS = cz.przyczepnoscStatyczna; cG = cz.przyczepnoscSlizgowa; cK = cz.sztywnoscPoslizgu; cO = cz.oporToczenia; }
+                    const tabLan = kk.lancuchNaw[ixO];   // łańcuch na tej osi (1.4b)
+                    if (tabLan) {
+                        const idL = mat.id || aktualnyRodzajPodloza(xGruntu + c.dx), ixL = ixO, daneL = kk.lancuchDane[ixL];
+                        const mL = tabLan[idL]; if (mL !== undefined) { const mm = 1 + (mL - 1) * kk.lancuchSprawnosc[ixL]; cS *= mm; cG *= mm; }
+                        { const oL2 = daneL.oporToczenia[idL]; if (oL2 !== undefined) cO *= oL2; }   // opór toczenia łańcucha na tej nawierzchni (1.4e); pełny dopóki łańcuch jest na kole
+                        { const zL = daneL.zuzycie[idL], oL = daneL.obciazenie[idL]; if (kk.obc) obserwujLancuch(kk.obc, ixL, zL === undefined ? 1 : zL, oL === undefined ? 1 : oL, dt / kont.length); }   // tylko odczyt: zużycie i obciążenie łańcucha na tej nawierzchni (1.4c)
+                    }
+                }
+                c.opor = mat.oporToczenia * cO;
+                const sztywnosc = zablokowane ? sztywnoscBazowa * Math.min(1, mat.sztywnoscPoslizgu * cK) : sztywnoscBazowa * (mat.sztywnoscPoslizgu * cK);   // zablokowane: limit 3 * masa to granica stabilności, więc mnożnik tylko w dół
+                c.dlStycznej = Math.hypot(1, c.nach);
+                // rzut prędkości auta na styczną do terenu w tym styku (styczna = (1, nachylenie) / dlStycznej)
+                const predkoscTerenu = (A.vx + A.vy * c.nach) / c.dlStycznej;
+                c.poslizg = k.omega * p.promienKola - predkoscTerenu;   // > 0: koło kręci się szybciej niż jedzie
+                const zadanaSila = sztywnosc * c.w * c.poslizg;
+                // tarcie statyczne (przyczepność) i ślizgowe: po zerwaniu przyczepności koło trzyma słabiej,
+                // a przyczepność wraca dopiero gdy żądana siła spadnie poniżej limitu ślizgowego (histereza, żeby nie drgało)
+                const nacisk = F * c.w * c.dlStycznej;
+                const maxStatyczne = p.przyczepnosc * mnoznikPrzyczepnosci * nacisk * (mat.przyczepnoscStatyczna * cS);
+                const maxSlizgowe = p.przyczepnoscSlizgowa * mnoznikPrzyczepnosci * nacisk * (mat.przyczepnoscSlizgowa * cG);
+                if (Math.abs(zadanaSila) > maxStatyczne) c.slizga = true;
+                else if (Math.abs(zadanaSila) < maxSlizgowe) c.slizga = false;
+                const maxTarcie = c.slizga ? maxSlizgowe : maxStatyczne;
+                c.tarcie = Math.max(-maxTarcie, Math.min(maxTarcie, zadanaSila));
+                silaTarcia += c.tarcie;
+                poslizgSr += c.w * c.poslizg;
+            }
+            k.slizga = kont.some(c => c.slizga);
+            // ogranicznik obrotów: im szybciej obwód koła kręci się W KIERUNKU napędu, tym mniejszy moment silnika
+            const obwodWKierunkuNapedu = k.omega * p.promienOdniesienia * Math.sign(kk.sila);
+            const ogranicznik = ogranicznikObwodu(obwodWKierunkuNapedu, kk.maxObwod);
+            momentNaKole = (kk.sila * p.udzialNapedu) * p.promienOdniesienia * ogranicznik;   // moment = siła przy promieniu odniesienia * promień odniesienia; siła na gruncie = moment / rzeczywisty promień
+            // opór toczenia: nacisk przesuwa się przed oś o (ugięcie * współczynnik), co daje moment hamujący obrót
+            // nawierzchnia: nacisk F dzielą wagi styków, więc opór ważymy tak samo (dwa takie same materiały = wartość wprost, bez sumowania wag)
+            let oporNaw = kont[0].opor;
+            if (kont.length > 1 && kont[1].opor !== oporNaw) { oporNaw = 0; for (const c of kont) oporNaw += c.w * c.opor; }
+            k.nawierzchnia = kont[0].mat;
+            momentNaKole -= F * p.oporToczeniaOpony * oporNaw * k.delta * p.promienKola * Math.tanh(k.omega / 0.05);
+            // OGRANICZNIK PRZEREGULOWANIA TARCIA (F11 = włącz/wyłącz, do porównań A/B).
+            // Koło ma małą bezwładność: tarcie rzędu kilku jednostek zmienia jego obroty w JEDNYM podkroku o więcej,
+            // niż wynosi cały poślizg. Poślizg zmienia wtedy znak, tarcie odwraca kierunek i tak co podkrok (chatter),
+            // a moment tarcia (ramię rzędu 25-50 px) potrafi wystrzelić nadwozie. Suma tarcia nie może więc przekroczyć
+            // wartości f0, która w tym podkroku doprowadza poślizg dokładnie do zera, biorąc pod uwagę moment silnika
+            // i (przy hamowaniu) to, co potrafi zabrać hamulec. Gdy suma jest zmniejszana, wszystkie styki
+            // zmniejszane są o ten sam ułamek (ich proporcje zostają).
+            if (ogranicznikTarcia) {
+                const rk = p.promienKola;
+                const zapasHamulca = kk.hamulec ? (p.promienOdniesienia === rk ? (kk.silaHamowania * p.udzialHamowania) : (kk.silaHamowania * p.udzialHamowania) * p.promienOdniesienia / rk) : 0;       // = moment hamulca / r
+                const f0 = (momentNaKole + poslizgSr * p.momentBezwladnosciKola / (rk * dt)) / rk;
+                const przed = silaTarcia;
+                if (poslizgSr > 0) silaTarcia = Math.min(silaTarcia, Math.max(f0, 0) + zapasHamulca);
+                else if (poslizgSr < 0) silaTarcia = Math.max(silaTarcia, Math.min(f0, 0) - zapasHamulca);
+                if (silaTarcia !== przed && Math.abs(przed) > 1e-9) { const q = silaTarcia / przed; for (const c of kont) c.tarcie *= q; }
+            }
+            k.kontakty = kont.map(c => ({ dx: c.dx, nachylenie: c.nach, glebokosc: c.p, dlugosc: dlStyku * c.w, w: c.w, slizga: c.slizga, tarcie: c.tarcie }));
+            k.kPrev = kont.map(c => ({ dx: c.dx, nach: c.nach, slizga: c.slizga }));
+        } else {
+            k.slizga = false;
+            k.kPrev = [];
+        }
+        // moment silnika minus reakcja tarcia (opona popycha auto, a auto "hamuje" koło)
+        k.omega += ((momentNaKole + napedSciany + momentSciany - silaTarcia * p.promienKola) / p.momentBezwladnosciKola) * dt;
+        hamujKolo(k, dt, kk);            // hamulec działa po tarciu, więc może zatrzymać koło
+
+        // siła od gruntu w każdym styku jest prostopadła do terenu: pion = F * waga, poziom = F * waga * nachylenie
+        // (poziomy składnik i napęd tylko wtedy, gdy opona naprawdę dotyka terenu)
+        let fx = 0;
+        for (const c of kont) fx += F * c.w * c.nach * kk.wplywStoku;
+        let fy = -F;
+		// Zapisujemy siły do późniejszej wizualizacji F3
+			k.debugFx = fx;
+			k.debugFy = fy;
+			k.debugNacisk = F;
+			k.debugTarcie = silaTarcia;
+        // napęd/hamowanie wzdłuż powierzchni terenu (każdy styk wzdłuż własnej stycznej)
+        for (const c of kont) {
+            fx += c.tarcie * (1 / c.dlStycznej);
+            fy += c.tarcie * (c.nach / c.dlStycznej);
+        }
+
+        // moment siły względem środka masy: M = rx * Fy - ry * Fx
+        const rx = k.x - A.x;
+        const ry = k.y - A.y;
+        if (kk.obc) obserwujKolo(kk.obc, ixO, k, p, F, v, poslizgSr, silaTarcia, dt);   // tylko odczyt
+        // --- REJESTRATOR (tylko odczyt) ---
+        if (kk.rejestruj) {
+            const fxN = k.debugFx, fyN = k.debugFy, fxT = fx - fxN, fyT = fy - fyN;
+            const xk = k.x + grunt.dx, h = 0.5;
+            const c0 = kont[0], c1 = kont[1];
+            rejestruj({
+                t: rejestrator.t, kolo: kk.kola.indexOf(k), x_kola: k.x, F_nacisk: F, tarcie: silaTarcia,
+                fxN, fyN, fxT, fyT, Rx: fx, Ry: fy, R: Math.hypot(fx, fy),
+                Mn: rx * fyN - ry * fxN, Mt: rx * fyT - ry * fxT,
+                poslizg: poslizgSr,
+                nachylenie_uzyte: c0 ? c0.nach : grunt.nachylenie, nachylenie_surowe: grunt.surowe,
+                nachylenie_terenu: (wysokoscTerenu(xk + h) - wysokoscTerenu(xk - h)) / (2 * h),
+                najlepszeDx: grunt.dx, delta: k.delta, sciskanie: k.sciskanie, slizga: k.slizga ? 1 : 0,
+                omega_kola: k.omega, kat_auta: A.kat, omega_auta: A.omega, vx: A.vx, vy: A.vy,
+                styki: kont.length, dx2: c1 ? c1.dx : 0, nachylenie2: c1 ? c1.nach : 0,
+                w1: c0 ? c0.w : 0, w2: c1 ? c1.w : 0, tarcie2: c1 ? c1.tarcie : 0,
+                sciana_N: scianaN, sciana_T: scianaT
+            });
+        }
+        kk.Fx += fx;
+        kk.Fy += fy;
+        kk.M += rx * fy - ry * fx;
+}
+// Całkowanie ruchu bryły (semi-implicit Euler: najpierw prędkości, potem pozycje) dla dowolnego ciała { x, y, kat, vx, vy, omega } (auto, w przyszłości przyczepa).
+function calkujCialo(c, Fx, Fy, M, masa, momentBezwladnosci, dt) {
+    c.vx    += (Fx / masa) * dt;
+    c.vy    += (Fy / masa) * dt;
+    c.omega += (M / momentBezwladnosci) * dt;
+
+    c.x   += c.vx * dt;
+    c.y   += c.vy * dt;
+    c.kat += c.omega * dt;
 }
 function krokFizyki(dt) {
     obc.hamulec = hamulecWcisniety ? 1 : 0;
@@ -1135,305 +1457,14 @@ function krokFizyki(dt) {
     let M = 0;                       // moment obrotowy (dodatni = przód w dół)
     let kolaNaZiemi = 0;
 
-    for (const k of kola) {
-        const p = k.p;                 // efektywne parametry TEGO koła (oś: domyślne + nadpisania)
-	// DANE DIAGNOSTYCZNE – zerujemy na początku każdego kroku
-
-		k.debugFx = 0;
-		k.debugFy = 0;
-		k.debugNacisk = 0;
-		k.debugTarcie = 0;
-		k.kontakty = [];              // lista styków opony z terenem (do 2): { dx, nachylenie, glebokosc, dlugosc, w, slizga, tarcie }; rysowanie koła używa jej do cięciw
-		k.scianyStyk = [];            // styki ze ścianą (F12): { bok, e } = strona (+1 przed kołem, -1 za kołem) i wnikanie w poziomie [px]
-		k.grubloscOpony = k.p.grubloscOpony;   // grubość opony tej osi: rysowanie nie zagina opony głębiej niż to
-		k.dlStyku = 0;                // długość styku opony z terenem (do rysowania i panelu F3)
-		k.nachRys = 0;                // kierunek styku użyty w fizyce (do rysowania spłaszczenia)
-		k.nawierzchnia = null;        // materiał pod głównym stykiem (do panelu F3 i HUD)
-        // punkt zamocowania zawieszenia na nadwoziu
-        const ramie = k.strona * s.rozstawKol - s.srodekCiezkosciX;   // odległość mocowania od środka ciężkości
-        const mx = auto.x + ramie * cos;
-        const my = auto.y + ramie * sin;
-
-        // ile miejsca jest między mocowaniem a gruntem
-        const xGruntu = k.x;           // c.dx styków liczy się względem TEJ pozycji koła (k.x jest niżej nadpisywane)
-        const grunt = gruntPodKolem(k.x, k.y, k.p.promienKola);
-        grunt.surowe = grunt.nachylenie;
-        if (wygladzanieKontaktu) {
-            // k.naZiemi to jeszcze wartość z poprzedniego podkroku: bez kontaktu nie ma czego wygładzać
-            if (k.nachWyg === undefined || !k.naZiemi) k.nachWyg = grunt.nachylenie;
-            else k.nachWyg += Math.max(-MAX_ZMIANA_NACHYLENIA, Math.min(MAX_ZMIANA_NACHYLENIA, grunt.nachylenie - k.nachWyg));
-            grunt.nachylenie = k.nachWyg;
-        }
-        k.nachRys = grunt.nachylenie;
-        // Drgania łańcucha (1.4d): teren pod kołem z łańcuchem chwilowo wyżej/niżej o δ (zależnie od obrotu koła i prędkości); bez łańcucha dokładnie 0
-        const ixDr = k.strona < 0 ? 0 : 1;
-        k.drganiaPx = (nawierzchnieWlaczone && lancuchDane[ixDr]) ? drganiaLancucha(k.obrot, auto.vx, lancuchDane[ixDr].drgania[aktualnyRodzajPodloza(k.x)]) : 0;
-        const wolne = (grunt.y - k.drganiaPx - my)/ cosOgr;
-
-        // Długość sprężyny jest CIĄGŁA: grunt może ją skrócić od razu,
-        // ale rozprężać się może tylko z ograniczoną prędkością (jak amortyzator).
-        // Dzięki temu koło nigdy nie "przeskakuje" w jednej klatce.
-        // dAkt = rzeczywista długość zawieszenia z poprzedniego kroku (k.d dla sztywnego koła + ugięcie opony).
-        // Gdy oś jest niżej niż wynikałoby ze sztywnego koła (wolne < dAkt), opona jest odkształcona i dotyka terenu.
-        const dAkt = k.d + k.delta;
-        let wcisniete = false;
-        if (wolne < dAkt) {
-            k.d = wolne; wcisniete = true;                        // grunt wciska koło
-        } else {
-            k.d = Math.min(wolne, p.dlugoscSprezyny, dAkt + p.predkoscRozprezania * dt);
-        }
-        k.naZiemi = (k.d >= wolne - 1e-6);                        // koło dotyka terenu?
-        if (k.naZiemi) kolaNaZiemi++;
-
-        // --- ŚCIANA (F12): styk poziomy z tarciem pionowym, patrz komentarz przy wspinanieSciany ---
-        let momentSciany = 0;          // moment tarcia o ścianę na kole (dodatni = kręci koło do przodu)
-        let napedSciany = 0;           // moment silnika, gdy koło nie dotyka gruntu, a dotyka ściany (grunt liczy go sam)
-        let scianaN = 0, scianaT = 0;  // do rejestratora
-        if (wspinanieSciany) {
-            const rr = p.promienKola, osY = k.y;
-            const vMocX = auto.vx - auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * sin;       // prędkość mocowania zawieszenia
-            const vMocY = auto.vy + auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * cos;
-            const momSilnika = (sila * p.udzialNapedu) * p.promienOdniesienia * ogranicznikObwodu(k.omega * p.promienOdniesienia * Math.sign(sila), maxObwod);
-            let wScianie = false;
-            for (const w of grunt.sciany) {
-                // ściana: górny koniec wyżej niż oś (o MARGINES), dolny niżej niż oś, więc koło dotyka jej bokiem na wysokości osi
-                if (!(w.yGora < osY - MARGINES_SCIANY && w.yDol > osY)) continue;
-                const e = rr - Math.abs(w.dx);                         // wnikanie w poziomie
-                if (e <= 0) continue;
-                const bok = w.dx > 0 ? 1 : -1;                         // +1: ściana przed kołem, -1: za kołem
-                const N = Math.max(0, SZTYWNOSC_SCIANY * e + TLUMIENIE_SCIANY * bok * vMocX);
-                if (N <= 0) continue;
-                wScianie = true;
-                k.scianyStyk.push({ bok, e });
-                // poślizg wzdłuż ściany (pion): prędkość osi + prędkość powierzchni opony w punkcie styku (przód: ωr w dół, tył: ωr w górę)
-                const poslizgS = vMocY + bok * k.omega * rr;
-                const matS = nawierzchniaWX(xGruntu + w.dx);                // materiał ściany: ten sam rodzajPodloza(x) w miejscu krawędzi
-                const zadana = -p.sztywnoscPoslizgu * matS.sztywnoscPoslizgu * poslizgS;
-                const maxStat = p.przyczepnosc * N * matS.przyczepnoscStatyczna, maxSl = p.przyczepnoscSlizgowa * N * matS.przyczepnoscSlizgowa;
-                if (Math.abs(zadana) > maxStat) k.slizgaSciana = true;
-                else if (Math.abs(zadana) < maxSl) k.slizgaSciana = false;
-                const maxT = k.slizgaSciana ? maxSl : maxStat;
-                let T = Math.max(-maxT, Math.min(maxT, zadana));          // siła tarcia na koło wzdłuż pionu (dodatnia = w dół)
-                if (ogranicznikTarcia) {
-                    // jak na gruncie: tarcie nie może przekroczyć wartości, która w tym podkroku zeruje poślizg (z uwzględnieniem silnika)
-                    const T0 = -(poslizgS * p.momentBezwladnosciKola / (rr * rr * dt)) - bok * momSilnika / rr;
-                    T = Math.max(Math.min(0, T0), Math.min(Math.max(0, T0), T));
-                }
-                const fxS = -bok * N;                                  // ściana odpycha koło (i auto) od siebie
-                Fx += fxS; Fy += T;
-                M += (k.x - auto.x) * T - (k.y - auto.y) * fxS;
-                momentSciany += bok * rr * T;
-                scianaN += N; scianaT += T;
-            }
-            if (!wScianie) k.slizgaSciana = false;
-            if (wScianie && !k.naZiemi) napedSciany = momSilnika;
-        }
-
-        // koło kręci się (także w powietrzu); sama dynamika obrotowa jest niżej, bo potrzebuje nacisku F
-        k.obrot += k.omega * dt;
-
-        //k.x = mx;
-        //k.y = my + k.d;        
-		k.x = mx - k.d * sin
-        k.y = my + k.d * cos;
-        const X = p.dlugoscSprezyny - k.d;                        // > 0 = całkowite ściśnięcie (zawieszenie + opona), dla koła traktowanego jak sztywne
-
-        if (X <= 0) {
-            k.sciskanie = 0; k.X = 0; k.delta = 0; k.kPrev = [];
-            if (napedSciany !== 0 || momentSciany !== 0) k.omega += ((napedSciany + momentSciany) / p.momentBezwladnosciKola) * dt;
-            hamujKolo(k, dt);        // koło w powietrzu też da się zahamować
-            obserwujKoloPowietrze(obc, k.strona < 0 ? 0 : 1, dt);
-            continue;
-        }
-
-        // tempo zmiany całkowitego ściśnięcia X
-        let Vx = (X - k.X) / dt;
-        if (wcisniete && k.X > 0) {
-            // teren przestawił koło skokiem (uskok), więc różnica pozycji / dt dałaby fikcyjnie ogromną prędkość.
-            // Prędkość liczymy z kinematyki: ruch mocowania w pionie minus ruch obwiedni terenu pod kołem.
-            const vMocowaniaY = auto.vy + auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * cos;
-            const vMocowaniaX = auto.vx - auto.omega * (k.strona * s.rozstawKol - s.srodekCiezkosciX) * sin;
-            Vx = (vMocowaniaY - grunt.nachylenie * vMocowaniaX) / cosOgr;
-        }
-
-        // OPONA: ściśnięcie X dzieli się na ugięcie zawieszenia (sc) i ugięcie opony (delta): X = sc + delta.
-        // Koło nie ma masy, więc obie sprężyny dźwigają TĘ SAMĄ siłę. Szukamy delta, dla którego siły się równają.
-        const kOpony = p.cisnienieOpony * p.szerokoscOpony * p.wspSztywnosciOpony;
-        const silaOpony = (dl) => kOpony * dl + p.sztywnoscFelgi * Math.max(0, dl - p.grubloscOpony);
-        // siła zawieszenia: sprężyna + odbojnik + tłumik (v = prędkość ściskania samego zawieszenia)
-        const silaZawieszenia = (sc, vv) => {
-            let Fz = p.sztywnoscSprezyny * sc;
-            let c = p.tlumienieAmortyzatora;
-            const nad = sc - p.skokSprezyny;
-            if (nad > 0) { Fz += p.sztywnoscOdbojnika * nad; c += p.tlumienieOdbojnika * Math.min(1, nad / 3); }
-            return Fz + c * vv;
-        };
-        // różnica sił zawieszenia i opony przy ugięciu opony dl; maleje z dl, więc ma jedno miejsce zerowe
-        const roznica = (dl) => silaZawieszenia(X - dl, Vx - (dl - k.delta) / dt) - Math.max(0, silaOpony(dl) + p.tlumienieOpony * (dl - k.delta) / dt);
-        let delta = 0;
-        if (k.naZiemi && roznica(0) > 0) {        // opona odkształca się tylko gdy dotyka terenu
-            if (roznica(X) > 0) {
-                delta = X;
-            } else {
-                let lo = 0, hi = X;               // roznica(lo) > 0 >= roznica(hi): zawężamy połowieniem
-                for (let it = 0; it < 24; it++) {
-                    const mid = (lo + hi) / 2;
-                    if (roznica(mid) > 0) lo = mid; else hi = mid;
-                }
-                delta = (lo + hi) / 2;
-            }
-        }
-        // zawieszenie nie może się rozprężać szybciej niż predkoscRozprezania (liczone od długości z poprzedniego kroku);
-        // dotyczy to też odprężania opony, bo to ono wypycha oś w dół
-        delta = Math.min(delta, Math.max(0, dAkt + p.predkoscRozprezania * dt - k.d));
-        const sciskanie = X - delta;                              // ugięcie samego zawieszenia
-        const v = Vx - (delta - k.delta) / dt;                    // prędkość ściskania zawieszenia
-        k.sciskanie = sciskanie; k.X = X; k.delta = delta;
-        // oś jest bliżej terenu o delta: sprężyna jest o delta dłuższa niż dla sztywnego koła
-        k.x = mx - (k.d + delta) * sin;
-        k.y = my + (k.d + delta) * cos;
-
-        let F = silaZawieszenia(sciskanie, v);
-        if (F < 0) F = 0;            // sprężyna tylko pcha, nigdy nie ciągnie
-
-        // PRZYCZEPNOŚĆ, krok 3: dynamika obrotowa koła z LIMITEM tarcia, liczona osobno dla każdego styku opony z terenem.
-        // Silnik daje MOMENT na koło, a auto jest napędzane siłą tarcia wynikającą z POŚLIZGU
-        // (różnicy między prędkością obwodu koła a prędkością terenu pod nim).
-        // Tarcie nie może przekroczyć μ · nacisk - powyżej tego koło buksuje (lub się ślizga).
-        // Każdy styk ma własne nachylenie, więc własny kierunek siły normalnej i stycznej, własny poślizg i własną
-        // flagę poślizgu; dostaje część w nacisku F i część w sztywności tarcia (suma jak dla jednego styku).
-        let momentNaKole = 0;     // moment silnika/hamulca (dodatni = koło kręci się do przodu)
-        let silaTarcia = 0;       // suma tarcia ze wszystkich styków (dodatnia = popycha auto do przodu)
-        let poslizgSr = 0;        // poślizg uśredniony wagami styków (do ogranicznika i rejestratora)
-        let kont = [];            // styki w tym podkroku (pusta, gdy koło nie dotyka terenu)
-        if (k.naZiemi) {
-            kont = zbierzStyki(k, grunt);
-            k.nachRys = kont[0].nach;
-            // zablokowane koło (hamulec trzyma je w miejscu) trzyma teren sztywniej, dzięki temu auto nie pełza po stoku
-            const zablokowane = hamulecWcisniety && k.omega === 0;
-            // długość styku opony z terenem: odcinek, na którym spłaszczona opona leży na ziemi
-            const dl = k.delta, r = p.promienKola;
-            const dlStyku = 2 * Math.sqrt(Math.max(0, 2 * r * dl - dl * dl));
-            k.dlStyku = dlStyku;
-            const stosunekStyku = Math.min(3, Math.max(0.25, dlStyku / p.dlugoscStykuOdniesienia));
-            const mnoznikPrzyczepnosci = Math.pow(stosunekStyku, p.wplywStykuNaPrzyczepnosc);
-            const mnoznikSztywnosci = Math.pow(stosunekStyku, p.wplywStykuNaSztywnoscPoslizgu);
-            const sztywnoscBazowa = zablokowane ? Math.min(p.sztywnoscPoslizguHamulca, 3 * s.masa) : p.sztywnoscPoslizgu * mnoznikSztywnosci;
-            for (const c of kont) {
-                const mat = c.mat = nawierzchniaWX(xGruntu + c.dx);   // materiał pod TYM punktem styku
-                // bieżnik opony na tej nawierzchni (0.48): czynniki osi nakładane na materiał; brak wpisu = dokładnie jak dotąd (mnożenie przez 1)
-                let cS = 1, cG = 1, cK = 1, cO = 1;
-                if (nawierzchnieWlaczone) {
-                    const tabOp = oponaNaw[k.strona < 0 ? 0 : 1];
-                    const cz = tabOp[mat.id || aktualnyRodzajPodloza(xGruntu + c.dx)];
-                    if (cz) { cS = cz.przyczepnoscStatyczna; cG = cz.przyczepnoscSlizgowa; cK = cz.sztywnoscPoslizgu; cO = cz.oporToczenia; }
-                    const tabLan = lancuchNaw[k.strona < 0 ? 0 : 1];   // łańcuch na tej osi (1.4b)
-                    if (tabLan) {
-                        const idL = mat.id || aktualnyRodzajPodloza(xGruntu + c.dx), ixL = k.strona < 0 ? 0 : 1, daneL = lancuchDane[ixL];
-                        const mL = tabLan[idL]; if (mL !== undefined) { const mm = 1 + (mL - 1) * lancuchSprawnosc[ixL]; cS *= mm; cG *= mm; }
-                        { const oL2 = daneL.oporToczenia[idL]; if (oL2 !== undefined) cO *= oL2; }   // opór toczenia łańcucha na tej nawierzchni (1.4e); pełny dopóki łańcuch jest na kole
-                        { const zL = daneL.zuzycie[idL], oL = daneL.obciazenie[idL]; obserwujLancuch(obc, ixL, zL === undefined ? 1 : zL, oL === undefined ? 1 : oL, dt / kont.length); }   // tylko odczyt: zużycie i obciążenie łańcucha na tej nawierzchni (1.4c)
-                    }
-                }
-                c.opor = mat.oporToczenia * cO;
-                const sztywnosc = zablokowane ? sztywnoscBazowa * Math.min(1, mat.sztywnoscPoslizgu * cK) : sztywnoscBazowa * (mat.sztywnoscPoslizgu * cK);   // zablokowane: limit 3 * masa to granica stabilności, więc mnożnik tylko w dół
-                c.dlStycznej = Math.hypot(1, c.nach);
-                // rzut prędkości auta na styczną do terenu w tym styku (styczna = (1, nachylenie) / dlStycznej)
-                const predkoscTerenu = (auto.vx + auto.vy * c.nach) / c.dlStycznej;
-                c.poslizg = k.omega * p.promienKola - predkoscTerenu;   // > 0: koło kręci się szybciej niż jedzie
-                const zadanaSila = sztywnosc * c.w * c.poslizg;
-                // tarcie statyczne (przyczepność) i ślizgowe: po zerwaniu przyczepności koło trzyma słabiej,
-                // a przyczepność wraca dopiero gdy żądana siła spadnie poniżej limitu ślizgowego (histereza, żeby nie drgało)
-                const nacisk = F * c.w * c.dlStycznej;
-                const maxStatyczne = p.przyczepnosc * mnoznikPrzyczepnosci * nacisk * (mat.przyczepnoscStatyczna * cS);
-                const maxSlizgowe = p.przyczepnoscSlizgowa * mnoznikPrzyczepnosci * nacisk * (mat.przyczepnoscSlizgowa * cG);
-                if (Math.abs(zadanaSila) > maxStatyczne) c.slizga = true;
-                else if (Math.abs(zadanaSila) < maxSlizgowe) c.slizga = false;
-                const maxTarcie = c.slizga ? maxSlizgowe : maxStatyczne;
-                c.tarcie = Math.max(-maxTarcie, Math.min(maxTarcie, zadanaSila));
-                silaTarcia += c.tarcie;
-                poslizgSr += c.w * c.poslizg;
-            }
-            k.slizga = kont.some(c => c.slizga);
-            // ogranicznik obrotów: im szybciej obwód koła kręci się W KIERUNKU napędu, tym mniejszy moment silnika
-            const obwodWKierunkuNapedu = k.omega * p.promienOdniesienia * Math.sign(sila);
-            const ogranicznik = ogranicznikObwodu(obwodWKierunkuNapedu, maxObwod);
-            momentNaKole = (sila * p.udzialNapedu) * p.promienOdniesienia * ogranicznik;   // moment = siła przy promieniu odniesienia * promień odniesienia; siła na gruncie = moment / rzeczywisty promień
-            // opór toczenia: nacisk przesuwa się przed oś o (ugięcie * współczynnik), co daje moment hamujący obrót
-            // nawierzchnia: nacisk F dzielą wagi styków, więc opór ważymy tak samo (dwa takie same materiały = wartość wprost, bez sumowania wag)
-            let oporNaw = kont[0].opor;
-            if (kont.length > 1 && kont[1].opor !== oporNaw) { oporNaw = 0; for (const c of kont) oporNaw += c.w * c.opor; }
-            k.nawierzchnia = kont[0].mat;
-            momentNaKole -= F * p.oporToczeniaOpony * oporNaw * k.delta * p.promienKola * Math.tanh(k.omega / 0.05);
-            // OGRANICZNIK PRZEREGULOWANIA TARCIA (F11 = włącz/wyłącz, do porównań A/B).
-            // Koło ma małą bezwładność: tarcie rzędu kilku jednostek zmienia jego obroty w JEDNYM podkroku o więcej,
-            // niż wynosi cały poślizg. Poślizg zmienia wtedy znak, tarcie odwraca kierunek i tak co podkrok (chatter),
-            // a moment tarcia (ramię rzędu 25-50 px) potrafi wystrzelić nadwozie. Suma tarcia nie może więc przekroczyć
-            // wartości f0, która w tym podkroku doprowadza poślizg dokładnie do zera, biorąc pod uwagę moment silnika
-            // i (przy hamowaniu) to, co potrafi zabrać hamulec. Gdy suma jest zmniejszana, wszystkie styki
-            // zmniejszane są o ten sam ułamek (ich proporcje zostają).
-            if (ogranicznikTarcia) {
-                const rk = p.promienKola;
-                const zapasHamulca = hamulecWcisniety ? (p.promienOdniesienia === rk ? (s.silaHamowania * p.udzialHamowania) : (s.silaHamowania * p.udzialHamowania) * p.promienOdniesienia / rk) : 0;       // = moment hamulca / r
-                const f0 = (momentNaKole + poslizgSr * p.momentBezwladnosciKola / (rk * dt)) / rk;
-                const przed = silaTarcia;
-                if (poslizgSr > 0) silaTarcia = Math.min(silaTarcia, Math.max(f0, 0) + zapasHamulca);
-                else if (poslizgSr < 0) silaTarcia = Math.max(silaTarcia, Math.min(f0, 0) - zapasHamulca);
-                if (silaTarcia !== przed && Math.abs(przed) > 1e-9) { const q = silaTarcia / przed; for (const c of kont) c.tarcie *= q; }
-            }
-            k.kontakty = kont.map(c => ({ dx: c.dx, nachylenie: c.nach, glebokosc: c.p, dlugosc: dlStyku * c.w, w: c.w, slizga: c.slizga, tarcie: c.tarcie }));
-            k.kPrev = kont.map(c => ({ dx: c.dx, nach: c.nach, slizga: c.slizga }));
-        } else {
-            k.slizga = false;
-            k.kPrev = [];
-        }
-        // moment silnika minus reakcja tarcia (opona popycha auto, a auto "hamuje" koło)
-        k.omega += ((momentNaKole + napedSciany + momentSciany - silaTarcia * p.promienKola) / p.momentBezwladnosciKola) * dt;
-        hamujKolo(k, dt);            // hamulec działa po tarciu, więc może zatrzymać koło
-
-        // siła od gruntu w każdym styku jest prostopadła do terenu: pion = F * waga, poziom = F * waga * nachylenie
-        // (poziomy składnik i napęd tylko wtedy, gdy opona naprawdę dotyka terenu)
-        let fx = 0;
-        for (const c of kont) fx += F * c.w * c.nach * s.wplywStoku;
-        let fy = -F;
-		// Zapisujemy siły do późniejszej wizualizacji F3
-			k.debugFx = fx;
-			k.debugFy = fy;
-			k.debugNacisk = F;
-			k.debugTarcie = silaTarcia;
-        // napęd/hamowanie wzdłuż powierzchni terenu (każdy styk wzdłuż własnej stycznej)
-        for (const c of kont) {
-            fx += c.tarcie * (1 / c.dlStycznej);
-            fy += c.tarcie * (c.nach / c.dlStycznej);
-        }
-
-        // moment siły względem środka masy: M = rx * Fy - ry * Fx
-        const rx = k.x - auto.x;
-        const ry = k.y - auto.y;
-        obserwujKolo(obc, k.strona < 0 ? 0 : 1, k, p, F, v, poslizgSr, silaTarcia, dt);   // tylko odczyt
-        // --- REJESTRATOR (tylko odczyt) ---
-        {
-            const fxN = k.debugFx, fyN = k.debugFy, fxT = fx - fxN, fyT = fy - fyN;
-            const xk = k.x + grunt.dx, h = 0.5;
-            const c0 = kont[0], c1 = kont[1];
-            rejestruj({
-                t: rejestrator.t, kolo: kola.indexOf(k), x_kola: k.x, F_nacisk: F, tarcie: silaTarcia,
-                fxN, fyN, fxT, fyT, Rx: fx, Ry: fy, R: Math.hypot(fx, fy),
-                Mn: rx * fyN - ry * fxN, Mt: rx * fyT - ry * fxT,
-                poslizg: poslizgSr,
-                nachylenie_uzyte: c0 ? c0.nach : grunt.nachylenie, nachylenie_surowe: grunt.surowe,
-                nachylenie_terenu: (wysokoscTerenu(xk + h) - wysokoscTerenu(xk - h)) / (2 * h),
-                najlepszeDx: grunt.dx, delta: k.delta, sciskanie: k.sciskanie, slizga: k.slizga ? 1 : 0,
-                omega_kola: k.omega, kat_auta: auto.kat, omega_auta: auto.omega, vx: auto.vx, vy: auto.vy,
-                styki: kont.length, dx2: c1 ? c1.dx : 0, nachylenie2: c1 ? c1.nach : 0,
-                w1: c0 ? c0.w : 0, w2: c1 ? c1.w : 0, tarcie2: c1 ? c1.tarcie : 0,
-                sciana_N: scianaN, sciana_T: scianaT
-            });
-        }
-        Fx += fx;
-        Fy += fy;
-        M += rx * fy - ry * fx;
-    }
+    const kk = ctxKolFizyki;
+    kk.masa = s.masa; kk.rozstawKol = s.rozstawKol; kk.srodekCM = s.srodekCiezkosciX; kk.wplywStoku = s.wplywStoku;
+    kk.sila = sila; kk.maxObwod = maxObwod; kk.hamulec = hamulecWcisniety; kk.silaHamowania = s.silaHamowania;
+    kk.cos = cos; kk.sin = sin; kk.cosOgr = cosOgr;
+    kk.oponaNaw = oponaNaw; kk.lancuchNaw = lancuchNaw; kk.lancuchDane = lancuchDane; kk.lancuchSprawnosc = lancuchSprawnosc; kk.obc = obc; kk.rejestruj = true;
+    kk.Fx = Fx; kk.Fy = Fy; kk.M = M; kk.kolaNaZiemi = 0;
+    for (const k of kola) krokKola(k, kk, dt);
+    Fx = kk.Fx; Fy = kk.Fy; M = kk.M; kolaNaZiemi = kk.kolaNaZiemi;
 
     // BRYŁA NADWOZIA (krok C): spód i boki obrysu mogą oprzeć się o teren; za przełącznikiem, domyślnie wyłączone
     if (nadwozieKolizje && obrysNadwozia) {
@@ -1450,13 +1481,7 @@ function krokFizyki(dt) {
 
     // całkowanie (semi-implicit Euler: najpierw prędkości, potem pozycje)
     const vx0 = auto.vx, vy0 = auto.vy, om0 = auto.omega;
-    auto.vx    += (Fx / s.masa) * dt;
-    auto.vy    += (Fy / s.masa) * dt;
-    auto.omega += (M / s.momentBezwladnosci) * dt;
-
-    auto.x   += auto.vx * dt;
-    auto.y   += auto.vy * dt;
-    auto.kat += auto.omega * dt;
+    calkujCialo(auto, Fx, Fy, M, s.masa, s.momentBezwladnosci, dt);
     obserwujNadwozie(obc, auto.vx - vx0, auto.vy - vy0, auto.omega - om0, dt, s.grawitacja);   // tylko odczyt
     obserwujOmegeNadwozia(obc, auto.omega);
 }

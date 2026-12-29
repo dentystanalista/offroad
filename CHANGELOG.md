@@ -15,6 +15,16 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5b – refaktor kroku fizyki: „ciało + lista kół” (przygotowanie pod przyczepy)
+
+Bez zmiany zachowania: test A/B na żywo względem 1.5a, 45/45 scenariuszy identycznych bit w bit.
+
+- Pętla kół z `krokFizyki` wyniesiona do `krokKola(k, kk, dt)`. Stan ciała i jego parametry przechodzą przez kontekst `ctxKolFizyki` (jedna instancja, bez alokacji), więc ta sama funkcja policzy koła dowolnego ciała, nie tylko auta.
+- `calkujCialo(c, Fx, Fy, M, masa, I, dt)`: całkowanie ciała (semi-niejawny Euler) jako osobna funkcja.
+- Koło może mieć opcjonalne pola `ixOsi` i `offsetX`. Bez nich działa jak dotąd (oś z `strona`, ramię z rozstawu kół i środka ciężkości).
+- Obserwatory (powietrze, łańcuchy, rejestrator) działają tylko dla auta (`kk.obc`, `kk.rejestruj`).
+- Nowy test `tests/fizyka/cialo-kola.test.mjs`: syntetyczna przyczepa z dwoma kołami osiada na płaskim terenie, toczy się i zwalnia, zjeżdża ze stromego stoku. Auto jedzie identycznie bit w bit, gdy obok liczone jest drugie ciało. Harness (`tests/fizyka/harness.mjs`) wystawia `krokKola`, `ctxKolFizyki`, `calkujCialo`.
+
 ## 1.5a – przyczepy: dane, sekcja „holowanie”, moduł `przyczepy.js` (bez fizyki i bez zmian w grze)
 
 - Nowy folder `przyczepy/` (katalog `katalog.json` + `<id>/przyczepa.json` + grafika PNG): `przyczepa_lekka_400`, `przyczepa_lekka_750`, `przyczepa_transportowa_1500`, `przyczepa_rolnicza_napedzana_3500`. Dane liczbowe (masy, DMC, limity zaczepów, rozmiary opon, ceny) od ChatGPT bez zmian; z mojej strony: układ współrzędnych, geometria grafik i zgodność z grą.
