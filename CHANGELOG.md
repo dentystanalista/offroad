@@ -15,6 +15,16 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5c – przyczepa: prototyp fizyki za przełącznikiem (bez garażu i zapisu)
+
+Domyślnie wyłączona, więc fizyka auta bez zmian (test A/B na żywo względem 1.5a: 45/45 scenariuszy identycznych bit w bit). **Shift+F6** podczas jazdy przełącza kolejno przyczepy, które pojazd może holować według danych (`czyMoznaHolowac`), a po ostatniej wyłącza. Fiat nie holuje żadnej (limit 300 kg bez hamulców), Samurai tylko 400, Ursus wszystkie cztery.
+
+- Przyczepa to osobne ciało (`przyczepa` w `main.js`) z kołem liczonym przez `krokKola` (własny kontekst, bez ścian i łańcuchów), całkowane przez `calkujCialo`. Środek masy i grafika wg danych (`srodekMasy`, `grafika` od środka geometrycznego), koło „na wierzchu” jak w autach.
+- Zaczep: sprężyna z tłumieniem między punktami zaczepu auta i przyczepy (długość spoczynkowa 0), ω = 8 rad/klatkę, ζ = 0,8, dostrojona masami efektywnymi (`wzmocnieniaZaczepu`, `silaZaczepu` w `przyczepy.js`). Reakcja zaczepu trafia do sił i momentu auta. Wymaga 24 podkroków (jest).
+- Zawieszenie koła z danych: resorowana z częstotliwości własnej (ζ = 0,35), sztywna jak tył C-330. Odbojnik, felga i tłumienie opony skalowane masą na oś (`parametryKolaPrzyczepy`). Długość sprężyny dobrana tak, by oś w spoczynku była tam, gdzie mówią dane. Przyczepa jedzie bez napędu i hamulców (masa własna, bez ładunku).
+- Przy starcie i po restarcie przyczepa jest ustawiana za autem i razem z nim spada na teren.
+- Nowy test `tests/fizyka/przyczepa-zaczep.test.mjs`: dla 3 pojazdów × dopuszczonych przyczep (na prawdziwych plikach pojazdów) zaczepy nie rozjeżdżają się (< 8 px), przyczepa jedzie za autem, nie wywraca się, brak NaN.
+
 ## 1.5b – refaktor kroku fizyki: „ciało + lista kół” (przygotowanie pod przyczepy)
 
 Bez zmiany zachowania: test A/B na żywo względem 1.5a, 45/45 scenariuszy identycznych bit w bit.

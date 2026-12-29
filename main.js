@@ -11,7 +11,9 @@ import { przygotujMoment, momentWzgledny, przygotujSkrzynie, nowyStanPrzekladni,
 import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszkodzenia, przetworzNaped as przetworzUszkodzeniaNapedu, przetworzHamulce as przetworzUszkodzeniaHamulcow, ustawModyfikatory as ustawModyfikatoryUszkodzen, ustawWytrzymaloscPojazdu, ustawWytrzymaloscSlotow, eksportujZuzycie, importujZuzycie, przetworzOpony as przetworzUszkodzeniaOpon, przetworzKierowce as przetworzUszkodzeniaKierowcy, kierowcaWytrzymal, silnikZatarty, daneZuzyciaSilnika, wspolczynnikPrzyczepnosciOpony, wspolczynnikCisnieniaOpony, wspolczynnikOporuToczenia, wspolczynnikHamulca, wspolczynnikSprezyny, wspolczynnikTlumika, wspolczynnikNapedu, mnoznikPrzerwy, uzupelnijDaneUszkodzen, przetworzLancuchy as przetworzUszkodzeniaLancuchow, wspolczynnikLancucha, ustawLancuchy } from './uszkodzenia.js';
 import * as SG from './stanGracza.js';
 import { zbudujObrys } from './nadwozie.js';
-import { PARAMETRY_OPONY, MM_NA_PX } from './kola.js';
+import { PARAMETRY_OPONY, MM_NA_PX, geometria } from './kola.js';
+import { sprawdzPrzyczepe, czyMoznaHolowac, wzmocnieniaZaczepu, silaZaczepu, parametryKolaPrzyczepy } from './przyczepy.js';
+import { rysujKolo } from './render/kolo.js';
 import { utworzEkonomie, obliczPremie, obliczBonusTrasy } from './ekonomia.js';
 import { utworzTabeleNawierzchni, nawierzchniaPoprawna, NAWIERZCHNIA_REF, pomnozCzynnikiOpony } from './nawierzchnie.js';
 import { policzSrodekCiezkosci } from './silnik.js';
@@ -651,6 +653,7 @@ window.addEventListener('keydown', function (e) {
 	if ((e.key === 'm' || e.key === 'M') && !e.repeat) { if (dzwiekDziala) przelaczWyciszenie(); return; }   // M = wycisz / włącz dźwięk
 	// SKRZYNIA: E bieg w górę, Q w dół, X luz, Z reduktor, T automat/ręczna (tylko podczas jazdy, bez Ctrl/Alt)
 	if (stanGry === 'jazda' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && obsluzKlawiszPrzekladni(e.key.toLowerCase())) return;
+	if (e.key === 'F6' && e.shiftKey) { e.preventDefault(); if (!e.repeat && stanGry === 'jazda') przelaczPrzyczepe(); return; }   // Shift+F6: przyczepa (prototyp 1.5c): kolejne przyczepy, na końcu wyłączona
 	if (e.key === 'F7' && e.shiftKey) { e.preventDefault(); if (!e.repeat) nadwozieKolizje = !nadwozieKolizje; return; }   // Shift+F7: kolizje bryły nadwozia wł./wył.
 	if (e.key === 'F10' && e.shiftKey) { e.preventDefault(); if (!e.repeat) pokazObrys = !pokazObrys; return; }   // Shift+F10: pokaż obrys nadwozia
 	if (e.key === 'F8' && e.shiftKey) { e.preventDefault(); if (!e.repeat) { uszkodzeniaSkutki = !uszkodzeniaSkutki; zastosujUszkodzenia(); } return; }   // Shift+F8: skutki zużycia zawieszenia wł./wył.
@@ -876,6 +879,7 @@ function restartGry() {
         k.x = auto.x + (k.strona * statystykiAuta.rozstawKol - statystykiAuta.srodekCiezkosciX);
         k.y = auto.y + k.p.dlugoscSprezyny;
     });
+    if (przyczepa.aktywna) ustawPrzyczepeZaAutem();
     tablicaMonet = [];
     ostatniWygenerowanyX = 0;
     monetyPrzejazdu = 0;
@@ -1386,6 +1390,95 @@ function calkujCialo(c, Fx, Fy, M, masa, momentBezwladnosci, dt) {
     c.y   += c.vy * dt;
     c.kat += c.omega * dt;
 }
+// ===== PRZYCZEPA (1.5c, prototyp za przełącznikiem Shift+F6; bez garażu i zapisu) =====
+// Osobne ciało z jednym kołem liczonym przez krokKola (własny kontekst), połączone z autem sprężyną-tłumikiem w punktach zaczepu (przyczepy.js).
+// Punkty zaczepu są liczone od środka GEOMETRYCZNEGO (stałego); środek masy pojazdu (srodekCiezkosciX) i przyczepy (srodekMasy) odejmujemy tutaj.
+// Wyłączona (domyślnie) nie zmienia nic w fizyce auta.
+const PRZYCZEPA_ID = ['przyczepa_lekka_400', 'przyczepa_lekka_750', 'przyczepa_transportowa_1500', 'przyczepa_rolnicza_napedzana_3500'];
+const przyczepa = {
+    aktywna: false, indeks: -1, dane: null, img: new Image(), komunikat: '',
+    cialo: { x: 0, y: 0, kat: 0, vx: 0, vy: 0, omega: 0 }, masa: 1, I: 1, smx: 0, smy: 0, hx: 0, hy: 0, wzm: null,
+    kola: [], kk: null, sila: { fx: 0, fy: 0 }, buforDane: {}
+};
+async function wczytajDanePrzyczepy(id) {
+    if (przyczepa.buforDane[id]) return przyczepa.buforDane[id];
+    const odp = await fetch(`przyczepy/${id}/przyczepa.json`);
+    if (!odp.ok) throw new Error('brak pliku przyczepy ' + id);
+    const w = sprawdzPrzyczepe(await odp.json());
+    if (!w.dane) throw new Error(w.bledy.join('; '));
+    return (przyczepa.buforDane[id] = w.dane);
+}
+// Ustawia przyczepę za autem (punkty zaczepu się pokrywają), koło na pozycji spoczynkowej. Wołane przy włączeniu i w restartGry.
+function ustawPrzyczepeZaAutem() {
+    const T = przyczepa, d = T.dane; if (!d) return;
+    const s = statystykiAuta, ho = opisPojazduAkt.holowanie, os = d.osie[0];
+    T.masa = d.masaWlasnaKg / KG_NA_JEDNOSTKE_MASY;
+    T.smx = d.srodekMasy.x; T.smy = d.srodekMasy.y; T.hx = d.zaczep.punkt.x; T.hy = d.zaczep.punkt.y;
+    const xs = d.obrys.map((q) => q.x), ys = d.obrys.map((q) => q.y), dl = Math.max(...xs) - Math.min(...xs), wy = Math.max(...ys) - Math.min(...ys);
+    T.I = T.masa * (dl * dl + wy * wy) / 12;
+    const geom = geometria(os.rozmiarOpony), spadek = os.y - T.smy;   // pionowa odległość mocowania zawieszenia (środek masy) -> oś
+    const masaOsi = T.masa * (1 - d.zaczep.obciazeniePionoweProc / 100);
+    const p = parametryKolaPrzyczepy(kola[0].pBaza, geom, d.zawieszenie, masaOsi, s.grawitacja, spadek, s.masa / 2);
+    T.wzm = wzmocnieniaZaczepu({ m: s.masa, I: s.momentBezwladnosci, rx: ho.zaczep.punkt.x - s.srodekCiezkosciX, ry: ho.zaczep.punkt.y },
+        { m: T.masa, I: T.I, rx: T.hx - T.smx, ry: T.hy - T.smy });
+    // położenie: punkt zaczepu przyczepy w punkcie zaczepu auta (kąt 0)
+    const hcx = auto.x + (ho.zaczep.punkt.x - s.srodekCiezkosciX), hcy = auto.y + ho.zaczep.punkt.y;
+    const c = T.cialo; c.x = hcx - (T.hx - T.smx); c.y = hcy - (T.hy - T.smy); c.kat = 0; c.vx = auto.vx; c.vy = auto.vy; c.omega = 0;
+    T.kola = [{ strona: -1, ixOsi: 0, offsetX: os.x, x: c.x + os.x - T.smx, y: c.y + p.dlugoscSprezyny, d: p.dlugoscSprezyny, sciskanie: 0, naZiemi: false, omega: 0, obrot: 0, slizga: false, X: 0, delta: 0, p, pBaza: p, kPrev: [] }];
+    T.kk = { cialo: c, kola: T.kola, masa: T.masa, rozstawKol: 0, srodekCM: T.smx, wplywStoku: s.wplywStoku, sila: 0, maxObwod: s.maxPredkoscObwoduKola, hamulec: false, silaHamowania: 0, cos: 1, sin: 0, cosOgr: 1,
+        oponaNaw: [{}], lancuchNaw: [null], lancuchDane: [null], lancuchSprawnosc: [1], obc: null, rejestruj: false, Fx: 0, Fy: 0, M: 0, kolaNaZiemi: 0 };
+    T.img.src = `przyczepy/${d.id}/${d.grafika.nadwozie}`;
+}
+async function przelaczPrzyczepe() {
+    const T = przyczepa;
+    T.indeks++;
+    while (T.indeks < PRZYCZEPA_ID.length) {
+        try {
+            const d = await wczytajDanePrzyczepy(PRZYCZEPA_ID[T.indeks]);
+            const z = czyMoznaHolowac(opisPojazduAkt.holowanie, d);
+            if (z.ok) { T.dane = d; T.aktywna = true; T.komunikat = d.nazwa; ustawPrzyczepeZaAutem(); return; }
+            console.warn('Przyczepa ' + d.id + ' nie pasuje: ' + z.powody.join('; '));
+        } catch (e) { console.warn('Przyczepa: ' + e.message); }
+        T.indeks++;
+    }
+    T.aktywna = false; T.indeks = -1; T.dane = null; T.komunikat = '';
+}
+// Krok przyczepy w podkroku dt: siły na przyczepę (koło, ciężar, opór, zaczep), całkowanie, reakcja zaczepu dopisana do sił auta (Fx, Fy, M).
+const przyczepaReakcja = { Fx: 0, Fy: 0, M: 0 };
+function krokPrzyczepy(dt) {
+    const T = przyczepa, c = T.cialo, kk = T.kk, s = statystykiAuta, ho = opisPojazduAkt.holowanie;
+    const cos = Math.cos(c.kat), sin = Math.sin(c.kat);
+    kk.cos = cos; kk.sin = sin; kk.cosOgr = Math.max(cos, 0.7); kk.wplywStoku = s.wplywStoku;
+    kk.Fx = -s.opory * c.vx * T.masa; kk.Fy = T.masa * s.grawitacja; kk.M = 0; kk.kolaNaZiemi = 0;
+    for (const k of T.kola) krokKola(k, kk, dt);
+    // zaczep: punkty w świecie (ramię od środka masy obrócone o kąt ciała), prędkości punktów = v + ω × r
+    const ca = Math.cos(auto.kat), sa = Math.sin(auto.kat);
+    const rcx0 = ho.zaczep.punkt.x - s.srodekCiezkosciX, rcy0 = ho.zaczep.punkt.y;
+    const rcx = rcx0 * ca - rcy0 * sa, rcy = rcx0 * sa + rcy0 * ca;
+    const rtx0 = T.hx - T.smx, rty0 = T.hy - T.smy;
+    const rtx = rtx0 * cos - rty0 * sin, rty = rtx0 * sin + rty0 * cos;
+    const pc = { x: auto.x + rcx, y: auto.y + rcy, vx: auto.vx - auto.omega * rcy, vy: auto.vy + auto.omega * rcx };
+    const pt = { x: c.x + rtx, y: c.y + rty, vx: c.vx - c.omega * rty, vy: c.vy + c.omega * rtx };
+    const f = silaZaczepu(pc, pt, T.wzm, T.sila);
+    kk.Fx += f.fx; kk.Fy += f.fy; kk.M += rtx * f.fy - rty * f.fx;
+    przyczepaReakcja.Fx = -f.fx; przyczepaReakcja.Fy = -f.fy; przyczepaReakcja.M = -(rcx * f.fy - rcy * f.fx);
+    calkujCialo(c, kk.Fx, kk.Fy, kk.M, T.masa, T.I, dt);
+}
+function rysujPrzyczepe() {
+    const T = przyczepa, d = T.dane, c = T.cialo; if (!T.aktywna || !d) return;
+    const sx = AUTO_EKRAN_X + (c.x - auto.x), g = d.grafika;
+    ctx.save(); ctx.translate(sx, c.y); ctx.rotate(c.kat);
+    // grafika ma początek w środku geometrycznym: od środka masy to (-smx, -smy)
+    if (T.img.complete && T.img.naturalWidth) ctx.drawImage(T.img, -T.smx - g.szerokosc / 2 + g.przesuniecieX, -T.smy - g.wysokosc + g.przesuniecieY, g.szerokosc, g.wysokosc);
+    else { ctx.fillStyle = '#8395a7'; ctx.fillRect(-T.smx - g.szerokosc / 2, -T.smy - g.wysokosc, g.szerokosc, g.wysokosc); }
+    ctx.restore();
+    for (const k of T.kola) rysujKolo(ctx, AUTO_EKRAN_X + (k.x - auto.x), k.y, k.obrot, k, k.p.promienKola, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, null);
+}
+function rysujEtykietePrzyczepy() {
+    if (!przyczepa.aktywna) return;
+    ctx.save(); ctx.font = '12px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('PRZYCZEPA (prototyp, Shift+F6): ' + przyczepa.komunikat, 10, canvas.height - 10); ctx.restore();
+}
+
 function krokFizyki(dt) {
     obc.hamulec = hamulecWcisniety ? 1 : 0;
     rejestrator.t++;
@@ -1480,6 +1573,7 @@ function krokFizyki(dt) {
     }
 
     // całkowanie (semi-implicit Euler: najpierw prędkości, potem pozycje)
+    if (przyczepa.aktywna) { krokPrzyczepy(dt); Fx += przyczepaReakcja.Fx; Fy += przyczepaReakcja.Fy; M += przyczepaReakcja.M; }   // 1.5c: reakcja zaczepu
     const vx0 = auto.vx, vy0 = auto.vy, om0 = auto.omega;
     calkujCialo(auto, Fx, Fy, M, s.masa, s.momentBezwladnosci, dt);
     obserwujNadwozie(obc, auto.vx - vx0, auto.vy - vy0, auto.omega - om0, dt, s.grawitacja);   // tylko odczyt
@@ -2221,6 +2315,7 @@ function petla(czas) {
     rysujTerenWarstwa();
 	rysujIZbierajMonety();
 	rysujMete();
+    rysujPrzyczepe();
     rysujAuto(ctx, auto, kola, statystykiAuta, imgAuto, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, liftPx > 0 ? { ...wymiaryNadwozia, przesuniecieY: wymiaryNadwozia.przesuniecieY - liftPx } : wymiaryNadwozia, wygladKol);
 	rysujObrysNadwozia();
 	rysujDiagnostyke();
@@ -2229,6 +2324,7 @@ function petla(czas) {
 	uzupelnijDaneUszkodzen(uszk, daneUszkodzen);
 	rysujInterfejs(ctx, canvas, auto, stan.monety, odswiezHud(), daneUszkodzen);
 	rysujPostepTrasy();
+	rysujEtykietePrzyczepy();
     rysujKoniecGry();
     if (pauza) rysujPauze();
     requestAnimationFrame(petla);

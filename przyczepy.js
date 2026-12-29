@@ -200,3 +200,43 @@ export function czyMoznaHolowac(holowanie, przyczepa, opcje = {}) {
 
 // Wysokość zaczepu nad ziemią [px] na płaskim terenie: pojazd (punkt y względem środka geometrycznego, promień koła tylnej osi) i przyczepa (punkt y względem osi, promień opony).
 export const wysokoscZaczepuPx = (punktY, promienKolaPx) => promienKolaPx - punktY;
+
+// ===== Fizyka przyczepy (1.5c, prototyp) – część czysta, bez zależności od main.js =====
+// Zaczep = sprężyna z tłumieniem między punktem zaczepu pojazdu i przyczepy (długość spoczynkowa 0). Dostrojona przez masy efektywne w punkcie zaczepu:
+// k = μ·ω², c = 2·ζ·μ·ω, gdzie μ = masa zredukowana obu ciał wzdłuż danej osi, ω [rad/klatkę], ζ bezwymiarowe. Wymaga 24 podkroków na klatkę (stabilny do ω = 16, rozbiega się od 24).
+export const ZACZEP_OMEGA = 8;
+export const ZACZEP_ZETA = 0.8;
+// masa efektywna ciała (masa m, moment I) przy sile przyłożonej w punkcie o ramieniu `ramie` (prostopadłym do kierunku siły)
+export const masaEfektywna = (m, I, ramie) => 1 / (1 / m + ramie * ramie / I);
+// Wzmocnienia zaczepu: ramiona (rx, ry) punktu zaczepu względem środka masy każdego ciała. Zwraca { kx, cx, ky, cy }.
+export function wzmocnieniaZaczepu(pojazd, przyczepa, omega = ZACZEP_OMEGA, zeta = ZACZEP_ZETA) {
+    const red = (a, b) => a * b / (a + b);
+    const mux = red(masaEfektywna(pojazd.m, pojazd.I, pojazd.ry), masaEfektywna(przyczepa.m, przyczepa.I, przyczepa.ry));   // siła w osi x: ramię = ry
+    const muy = red(masaEfektywna(pojazd.m, pojazd.I, pojazd.rx), masaEfektywna(przyczepa.m, przyczepa.I, przyczepa.rx));   // siła w osi y: ramię = rx
+    return { kx: mux * omega * omega, cx: 2 * zeta * mux * omega, ky: muy * omega * omega, cy: 2 * zeta * muy * omega };
+}
+// Siła zaczepu działająca NA PRZYCZEPĘ (na pojazd działa przeciwna). pc, pt = { x, y, vx, vy } punktów zaczepu w świecie. Wynik zapisywany do out = { fx, fy }.
+export function silaZaczepu(pc, pt, w, out) {
+    out.fx = -w.kx * (pt.x - pc.x) - w.cx * (pt.vx - pc.vx);
+    out.fy = -w.ky * (pt.y - pc.y) - w.cy * (pt.vy - pc.vy);
+    return out;
+}
+// Parametry koła przyczepy z parametrów bazowych koła pojazdu (pBaza), geometrii opony (kola.js: geometria) i zawieszenia przyczepy.
+// masaKolaJ = masa przypadająca na to koło [jedn. masy gry], g = grawitacja, spadekMocowania = pionowa odległość od mocowania zawieszenia (środek masy) do osi [px].
+// Zwraca zamrożony obiekt p dla krokKola. Długość sprężyny dobrana tak, by przy statycznym obciążeniu oś była dokładnie w miejscu z danych (grafika zgodna).
+export function parametryKolaPrzyczepy(pBaza, geom, zawieszenie, masaKolaJ, g, spadekMocowania, masaOsiBazowejJ = masaKolaJ) {
+    const f = masaKolaJ / masaOsiBazowejJ;   // odbojnik, felga i tłumienie opony skalują się z masą na oś (parametry bazowe są dobrane do osi pojazdu)
+    const kOpony = pBaza.cisnienieOpony * geom.szerokoscOpony * pBaza.wspSztywnosciOpony;
+    const F = masaKolaJ * g;
+    let k, skok, zeta;
+    if (zawieszenie.typ === 'sztywna') { k = F / 0.3; skok = SZTYWNA_JAK_C330.skokSprezyny; zeta = 0.28; }
+    else { const w = 2 * Math.PI * zawieszenie.czestoscWlasnaHz / 60; k = masaKolaJ * w * w; skok = Math.max(3, 2 * F / k); zeta = TLUMIENIE_RESORU_DOMYSLNE; }
+    const c = 2 * zeta * Math.sqrt(k * masaKolaJ);
+    const sc = F / k, delta = F / kOpony;
+    return Object.freeze({ ...pBaza,
+        promienKola: geom.promienKola, promienOdniesienia: geom.promienKola, szerokoscOpony: geom.szerokoscOpony, grubloscOpony: geom.grubloscOpony,
+        momentBezwladnosciKola: 0.035 * geom.promienKola * geom.promienKola, dlugoscStykuOdniesienia: pBaza.dlugoscStykuOdniesienia * geom.promienKola / pBaza.promienKola,
+        sztywnoscSprezyny: k, tlumienieAmortyzatora: c, skokSprezyny: skok, dlugoscSprezyny: spadekMocowania + sc + delta,
+        sztywnoscOdbojnika: pBaza.sztywnoscOdbojnika * f, tlumienieOdbojnika: pBaza.tlumienieOdbojnika * f, sztywnoscFelgi: pBaza.sztywnoscFelgi * f, tlumienieOpony: pBaza.tlumienieOpony * f,
+        udzialNapedu: 0, udzialHamowania: 0 });
+}
