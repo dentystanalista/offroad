@@ -21,6 +21,7 @@ import { znormalizujCzynnikiOpony } from './nawierzchnie.js';
 import { sprawdzNadwozie } from './nadwozie.js';
 import { sprawdzKomoreSilnika, sprawdzRozkladMasy } from './silnik.js';
 import { sprawdzZabudoweKol, STYLE_BIEZNIKA } from './kola.js';
+import { sprawdzHolowanie } from './przyczepy.js';
 
 export const SCHEMAT = {
     // --- pojazd ---
@@ -85,7 +86,7 @@ export const SCHEMAT_OPCJONALNE = {
 };
 export const PARAMETRY_OSI = [...Object.keys(SCHEMAT), ...Object.keys(SCHEMAT_OPCJONALNE)].filter(k => (SCHEMAT[k] || SCHEMAT_OPCJONALNE[k]).os);
 
-const POLA_OPISU = ['id', 'nazwa', 'opis', 'grafika', 'osie', 'skrzynia', 'momentSilnika', 'wytrzymalosc', 'paliwo', 'nawierzchnieOpon', 'nadwozie', 'zabudowaKol', 'komoraSilnika', 'rozkladMasy'];
+const POLA_OPISU = ['id', 'nazwa', 'opis', 'grafika', 'osie', 'skrzynia', 'momentSilnika', 'wytrzymalosc', 'paliwo', 'nawierzchnieOpon', 'nadwozie', 'zabudowaKol', 'komoraSilnika', 'rozkladMasy', 'holowanie'];
 
 function blad(id, tekst) {
     return new Error(`Pojazd "${id}": ${tekst}`);
@@ -137,6 +138,8 @@ export function zbudujPojazd(dane, adresBazowy) {
     try { komoraSilnika = sprawdzKomoreSilnika(dane.komoraSilnika); rozkladMasy = sprawdzRozkladMasy(dane.rozkladMasy); } catch (e) { throw blad(id, e.message); }
     let nadwozie;
     try { nadwozie = sprawdzNadwozie(dane.nadwozie); } catch (e) { throw blad(id, e.message); }
+    const holowanieSprawdzone = sprawdzHolowanie(dane.holowanie);   // opcjonalna sekcja (1.5a): zaczep i limity holowania
+    if (holowanieSprawdzone.bledy.length) throw blad(id, holowanieSprawdzone.bledy[0]);
     przygotujPaliwo(dane.paliwo, id);   // sprawdza sekcję "paliwo" (rzuca czytelny błąd); brak sekcji = pojazd bez modelu paliwa
     if (dane.wytrzymalosc !== undefined) {
         const w = dane.wytrzymalosc;
@@ -182,6 +185,7 @@ export function zbudujPojazd(dane, adresBazowy) {
         komoraSilnika,   // { maxDlugoscMm, maxSzerokoscMm, maxWysokoscMm, mocowanie[], polozenieXMm } albo null (= tylko silnik fabryczny); patrz silnik.js
         rozkladMasy,     // { tylProc } albo null; używane od 1.3c
         nadwozie,   // { przeswit, obrys } – opcjonalna bryła nadwozia (patrz nadwozie.js)
+        holowanie: holowanieSprawdzone.dane,   // { zaczep, limity, dopuszczalneTypyZaczepu } albo null (pojazd nie holuje); patrz przyczepy.js (gra jeszcze tego nie używa)
         skrzynia: dane.skrzynia === undefined ? null : JSON.parse(JSON.stringify(dane.skrzynia)),
         momentSilnika: dane.momentSilnika === undefined ? null : JSON.parse(JSON.stringify(dane.momentSilnika)),
         wytrzymalosc: dane.wytrzymalosc === undefined ? null : JSON.parse(JSON.stringify(dane.wytrzymalosc)),

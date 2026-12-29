@@ -1,0 +1,139 @@
+{
+  "id": "przyczepa_lekka_750",
+  "nazwa": "Lekka przyczepa transportowa 750",
+  "opis": "Jednoosiowa przyczepa skrzyniowa o zwiększonej przestrzeni ładunkowej, bez hamulców.",
+  "klasa": "lekka",
+  "masaWlasnaKg": 220,
+  "dmcKg": 750,
+  "grafika": {
+    "nadwozie": "przyczepa_lekka_750.png",
+    "szerokosc": 109.4,
+    "wysokosc": 32.6,
+    "przesuniecieX": 20.4,
+    "przesuniecieY": 1.9
+  },
+  "srodekMasy": {
+    "x": 7,
+    "y": -15.6
+  },
+  "zaczep": {
+    "typ": "kulowy",
+    "punkt": {
+      "x": 68.6,
+      "y": -6.3
+    },
+    "maxObciazeniePionoweKg": 60,
+    "obciazeniePionoweProc": 8
+  },
+  "osie": [
+    {
+      "x": 0,
+      "y": 0,
+      "rozmiarOpony": {
+        "szerokoscMm": 155,
+        "profilProc": 70,
+        "felgaCale": 13
+      },
+      "kolaPodwojne": false,
+      "opona": "seryjna"
+    }
+  ],
+  "zawieszenie": {
+    "typ": "resorowana",
+    "czestoscWlasnaHz": 2.1
+  },
+  "hamulce": {
+    "obecne": false,
+    "skutecznosc": 0.0
+  },
+  "naped": {
+    "typ": "brak",
+    "napedzaneOsie": []
+  },
+  "obrys": [
+    {
+      "x": -33.0,
+      "y": -24.2
+    },
+    {
+      "x": -32.3,
+      "y": -28.5
+    },
+    {
+      "x": 41.2,
+      "y": -28.5
+    },
+    {
+      "x": 41.9,
+      "y": -7.6
+    },
+    {
+      "x": 66.6,
+      "y": -8.0
+    },
+    {
+      "x": 68.7,
+      "y": -11.8
+    },
+    {
+      "x": 73.1,
+      "y": -5.7
+    },
+    {
+      "x": 73.1,
+      "y": -5.4
+    },
+    {
+      "x": 62.8,
+      "y": -4.1
+    },
+    {
+      "x": 61.1,
+      "y": -0.0
+    },
+    {
+      "x": 56.9,
+      "y": -4.1
+    },
+    {
+      "x": 22.0,
+      "y": -4.1
+    },
+    {
+      "x": 21.5,
+      "y": -6.6
+    },
+    {
+      "x": 14.4,
+      "y": -2.9
+    },
+    {
+      "x": -15.5,
+      "y": -3.0
+    },
+    {
+      "x": -18.0,
+      "y": -6.6
+    },
+    {
+      "x": -30.8,
+      "y": -3.2
+    },
+    {
+      "x": -33.0,
+      "y": -22.4
+    }
+  ],
+  "przestrzenLadunkowa": {
+    "przygotowanaNaLadunki": true,
+    "dlugoscMm": 2100,
+    "szerokoscMm": 1300,
+    "srodekLadunku": {
+      "x": 7,
+      "y": -22.6
+    }
+  },
+  "zaczepTyl": null,
+  "cena": 750,
+  "zlom": 90
+}

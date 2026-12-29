@@ -1,0 +1,9 @@
+{
+  "wersja": 1,
+  "przyczepy": [
+    "przyczepa_lekka_400",
+    "przyczepa_lekka_750",
+    "przyczepa_transportowa_1500",
+    "przyczepa_rolnicza_napedzana_3500"
+  ]
+}

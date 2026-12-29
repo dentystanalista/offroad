@@ -1,0 +1,139 @@
+{
+  "id": "przyczepa_wzor",
+  "nazwa": "Wzór przyczepy (nie wczytywany)",
+  "opis": "Niewielka, prosta przyczepa do lekkiego transportu za małym samochodem.",
+  "klasa": "lekka",
+  "masaWlasnaKg": 130,
+  "dmcKg": 400,
+  "grafika": {
+    "nadwozie": "przyczepa_wzor.png",
+    "szerokosc": 87.5,
+    "wysokosc": 31.3,
+    "przesuniecieX": 14.0,
+    "przesuniecieY": 1.1
+  },
+  "srodekMasy": {
+    "x": 5,
+    "y": -14.7
+  },
+  "zaczep": {
+    "typ": "kulowy",
+    "punkt": {
+      "x": 52.6,
+      "y": -7.0
+    },
+    "maxObciazeniePionoweKg": 50,
+    "obciazeniePionoweProc": 7
+  },
+  "osie": [
+    {
+      "x": 0,
+      "y": 0,
+      "rozmiarOpony": {
+        "szerokoscMm": 135,
+        "profilProc": 80,
+        "felgaCale": 12
+      },
+      "kolaPodwojne": false,
+      "opona": "seryjna"
+    }
+  ],
+  "zawieszenie": {
+    "typ": "resorowana",
+    "czestoscWlasnaHz": 2.4
+  },
+  "hamulce": {
+    "obecne": false,
+    "skutecznosc": 0.0
+  },
+  "naped": {
+    "typ": "brak",
+    "napedzaneOsie": []
+  },
+  "obrys": [
+    {
+      "x": -29.0,
+      "y": -22.4
+    },
+    {
+      "x": -28.5,
+      "y": -26.1
+    },
+    {
+      "x": 28.6,
+      "y": -26.1
+    },
+    {
+      "x": 29.0,
+      "y": -7.9
+    },
+    {
+      "x": 50.7,
+      "y": -8.3
+    },
+    {
+      "x": 53.2,
+      "y": -11.4
+    },
+    {
+      "x": 56.4,
+      "y": -6.3
+    },
+    {
+      "x": 56.4,
+      "y": -6.0
+    },
+    {
+      "x": 47.4,
+      "y": -4.8
+    },
+    {
+      "x": 46.0,
+      "y": -1.3
+    },
+    {
+      "x": 42.2,
+      "y": -4.8
+    },
+    {
+      "x": 0.2,
+      "y": -3.5
+    },
+    {
+      "x": -0.2,
+      "y": 0.8
+    },
+    {
+      "x": -0.5,
+      "y": -3.5
+    },
+    {
+      "x": -13.8,
+      "y": -3.9
+    },
+    {
+      "x": -16.0,
+      "y": -7.0
+    },
+    {
+      "x": -28.3,
+      "y": -4.8
+    },
+    {
+      "x": -29.0,
+      "y": -20.7
+    }
+  ],
+  "przestrzenLadunkowa": {
+    "przygotowanaNaLadunki": true,
+    "dlugoscMm": 1500,
+    "szerokoscMm": 1100,
+    "srodekLadunku": {
+      "x": 5,
+      "y": -19.7
+    }
+  },
+  "zaczepTyl": null,
+  "cena": 450,
+  "zlom": 55
+}

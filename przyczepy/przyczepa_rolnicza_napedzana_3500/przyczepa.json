@@ -1,0 +1,152 @@
+{
+  "id": "przyczepa_rolnicza_napedzana_3500",
+  "nazwa": "Jednoosiowa przyczepa rolnicza napędzana 3,5 t",
+  "opis": "Jednoosiowa przyczepa rolnicza z mechanicznym przekazaniem napędu z ciągnika przez wałek; bez własnych hamulców.",
+  "klasa": "rolnicza",
+  "masaWlasnaKg": 1165,
+  "dmcKg": 4665,
+  "grafika": {
+    "nadwozie": "przyczepa_rolnicza_napedzana_3500.png",
+    "szerokosc": 190.9,
+    "wysokosc": 61.7,
+    "przesuniecieX": 43.6,
+    "przesuniecieY": 9.2
+  },
+  "srodekMasy": {
+    "x": 12,
+    "y": -27.8
+  },
+  "zaczep": {
+    "typ": "rolniczy",
+    "punkt": {
+      "x": 132.5,
+      "y": -8.8
+    },
+    "maxObciazeniePionoweKg": 1000,
+    "obciazeniePionoweProc": 10
+  },
+  "osie": [
+    {
+      "x": 0,
+      "y": 0,
+      "rozmiarOpony": {
+        "szerokoscMm": 292,
+        "profilProc": 80,
+        "felgaCale": 15
+      },
+      "kolaPodwojne": false,
+      "opona": "seryjna"
+    }
+  ],
+  "zawieszenie": {
+    "typ": "sztywna"
+  },
+  "hamulce": {
+    "obecne": false,
+    "skutecznosc": 0.0
+  },
+  "naped": {
+    "typ": "przekazywany_z_ciagnika",
+    "napedzaneOsie": [
+      0
+    ]
+  },
+  "obrys": [
+    {
+      "x": -48.3,
+      "y": -43.5
+    },
+    {
+      "x": -46.1,
+      "y": -49.8
+    },
+    {
+      "x": -40.1,
+      "y": -47.5
+    },
+    {
+      "x": 86.8,
+      "y": -47.8
+    },
+    {
+      "x": 89.1,
+      "y": -19.4
+    },
+    {
+      "x": 117.1,
+      "y": -19.0
+    },
+    {
+      "x": 121.5,
+      "y": -13.4
+    },
+    {
+      "x": 135.2,
+      "y": -10.6
+    },
+    {
+      "x": 135.2,
+      "y": -10.5
+    },
+    {
+      "x": 122.2,
+      "y": -7.8
+    },
+    {
+      "x": 49.5,
+      "y": -11.5
+    },
+    {
+      "x": 43.1,
+      "y": -7.9
+    },
+    {
+      "x": 28.3,
+      "y": -14.7
+    },
+    {
+      "x": 22.7,
+      "y": -10.1
+    },
+    {
+      "x": 22.2,
+      "y": -5.2
+    },
+    {
+      "x": -22.4,
+      "y": -5.2
+    },
+    {
+      "x": -30.5,
+      "y": -14.7
+    },
+    {
+      "x": -39.5,
+      "y": -6.2
+    },
+    {
+      "x": -40.9,
+      "y": -24.7
+    },
+    {
+      "x": -48.0,
+      "y": -26.6
+    },
+    {
+      "x": -48.3,
+      "y": -41.0
+    }
+  ],
+  "przestrzenLadunkowa": {
+    "przygotowanaNaLadunki": true,
+    "dlugoscMm": 3345,
+    "szerokoscMm": 1830,
+    "srodekLadunku": {
+      "x": 12,
+      "y": -37.8
+    }
+  },
+  "zaczepTyl": null,
+  "cena": 4800,
+  "zlom": 620
+}

@@ -609,6 +609,19 @@ Część w slocie `"lancuch"` (na dowolną oś; gracz wybiera oś w garażu, ka�
 - Zmiana opony na osi z łańcuchem jest możliwa tylko na oponę, do której łańcuch pasuje; inaczej najpierw trzeba zdjąć łańcuch (zamontować „Bez łańcucha” z magazynu).
 - Testy: `node tests/lancuchy-1.4a.test.mjs`, `node tests/fizyka/lancuchy-przyczepnosc.test.mjs`, `node tests/fizyka/lancuchy-zuzycie.test.mjs`, `node tests/fizyka/lancuchy-drgania.test.mjs`, `node tests/lancuchy-1.4e.test.mjs`, `node tests/fizyka/lancuchy-opor.test.mjs`.
 
+### 16.ś Przyczepy i holowanie (od 1.5a; dane i walidacja, fizyka później)
+
+Folder `przyczepy/`: `katalog.json` (`{"wersja":1,"przyczepy":[id,…]}`), `<id>/przyczepa.json`, `<id>/<id>.png`; wzór: `przyczepy/_wzor-przyczepy.json`. Walidacja: `przyczepy.js` (`sprawdzPrzyczepe`). Układ współrzędnych jak w obrysie aut: px gry (50 px = 1 m), x do przodu, y w dół, początek w środku geometrycznym (przyczepa: oś koła).
+
+- `masaWlasnaKg`, `dmcKg` (> masy własnej), `klasa` (lekka / transportowa / rolnicza).
+- `grafika`: `nadwozie` (PNG), `szerokosc`, `wysokosc`, `przesuniecieX`, `przesuniecieY` (jak w pojeździe; koło rysuje gra, na wierzchu nadwozia).
+- `srodekMasy {x, y}`, `obrys [{x, y}]`, `zaczep {typ: kulowy|rolniczy, punkt, maxObciazeniePionoweKg, obciazeniePionoweProc}` (nacisk = DMC · % / 100 musi mieścić się w limicie).
+- `osie [{x, y, rozmiarOpony {szerokoscMm, profilProc, felgaCale (pełne cale)}, kolaPodwojne, opona: "seryjna"}]`.
+- `zawieszenie`: `resorowana` (`czestoscWlasnaHz` 0,5–6, opcjonalnie `wspolczynnikTlumienia`) albo `sztywna` (jak tylna oś Ursusa C-330: sztywność 2,22, skok 1, tłumienie 0,71).
+- `hamulce {obecne, skutecznosc}`, `naped {typ: brak|przekazywany_z_ciagnika, napedzaneOsie}`, `przestrzenLadunkowa`, `zaczepTyl: null`, `cena`, `zlom`.
+
+Pojazd holuje, jeśli ma w `pojazd.json` sekcję `holowanie`: `zaczep {typ, punkt, maxObciazeniePionoweKg}`, `maxMasaBezHamulcowKg`, `maxMasaZHamulcamiKg`, `maxMasaZestawuKg` (informacyjnie), `dopuszczalneTypyZaczepu`. `czyMoznaHolowac` blokuje przy złym typie zaczepu, przekroczeniu limitu masy (przyczepa z hamulcami: limit „z hamulcami”, bez: „bez hamulców”) i nacisku pionowym; masa zestawu daje tylko ostrzeżenie. Przyczepa jest liczona jako załadowana do DMC. Test: `node tests/przyczepy-1.5a.test.mjs`.
+
 ### 16.ż Rozmiar ekranu (od 1.2e)
 
 - Rozmiar canvasa i miejsce auta na ekranie są w `ekran.js`. Zmiana rozmiaru = zmiana tam i w atrybutach `<canvas>` w `index.html` (pilnuje tego `tests/ekran.test.mjs`).
