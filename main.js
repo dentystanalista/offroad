@@ -12,7 +12,7 @@ import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszk
 import * as SG from './stanGracza.js';
 import { zbudujObrys } from './nadwozie.js';
 import { PARAMETRY_OPONY, MM_NA_PX, geometria } from './kola.js';
-import { sprawdzPrzyczepe, czyMoznaHolowac, wzmocnieniaZaczepu, silaZaczepu, parametryKolaPrzyczepy } from './przyczepy.js';
+import { sprawdzPrzyczepe, czyMoznaHolowac, wzmocnieniaZaczepu, silaZaczepu, parametryKolaPrzyczepy, momentOgranicznikaZaczepu } from './przyczepy.js';
 import { rysujKolo } from './render/kolo.js';
 import { utworzEkonomie, obliczPremie, obliczBonusTrasy } from './ekonomia.js';
 import { utworzTabeleNawierzchni, nawierzchniaPoprawna, NAWIERZCHNIA_REF, pomnozCzynnikiOpony } from './nawierzchnie.js';
@@ -1462,6 +1462,9 @@ function krokPrzyczepy(dt) {
     const f = silaZaczepu(pc, pt, T.wzm, T.sila);
     kk.Fx += f.fx; kk.Fy += f.fy; kk.M += rtx * f.fy - rty * f.fx;
     przyczepaReakcja.Fx = -f.fx; przyczepaReakcja.Fy = -f.fy; przyczepaReakcja.M = -(rcx * f.fy - rcy * f.fx);
+    // ogranicznik kąta zaczepu: dyszel opiera się o pojazd (poza limitem moment sprężysto-tłumiący na kącie względnym)
+    const mLim = momentOgranicznikaZaczepu(c.kat - auto.kat, c.omega - auto.omega, T.I * statystykiAuta.momentBezwladnosci / (T.I + statystykiAuta.momentBezwladnosci));
+    kk.M += mLim; przyczepaReakcja.M -= mLim;
     calkujCialo(c, kk.Fx, kk.Fy, kk.M, T.masa, T.I, dt);
 }
 function rysujPrzyczepe() {

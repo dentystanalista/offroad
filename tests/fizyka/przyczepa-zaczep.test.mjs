@@ -1,7 +1,7 @@
 // Przyczepa 1.5c (prototyp): zaczep + koło przyczepy w pętli gry. node tests/fizyka/przyczepa-zaczep.test.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { fileURLToPath } from 'node:url';
 import { uruchom } from './harness.mjs';
-import { wzmocnieniaZaczepu, silaZaczepu } from '../../przyczepy.js';
+import { wzmocnieniaZaczepu, silaZaczepu, momentOgranicznikaZaczepu, KAT_ZACZEPU_MAX } from '../../przyczepy.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 let ok = 0, zle = 0; const wyniki = [];
 const test = async (n, f) => { try { await f(); ok++; wyniki.push('  ok   ' + n); } catch (e) { zle++; wyniki.push('  BŁĄD ' + n + '\n        ' + e.message.split('\n')[0]); } };
@@ -15,13 +15,18 @@ await test('wzmocnienia zaczepu: dodatnie, tłumienie krytyczne ≈ ζ=0,8 (c = 
     const o = silaZaczepu({ x: 0, y: 0, vx: 0, vy: 0 }, { x: 1, y: -2, vx: 0.1, vy: 0 }, w, { fx: 0, fy: 0 });
     assert.ok(o.fx < 0 && o.fy > 0);
 });
-for (const [pojazd, przyczepy] of [['Fiat126p', 0], ['samurai', 1], ['UrsusC330', 4]]) {
-    await test(`${pojazd}: przyczepy dopuszczone przez dane jadą za autem (Fiat: żadna nie pasuje), zaczepy blisko siebie, bez wybuchu`, async () => {
+await test('ogranicznik kąta zaczepu: zero w zakresie, poza limitem moment przywracający i tłumiący', () => {
+    assert.equal(momentOgranicznikaZaczepu(0.3, 0.1, 100), 0);
+    assert.ok(momentOgranicznikaZaczepu(KAT_ZACZEPU_MAX + 0.1, 0, 100) < 0);
+    assert.ok(momentOgranicznikaZaczepu(-KAT_ZACZEPU_MAX - 0.1, 0, 100) > 0);
+    assert.ok(momentOgranicznikaZaczepu(KAT_ZACZEPU_MAX + 0.1, 0.2, 100) < momentOgranicznikaZaczepu(KAT_ZACZEPU_MAX + 0.1, 0, 100));
+});
+for (const [pojazd, przyczepy] of [['Fiat126p', 1], ['samurai', 2], ['UrsusC330', 4]]) {
+    await test(`${pojazd}: przyczepy dopuszczone przez dane jadą za autem (Fiat 1, Samurai 2, Ursus 4), zaczepy blisko siebie, bez wybuchu`, async () => {
         const h = await uruchom({ root: ROOT, pojazd, teren: PLASKI, pojazdyZrodlo: null });   // prawdziwe pliki pojazdów (z sekcją holowanie)
         try {
         h.klawisz('F6', true, true); await new Promise((r) => setTimeout(r, 50));
         const a = h.api; const wynik = [];
-        if (przyczepy === 0) { assert.equal(a.przyczepa.aktywna, false, 'Fiat nie holuje nawet najlżejszej przyczepy (limit 300 kg bez hamulców)'); return; }
         for (let nr = 0; nr < przyczepy; nr++) {
             const T = a.przyczepa; assert.ok(T.aktywna, 'przyczepa nie włączona (nr ' + nr + ')');
             h.klawisz('ArrowRight', true);

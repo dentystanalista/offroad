@@ -25,6 +25,16 @@ Domyślnie wyłączona, więc fizyka auta bez zmian (test A/B na żywo względem
 - Przy starcie i po restarcie przyczepa jest ustawiana za autem i razem z nim spada na teren.
 - Nowy test `tests/fizyka/przyczepa-zaczep.test.mjs`: dla 3 pojazdów × dopuszczonych przyczep (na prawdziwych plikach pojazdów) zaczepy nie rozjeżdżają się (< 8 px), przyczepa jedzie za autem, nie wywraca się, brak NaN.
 
+## 1.5c-2 – poprawki po pierwszej jeździe z przyczepą (dane i ogranicznik zaczepu)
+
+A/B na żywo względem repo: 45/45 identycznych bit w bit (auto bez przyczepy bez zmian).
+
+- **Zaczepy pojazdów** przesunięte do widocznej krawędzi karoserii (w 1.5a mierzyłem krawędź ramki obrazka, a PNG-i mają przezroczysty margines, stąd 20–30 px szczeliny): Samurai x −115 → **−88**, Fiat x −95 → **−80**, Ursus x −96 → **−82**. Miejsce zmiany: `holowanie.zaczep.punkt.x` w `pojazdy/<pojazd>/pojazd.json`.
+- **Limity holowania**: Fiat `maxMasaBezHamulcowKg` 300 → **400** (holuje przyczepę 400), Samurai 600 → **750** (holuje 400 i 750).
+- **Opona przyczepy rolniczej** 292/80 R15 → **295/75 R15** (promień 20,6 px). Opony pozostałych przyczep bez zmian: 400: 135/80 R12, 750: 155/70 R13, 1500: 195/50 R13.
+- **Ogranicznik kąta zaczepu** (`momentOgranicznikaZaczepu` w `przyczepy.js`): przyczepa nie obraca się względem pojazdu o więcej niż ±30° (dyszel opiera się o pojazd). Bez niego lekka przyczepa za Ursusem obracała się wokół zaczepu o ponad 70° przy lądowaniu ze startu, wpadała kołem pod teren i fizyka się rozbiegała. Teraz wszystkie kombinacje jadą stabilnie.
+- Testy: macierz holowania Fiat 1 / Samurai 2 / Ursus 4 przyczepy; test położenia zaczepu sprawdza teraz tylną część ramki grafiki; test ogranicznika kąta.
+
 ## 1.5b – refaktor kroku fizyki: „ciało + lista kół” (przygotowanie pod przyczepy)
 
 Bez zmiany zachowania: test A/B na żywo względem 1.5a, 45/45 scenariuszy identycznych bit w bit.

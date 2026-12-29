@@ -146,12 +146,12 @@
       "zaczep": {
         "typ": "kulowy",
         "punkt": {
-          "x": -115,
+          "x": -88,
           "y": -3
         },
         "maxObciazeniePionoweKg": 75
       },
-      "maxMasaBezHamulcowKg": 600,
+      "maxMasaBezHamulcowKg": 750,
       "maxMasaZHamulcamiKg": 1500,
       "maxMasaZestawuKg": 2300,
       "dopuszczalneTypyZaczepu": [

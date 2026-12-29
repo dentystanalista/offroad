@@ -240,3 +240,14 @@ export function parametryKolaPrzyczepy(pBaza, geom, zawieszenie, masaKolaJ, g, s
         sztywnoscOdbojnika: pBaza.sztywnoscOdbojnika * f, tlumienieOdbojnika: pBaza.tlumienieOdbojnika * f, sztywnoscFelgi: pBaza.sztywnoscFelgi * f, tlumienieOpony: pBaza.tlumienieOpony * f,
         udzialNapedu: 0, udzialHamowania: 0 });
 }
+
+// Ogranicznik kąta zaczepu (prototyp 1.5c): zaczep kulowy/dyszel nie pozwala przyczepie obrócić się względem pojazdu o więcej niż KAT_ZACZEPU_MAX (dyszel opiera się o pojazd).
+// Moment sprężysto-tłumiący na kącie względnym, tylko poza limitem. rel = kąt przyczepy − kąt pojazdu, wrel = różnica prędkości kątowych, Ired = zredukowany moment bezwładności.
+// Zwraca moment działający NA PRZYCZEPĘ (na pojazd działa przeciwny); 0 w zakresie dozwolonym.
+export const KAT_ZACZEPU_MAX = 0.52;       // ≈ 30°
+export const ZACZEP_OMEGA_KAT = 6;
+export function momentOgranicznikaZaczepu(rel, wrel, Ired, limit = KAT_ZACZEPU_MAX, omega = ZACZEP_OMEGA_KAT, zeta = ZACZEP_ZETA) {
+    const nadmiar = Math.abs(rel) > limit ? rel - Math.sign(rel) * limit : 0;
+    if (nadmiar === 0) return 0;
+    return -Ired * omega * omega * nadmiar - 2 * zeta * Ired * omega * wrel;
+}
