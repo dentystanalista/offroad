@@ -227,7 +227,7 @@ function renderujPojazd(aktywnyPojazd) {
     img.onerror = () => {
         img.remove();
     };
-    img.src = `pojazdy/${encodeURIComponent(aktywnyPojazd.id)}/auto.png`;
+    img.src = `pojazdy/${encodeURIComponent(aktywnyPojazd.modelId || aktywnyPojazd.id)}/auto.png`;   // modelId = folder pojazdu (id = egzemplarz)
     podgladEl.appendChild(img);
 
     const etykieta = document.createElement('div');

@@ -15,6 +15,17 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5d – tabor: egzemplarze, przyczepy w stanie gracza, sprzęganie, giełda i sprzedaż (rdzeń, bez nowego UI)
+
+Fizyka bez zmian (test A/B na żywo względem repo: 45/45 identycznych bit w bit). Zapis **v5** (migracja v4 → v5 automatyczna):
+- **Egzemplarze:** wpis w `stan.pojazdy[id]` ma `modelId` (folder pojazdu/przyczepy: dane, grafika, zgodność części, części fabryczne `fabryczna:<modelId>:<slot>`), `rodzaj` (`pojazd`/`przyczepa`) i `numer` (kolejny egzemplarz modelu, nadawany raz). Klucz pierwszego egzemplarza = model (jak w starych zapisach), kolejne: `v<n>` (pojazd), `p<n>` (przyczepa). `main.js`: `aktualnyPojazd = { folder (model), instancja (klucz w stanie), … }`; stary ekran wyboru działa jak dotąd (po folderze modelu).
+- **Przyczepy jako pozycje taboru:** własne części (opona i felga na tylnej osi, sprężyna i amortyzator tylko przy zawieszeniu resorowanym; bez silnika, paliwa, hamulców), `sprzezonaZ` (pojazd albo null). Przyczepą nie da się jeździć. Zużycia przyczep na razie nie ma (części wymienne).
+- **Zadania:** `kup-z-gieldy {ofertaId}` (`pojazd:<model>` / `przyczepa:<model>`; także kolejny egzemplarz tego samego modelu), `sprzegnij {przyczepaId, pojazdId}` (kontrola `czyMoznaHolowac`; jedna przyczepa na pojazd), `odepnij`, `sprzedaj {id}` (50% ceny zakupu; nie sprzedasz pojazdu do jazdy, ostatniego pojazdu ani modelu bez ceny; części fabryczne znikają, własne wracają do magazynu, przyczepa zostaje odpięta), `ustaw-pozycje-garazu {id}` (osobny wskaźnik niż pojazd do jazdy). `kup-pojazd` (salon) działa jak dotąd.
+- **Migawka:** `pojazdy` nadal tylko pojazdy (+ `modelId`, `numer`, `przyczepaId`, `cenaSprzedazy`), nowe: `przyczepy` (z `zgodnosc` względem każdego pojazdu), `tabor`, `pozycjaGarazu`, `gielda.oferty`.
+- **Dane:** `ekonomia.json`: `cenyPrzyczep` (1200 / 2200 / 4500 / 6500), `sprzedaz.udzial` (0,5). Dane zaczepów i przyczep ładowane tolerancyjnie na starcie (błędny plik = model pominięty, gra rusza).
+- Testy: `tests/tabor-1.5d.test.mjs` (16), starsze testy zapisu dostosowane do v5.
+- Do 1.5e: gra używa zapisanego sprzęgnięcia, koło przyczepy z zamontowanych części. Do 1.5f: ekrany Tabor, Giełda, Garaż i Sklep (UI).
+
 ## 1.5c – przyczepa: prototyp fizyki za przełącznikiem (bez garażu i zapisu)
 
 Domyślnie wyłączona, więc fizyka auta bez zmian (test A/B na żywo względem 1.5a: 45/45 scenariuszy identycznych bit w bit). **Shift+F6** podczas jazdy przełącza kolejno przyczepy, które pojazd może holować według danych (`czyMoznaHolowac`), a po ostatniej wyłącza. Fiat nie holuje żadnej (limit 300 kg bez hamulców), Samurai tylko 400, Ursus wszystkie cztery.

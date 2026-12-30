@@ -26,6 +26,11 @@ export const EKONOMIA_DOMYSLNA = Object.freeze({
 // Ceny pojazdów w salonie (menu „Wybór pojazdu”): { folderPojazdu: cena }. Pojazd bez wpisu nie jest do kupienia (Fiat 126p jest pojazdem startowym).
 export const CENY_POJAZDOW_DOMYSLNE = Object.freeze({ UrsusC330: 8000, samurai: 12000 });
 
+// Ceny przyczep na giełdzie (1.5d): { idPrzyczepy: cena }. Przyczepa bez wpisu nie jest do kupienia.
+export const CENY_PRZYCZEP_DOMYSLNE = Object.freeze({ przyczepa_lekka_400: 1200, przyczepa_lekka_750: 2200, przyczepa_transportowa_1500: 4500, przyczepa_rolnicza_napedzana_3500: 6500 });
+// Udział ceny zakupu zwracany przy sprzedaży pojazdu lub przyczepy (0..1).
+export const UDZIAL_SPRZEDAZY_DOMYSLNY = 0.5;
+
 const POLA = {
     premiaDystansu: { coMetrow: 'dodatnia', kwota: 'nieujemna', coWiekszyDystans: 'dodatnia', kwotaWiekszego: 'nieujemna' },
     premiaWysokosci: { coMetrow: 'dodatnia', kwota: 'nieujemna' },
@@ -64,6 +69,20 @@ export function utworzEkonomie(surowe) {
         }
     }
     wynik.cenyPojazdow = Object.freeze(ceny);
+    const cenyP = { ...CENY_PRZYCZEP_DOMYSLNE };
+    const zp = surowe && typeof surowe === 'object' ? surowe.cenyPrzyczep : undefined;
+    if (zp !== undefined && (zp === null || typeof zp !== 'object' || Array.isArray(zp))) bledy.push('cenyPrzyczep: oczekiwano obiektu, użyto cen domyślnych');
+    else if (zp) {
+        for (const id of Object.keys(zp)) {
+            if (id === 'uwaga') continue;
+            if (dobra(zp[id], 'nieujemna')) cenyP[id] = zp[id];
+            else bledy.push(`cenyPrzyczep.${id}: ${JSON.stringify(zp[id])} nieprawidłowe (liczba >= 0)` + (id in cenyP ? `, użyto ${cenyP[id]}` : ', przyczepa pominięta'));
+        }
+    }
+    wynik.cenyPrzyczep = Object.freeze(cenyP);
+    const us = surowe && typeof surowe === 'object' && surowe.sprzedaz && typeof surowe.sprzedaz === 'object' ? surowe.sprzedaz.udzial : undefined;
+    if (us !== undefined && !dobra(us, 'ulamek')) bledy.push(`sprzedaz.udzial: ${JSON.stringify(us)} nieprawidłowe (liczba z przedziału (0, 1]), użyto ${UDZIAL_SPRZEDAZY_DOMYSLNY}`);
+    wynik.udzialSprzedazy = dobra(us, 'ulamek') ? us : UDZIAL_SPRZEDAZY_DOMYSLNY;
     return { ekonomia: Object.freeze(wynik), bledy };
 }
 

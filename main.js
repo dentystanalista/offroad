@@ -12,7 +12,7 @@ import { nowyStanUszkodzen, rozpocznijPrzejazd, przetworzKlatke as przetworzUszk
 import * as SG from './stanGracza.js';
 import { zbudujObrys } from './nadwozie.js';
 import { PARAMETRY_OPONY, MM_NA_PX, geometria } from './kola.js';
-import { sprawdzPrzyczepe, czyMoznaHolowac, wzmocnieniaZaczepu, silaZaczepu, parametryKolaPrzyczepy, momentOgranicznikaZaczepu } from './przyczepy.js';
+import { sprawdzPrzyczepe, sprawdzHolowanie, czyMoznaHolowac, wzmocnieniaZaczepu, silaZaczepu, parametryKolaPrzyczepy, momentOgranicznikaZaczepu } from './przyczepy.js';
 import { rysujKolo } from './render/kolo.js';
 import { utworzEkonomie, obliczPremie, obliczBonusTrasy } from './ekonomia.js';
 import { utworzTabeleNawierzchni, nawierzchniaPoprawna, NAWIERZCHNIA_REF, pomnozCzynnikiOpony } from './nawierzchnie.js';
@@ -69,17 +69,20 @@ const opisyTras = {};   // id trasy → { nazwa, dlugoscM } (z opisTerenu; kampa
 const stan = parametryAdresu.has('nowyzapis') ? SG.nowyStanGracza() : SG.wczytajLubNowy(magazynLokalny);
 if (MONETY_TESTOWE !== null && Number.isFinite(MONETY_TESTOWE)) stan.monety = Math.max(0, MONETY_TESTOWE);
 if (parametryAdresu.has('monety') && Number.isFinite(Number(parametryAdresu.get('monety')))) stan.monety = Math.max(0, Number(parametryAdresu.get('monety')));
-if (ODBLOKUJ_WSZYSTKIE_POJAZDY || parametryAdresu.has('odblokuj')) for (const id of POJAZDY_W_GRZE) if (!stan.pojazdy[id]) SG.odblokujPojazd(stan, id);
+if (ODBLOKUJ_WSZYSTKIE_POJAZDY || parametryAdresu.has('odblokuj')) for (const id of POJAZDY_W_GRZE) if (!Object.values(stan.pojazdy).some((p) => p.rodzaj === 'pojazd' && p.modelId === id)) SG.odblokujPojazd(stan, id);
 const nazwyPojazdow = {};   // id folderu → nazwa z pojazd.json (uzupełniane po wczytaniu pojazdu; dla menu garażu)
 async function wczytajPojazdStartowy() {
-    const folder = (stan.aktywnyPojazd && stan.pojazdy[stan.aktywnyPojazd] && /^[\w-]+$/.test(stan.aktywnyPojazd)) ? stan.aktywnyPojazd : POJAZD_DOMYSLNY;
-    try { return { folder, dane: await wczytajPojazd(adresPojazdu(folder)) }; }
-    catch (err) { console.error('Nie udało się wczytać zapisanego pojazdu, wracam do domyślnego:', folder, err); return { folder: POJAZD_DOMYSLNY, dane: await wczytajPojazd(adresPojazdu(POJAZD_DOMYSLNY)) }; }
+    // stan.aktywnyPojazd = id EGZEMPLARZA (v5); folder pojazdu = jego model. Gdy model nie wczytuje się, wracamy do domyślnego (jego pierwszego egzemplarza, jeśli jest).
+    const modelAkt = stan.aktywnyPojazd && stan.pojazdy[stan.aktywnyPojazd] ? SG.modelPojazdu(stan, stan.aktywnyPojazd) : null;
+    const folder = (modelAkt && /^[\w-]+$/.test(modelAkt)) ? modelAkt : POJAZD_DOMYSLNY;
+    const pierwszy = (m) => Object.keys(stan.pojazdy).find((k) => stan.pojazdy[k].rodzaj === 'pojazd' && stan.pojazdy[k].modelId === m) || null;
+    try { return { folder, instancja: folder === modelAkt ? stan.aktywnyPojazd : pierwszy(folder), dane: await wczytajPojazd(adresPojazdu(folder)) }; }
+    catch (err) { console.error('Nie udało się wczytać zapisanego pojazdu, wracam do domyślnego:', folder, err); return { folder: POJAZD_DOMYSLNY, instancja: pierwszy(POJAZD_DOMYSLNY), dane: await wczytajPojazd(adresPojazdu(POJAZD_DOMYSLNY)) }; }
 }
 const startowy = await wczytajPojazdStartowy();
 const pojazd = startowy.dane;
 nazwyPojazdow[startowy.folder] = pojazd.nazwa;
-if (stan.pojazdy[startowy.folder]) SG.ustawAktywnyPojazd(stan, startowy.folder);
+if (startowy.instancja) SG.ustawAktywnyPojazd(stan, startowy.instancja);
 // SKRZYNIA BIEGÓW I REDUKTOR (skrzynia.js): sekcja "skrzynia" z pojazd.json. Fizyka bierze stąd tylko efektywne przełożenie g
 // (przekladnia.gPrzod / gWsteczny); g = 1 to dotychczasowe zachowanie. Stan (bieg, reduktor, obroty) jest jeden i podmieniany w miejscu.
 let momentSilnika = przygotujMoment(pojazd.momentSilnika, pojazd.id);   // krzywa momentu (null = dotychczasowy spadek siły z prędkością)
@@ -100,7 +103,7 @@ function ustawObciazeniaPojazdu() {
     for (let i = 0; i < obc.liczbaKol; i++) { const k = kola[i]; obc.hamulecSila[i] = statystykiAuta.silaHamowania * k.p.udzialHamowania; }
 }
 const obcKontekst = { x: 0, y: 0, vx_kmh: 0, vy: 0, kat_deg: 0, nachylenie_terenu: 0, gaz: 0, wsteczny: 0, hamulec: 0, bieg: 0, reduktor: false, przerwa: 0, automat: 0, obroty: 0, rpm: 0, moment: 0, kola_na_ziemi: 0, dach_licznik: 0 };
-let aktualnyPojazd = { folder: startowy.folder, id: pojazd.id, nazwa: pojazd.nazwa };
+let aktualnyPojazd = { folder: startowy.folder, instancja: startowy.instancja, id: pojazd.id, nazwa: pojazd.nazwa };   // folder = model (pliki), instancja = klucz egzemplarza w stan.pojazdy (stan gracza, części, paliwo)
 let grafikaAkt = pojazd.grafika;           // grafika aktywnego pojazdu (opcjonalne: felga, bieznik – wygląd kół po wymianie części)
 let zabudowaKolAkt = pojazd.zabudowaKol;   // sekcja zabudowaKol aktywnego pojazdu (limity nadkoli, najmniejsza felga, seryjne rozmiary) albo null
 let momentKol = [1, 1];                  // mnożnik momentu bezwładności koła [tył, przód] z masy zamontowanej opony i felgi względem fabrycznych (stanGracza.efekty, 1.2d); 1 = koło fabryczne
@@ -331,7 +334,7 @@ const montazOsi = [[1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1]];
 let czynnikiPojazdu = [pojazd.nawierzchnieOpon.tyl, pojazd.nawierzchnieOpon.przod];
 let oponaNaw = [{}, {}];
 function przeliczCzynnikiOpon(ef) {
-    ef = ef || SG.efekty(stan, katalogCzesci, aktualnyPojazd.folder);
+    ef = ef || SG.efekty(stan, katalogCzesci, aktualnyPojazd.instancja);
     oponaNaw = [pomnozCzynnikiOpony(czynnikiPojazdu[0], ef && ef.nawierzchnie.oponaTyl), pomnozCzynnikiOpony(czynnikiPojazdu[1], ef && ef.nawierzchnie.oponaPrzod)];
     lancuchDane = [ef && ef.lancuch && ef.lancuch.tyl || null, ef && ef.lancuch && ef.lancuch.przod || null];
     lancuchNaw = [lancuchDane[0] ? lancuchDane[0].przyczepnosc : null, lancuchDane[1] ? lancuchDane[1].przyczepnosc : null];
@@ -379,17 +382,17 @@ ustawObciazeniaPojazdu();
 // zapiszZuzycieDoStanu(): zużycie z modelu uszkodzeń do stanu gracza (przed każdą operacją garażu i na końcu próby).
 // zastosujCzesciPojazdu(): wczytuje do modelu zużycie i efekty części aktualnie zamontowanych w aktywnym pojeździe.
 function zapiszPaliwoDoStanu() {
-    if (paliwoStan.konf) SG.zapiszPaliwo(stan, aktualnyPojazd.folder, paliwoStan.litry, paliwoStan.rodzaj);   // paliwo zawsze zostaje w baku między próbami
+    if (paliwoStan.konf) SG.zapiszPaliwo(stan, aktualnyPojazd.instancja, paliwoStan.litry, paliwoStan.rodzaj);   // paliwo zawsze zostaje w baku między próbami
 }
 function zapiszZuzycieDoStanu() {
     zapiszPaliwoDoStanu();
     if (!ZUZYCIE_TRWALE) return;
-    SG.zapiszZuzycie(stan, aktualnyPojazd.folder, eksportujZuzycie(uszk));
+    SG.zapiszZuzycie(stan, aktualnyPojazd.instancja, eksportujZuzycie(uszk));
     for (let i = 0; i < 2; i++) {   // zerwany łańcuch jest utracony: usuwamy go ze stanu, oś dostaje „bez łańcucha” (1.4c)
         if (!uszk.lancuchy.zerwany[i]) continue;
         const slot = i === 0 ? 'lancuchTyl' : 'lancuchPrzod';
-        SG.zapiszZuzycie(stan, aktualnyPojazd.folder, { [slot]: null });
-        if (SG.zerwijLancuch(stan, aktualnyPojazd.folder, slot).ok) {
+        SG.zapiszZuzycie(stan, aktualnyPojazd.instancja, { [slot]: null });
+        if (SG.zerwijLancuch(stan, aktualnyPojazd.instancja, slot).ok) {
             lancuchDane[i] = null; lancuchNaw[i] = null; ustawLancuchy(uszk, lancuchDane);   // model: oś bez łańcucha (fizyka już nie korzystała z zerwanego)
         }
     }
@@ -397,23 +400,23 @@ function zapiszZuzycieDoStanu() {
 // Paliwo ze stanu gracza do modelu: rodzaj paliwa silnika (część może nadpisać rodzaj z pojazdu), litry (null = pełny bak); niezgodny rodzaj w baku = pusty bak.
 function ladujPaliwo(rodzajZCzesci) {
     const rodzaj = rodzajZCzesci || (konfPaliwa && konfPaliwa.rodzaj) || null;
-    const wp = stan.pojazdy[aktualnyPojazd.folder] && stan.pojazdy[aktualnyPojazd.folder].paliwo;
+    const wp = stan.pojazdy[aktualnyPojazd.instancja] && stan.pojazdy[aktualnyPojazd.instancja].paliwo;
     let litry = wp ? wp.litry : null;
     if (wp && wp.rodzaj && rodzaj && wp.rodzaj !== rodzaj) litry = 0;
     ustawPaliwo(paliwoStan, silnikAkt && konfPaliwa ? { ...konfPaliwa, jalowyLNaH: silnikAkt.jalowyLNaH } : konfPaliwa, rodzaj, litry);
 }
 // Dla stanGracza.js (zgodność opon z pojazdem): dane zabudowy kół aktywnego pojazdu i średnica felgi na osiach (do czasu części-felg = felgi seryjne).
 function kontekstKol(pojazdId) {
-    if (pojazdId !== aktualnyPojazd.folder || !zabudowaKolAkt) return null;
+    if (pojazdId !== aktualnyPojazd.instancja || !zabudowaKolAkt) return null;
     const s = zabudowaKolAkt.seryjne;
     return { zabudowaKol: zabudowaKolAkt, felgaCale: s ? { przod: s.przod.felgaCale, tyl: s.tyl.felgaCale } : null };
 }
 function kontekstSilnika(pojazdId) {   // dla stanGracza.js (czy silnik mieści się w komorze): tylko aktywny, wczytany pojazd
-    return pojazdId === aktualnyPojazd.folder ? { komora: opisPojazduAkt.komoraSilnika || null, rozkladMasy: opisPojazduAkt.rozkladMasy || null,
+    return pojazdId === aktualnyPojazd.instancja ? { komora: opisPojazduAkt.komoraSilnika || null, rozkladMasy: opisPojazduAkt.rozkladMasy || null,
         R: statystykiAuta.rozstawKol, M: silnikFab.masa, I: silnikFab.momentBezwladnosci, kgNaJednostke: KG_NA_JEDNOSTKE_MASY, mmNaPx: MM_NA_PX } : null;
 }
 function kontekstPaliwa(pojazdId) {   // dla stanGracza.js (tankowanie, wymiana silnika): tylko aktywny, wczytany pojazd
-    if (pojazdId !== aktualnyPojazd.folder || !konfPaliwa) return null;
+    if (pojazdId !== aktualnyPojazd.instancja || !konfPaliwa) return null;
     const ef = SG.efekty(stan, katalogCzesci, pojazdId);
     return { pojemnoscL: konfPaliwa.pojemnoscL, rezerwaL: konfPaliwa.rezerwaL, rodzaj: (ef && ef.paliwo.rodzaj) || konfPaliwa.rodzaj };
 }
@@ -488,7 +491,7 @@ function statykaPojazdu() {
 }
 if (typeof window !== 'undefined') window.autkoDev = Object.assign(window.autkoDev || {}, { statyka: statykaPojazdu });
 function zastosujCzesciPojazdu() {
-    const folder = aktualnyPojazd.folder, ef = SG.efekty(stan, katalogCzesci, folder);
+    const folder = aktualnyPojazd.instancja, ef = SG.efekty(stan, katalogCzesci, folder);   // `folder` = klucz egzemplarza w stanie gracza
     if (!ef) return;
     zastosujSilnik(ef.silnik || null, ef.silnikMasaFabrycznaKg);
     zastosujSrodekCiezkosci(ef);
@@ -519,7 +522,7 @@ function zastosujCzesciPojazdu() {
 }
 zastosujCzesciPojazdu();
 if (parametryAdresu.has('litry') && konfPaliwa && Number.isFinite(Number(parametryAdresu.get('litry')))) {   // test: ?litry=N ustawia ilość paliwa w baku
-    SG.zapiszPaliwo(stan, aktualnyPojazd.folder, Math.max(0, Number(parametryAdresu.get('litry'))), null); zastosujCzesciPojazdu();
+    SG.zapiszPaliwo(stan, aktualnyPojazd.instancja, Math.max(0, Number(parametryAdresu.get('litry'))), null); zastosujCzesciPojazdu();
 }
 
 // STEROWANIE:  →  gaz    ←  wsteczny    spacja lub ↓  hamulec    R  reset
@@ -737,7 +740,7 @@ window.addEventListener('gra:wybierz-teren', async (e) => {
 // Podmienia pojazd "w miejscu": obiekty statystykiAuta i KONFIGURACJA_OSI zostają te same (zmienia się ich zawartość),
 // więc nic, co je trzyma, nie wymaga aktualizacji. Wywoływane tylko z menu (fizyka wtedy stoi); nowa próba
 // (restartGry) przelicza parametry kół i ustawia auto na starcie.
-function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
+function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment, instancja) {
     for (const k of Object.keys(statystykiAuta)) delete statystykiAuta[k];
     Object.assign(statystykiAuta, nowy.statystykiAuta);
     statystykiAuta.srodekCiezkosciX = 0;   // środek ciężkości = geometryczny, dopóki nie policzy go zastosujSilnik (1.3c)
@@ -748,7 +751,7 @@ function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
     imgKolo.src = nowy.grafika.kolo;
     imgAuto.src = nowy.grafika.nadwozie;
     wymiaryNadwozia = { szerokosc: nowy.grafika.szerokosc, wysokosc: nowy.grafika.wysokosc, przesuniecieY: nowy.grafika.przesuniecieY, przesuniecieX: nowy.grafika.przesuniecieX };
-    aktualnyPojazd = { folder, id: nowy.id, nazwa: nowy.nazwa };
+    aktualnyPojazd = { folder, instancja, id: nowy.id, nazwa: nowy.nazwa };
     nadwozieDane = nowy.nadwozie;
     grafikaAkt = nowy.grafika; zabudowaKolAkt = nowy.zabudowaKol; oponaAbs = [null, null]; momentKol = [1, 1]; liftPx = 0;   // opony z części nowego pojazdu wczytuje zastosujCzesciPojazdu
     czynnikiPojazdu = [nowy.nawierzchnieOpon.tyl, nowy.nawierzchnieOpon.przod]; przeliczCzynnikiOpon();
@@ -762,19 +765,23 @@ function zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment) {
 }
 // Wczytuje pojazd z folderu i dopiero gdy wszystko się zgadza (plik, schemat, rozdziały = 100), podmienia obecny.
 // Przy błędzie zostaje poprzedni pojazd, a menu dostaje 'gra:pojazd-status' z ok = false i opisem błędu.
-async function wybierzPojazd(folder) {
-    let ok = false, blad = '';
+// `klucz` = id egzemplarza (stan.pojazdy) albo, dla zgodności ze starym menu, folder modelu (wtedy pierwszy posiadany egzemplarz tego modelu).
+async function wybierzPojazd(klucz) {
+    let ok = false, blad = '', folder = klucz;
     try {
-        if (typeof folder !== 'string' || !stan.pojazdy[folder]) throw new Error('Ten pojazd nie jest odblokowany.');
+        if (typeof klucz !== 'string') throw new Error('Ten pojazd nie jest odblokowany.');
+        const inst = (stan.pojazdy[klucz] && stan.pojazdy[klucz].rodzaj === 'pojazd') ? klucz : Object.keys(stan.pojazdy).find((k) => stan.pojazdy[k].rodzaj === 'pojazd' && stan.pojazdy[k].modelId === klucz);
+        if (!inst) throw new Error('Ten pojazd nie jest odblokowany.');
+        folder = SG.modelPojazdu(stan, inst);
         const nowy = await wczytajPojazd(adresPojazdu(folder));
         const nowyMoment = przygotujMoment(nowy.momentSilnika, nowy.id);   // sprawdzamy ZANIM cokolwiek podmienimy
         const nowaSkrzynia = przygotujSkrzynie(nowy.skrzynia, nowy.id, nowyMoment);
         const nowaKonfPaliwa = przygotujPaliwo(nowy.paliwo, nowy.id);
         zapiszZuzycieDoStanu();                          // zużycie dotychczasowego pojazdu zostaje w jego częściach
-        zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment);
+        zastosujPojazd(nowy, folder, nowaSkrzynia, nowyMoment, inst);
         konfPaliwa = nowaKonfPaliwa;
         nazwyPojazdow[folder] = nowy.nazwa;
-        SG.ustawAktywnyPojazd(stan, folder);
+        SG.ustawAktywnyPojazd(stan, inst);
         zastosujCzesciPojazdu();                          // części i zużycie nowego pojazdu
         zapiszStan();
         ok = true;
@@ -782,7 +789,7 @@ async function wybierzPojazd(folder) {
         blad = err.message;
         console.error('Nie udało się wczytać pojazdu:', folder, err);
     }
-    window.dispatchEvent(new CustomEvent('gra:pojazd-status', { detail: { folder, ok, nazwa: ok ? aktualnyPojazd.nazwa : '', blad } }));
+    window.dispatchEvent(new CustomEvent('gra:pojazd-status', { detail: { folder, instancja: ok ? aktualnyPojazd.instancja : null, ok, nazwa: ok ? aktualnyPojazd.nazwa : '', blad } }));
     return ok;
 }
 // Ulepszenia części: detail = { trwaloscKlockow, odpornoscPlynu } (1 = bazowo). Zmieniają tempo zużycia / przegrzewania, nie fizykę.
@@ -794,22 +801,51 @@ window.addEventListener('gra:wybierz-pojazd', async (e) => {
 });
 // Garaż i sklep (stanGracza.js ↔ ui/garaz.js, ui/sklep.js): zdarzenia 'gra:zadanie' / 'gra:pytanie-stan' → 'gra:zadanie-wynik' / 'gra:stan-gracza'.
 // przed: zużycie z modelu do stanu (garaż pokazuje aktualne zdrowie części); po: przeliczenie modelu po montażu lub zmianie pojazdu.
+// TABOR (1.5d): dane modeli potrzebne stanowi gracza (zgodność zaczepów, sloty przyczep, nazwy do giełdy). Ładowanie tolerancyjne: model, którego pliku nie ma
+// albo jest błędny, jest pomijany (w konsoli ostrzeżenie), gra rusza bez niego (przyczepy bez danych nie da się kupić ani podpiąć).
+const daneModeli = { przyczepy: {}, holowanie: {} };
+async function wczytajDaneTaboru() {
+    let idPrzyczep = [];
+    try { const r = await fetch(new URL('./przyczepy/katalog.json', import.meta.url)); if (r.ok) { const k = await r.json(); if (Array.isArray(k.przyczepy)) idPrzyczep = k.przyczepy.filter((x) => typeof x === 'string' && /^[\w-]+$/.test(x)); } }
+    catch (err) { console.warn('Katalog przyczep:', err.message); }
+    const modelePojazdow = new Set([...POJAZDY_W_GRZE, ...Object.values(stan.pojazdy).filter((p) => p.rodzaj !== 'przyczepa').map((p) => p.modelId)]);
+    await Promise.allSettled([
+        ...[...modelePojazdow].filter((m) => /^[\w-]+$/.test(m)).map(async (m) => {
+            const r = await fetch(new URL(`./pojazdy/${m}/pojazd.json`, import.meta.url)); if (!r.ok) return;
+            const j = await r.json(); if (typeof j.nazwa === 'string' && !nazwyPojazdow[m]) nazwyPojazdow[m] = j.nazwa;
+            const h = sprawdzHolowanie(j.holowanie); if (h.bledy.length) console.warn(`Holowanie ${m}:`, h.bledy.join('; ')); else daneModeli.holowanie[m] = h.dane;
+        }),
+        ...idPrzyczep.map(async (id) => {
+            try { const d = await wczytajDanePrzyczepy(id); daneModeli.przyczepy[id] = d; nazwyPojazdow[id] = d.nazwa; }
+            catch (err) { console.warn('Przyczepa pominięta:', id, err.message); }
+        })
+    ]);
+    // przyczepy już posiadane (np. z zapisu), których nie ma w katalogu: ostrzeżenie zamiast cichego błędu
+    for (const p of Object.values(stan.pojazdy)) if (p.rodzaj === 'przyczepa' && !daneModeli.przyczepy[p.modelId]) console.warn('Brak danych przyczepy z zapisu:', p.modelId);
+}
+await wczytajDaneTaboru();
+function zgodnoscHolowania(modelPojazdu, modelPrzyczepy) {
+    const h = daneModeli.holowanie[modelPojazdu] || null, d = daneModeli.przyczepy[modelPrzyczepy];
+    if (!d || !h) return null;
+    return czyMoznaHolowac(h, d);
+}
 await wczytajOpisyKampanii();
 SG.podlaczDoOkna(stan, katalogCzesci, window, {
     storage: magazynLokalny,
     kampania: { ids: kampania.ids, wszystkieOtwarte: wszystkieTrasyOtwarte }, opisTras: (id) => opisyTras[id] || null,
-    nazwy: (id) => nazwyPojazdow[id], cenyPojazdow: ekonomia.cenyPojazdow,
+    nazwy: (id) => nazwyPojazdow[id], cenyPojazdow: ekonomia.cenyPojazdow, cenyPrzyczep: ekonomia.cenyPrzyczep, udzialSprzedazy: ekonomia.udzialSprzedazy,
+    zgodnoscHolowania, slotyPrzyczepy: (m) => daneModeli.przyczepy[m] ? SG.slotyPrzyczepy(daneModeli.przyczepy[m]) : null,
     zablokowane: () => stanGry === 'jazda' ? 'Garaż i sklep są niedostępne podczas jazdy.' : null,
     paliwoPojazdu: kontekstPaliwa, kola: kontekstKol, silnik: kontekstSilnika, paliwa: tabelaPaliw, kwotyTankowania: [50, 100, 200],
     przed: zapiszZuzycieDoStanu,
     naprawaSilnika: () => ({ cena: ekonomia.naprawaSilnika.cena, zdrowie: ekonomia.naprawaSilnika.zdrowie, dane: daneZuzyciaSilnika }),
     po: (w) => {
         if (w.typ === 'zamontuj' || w.typ === 'zamontuj-kolo' || w.typ === 'napraw-silnik') zastosujCzesciPojazdu();
-        else if (w.typ === 'tankuj') { const ef = SG.efekty(stan, katalogCzesci, aktualnyPojazd.folder); ladujPaliwo(ef && ef.paliwo.rodzaj); }
-        else if (w.typ === 'ustaw-pojazd' && stan.aktywnyPojazd !== aktualnyPojazd.folder) {
+        else if (w.typ === 'tankuj') { const ef = SG.efekty(stan, katalogCzesci, aktualnyPojazd.instancja); ladujPaliwo(ef && ef.paliwo.rodzaj); }
+        else if (w.typ === 'ustaw-pojazd' && stan.aktywnyPojazd !== aktualnyPojazd.instancja) {
             // stan.aktywnyPojazd jest już nowy (UI od razu go pokaże); model przełącza się po wczytaniu pliku pojazdu
             wybierzPojazd(stan.aktywnyPojazd).then((ok) => {
-                if (!ok) SG.ustawAktywnyPojazd(stan, aktualnyPojazd.folder);   // nie wczytał się: zostaje poprzedni
+                if (!ok) SG.ustawAktywnyPojazd(stan, aktualnyPojazd.instancja);   // nie wczytał się: zostaje poprzedni
                 SG.zapisz(stan, magazynLokalny); window.dispatchEvent(new CustomEvent('gra:pytanie-stan'));
             });
         }
@@ -844,7 +880,7 @@ window.addEventListener('gra:import-zapisu', (e) => {
     window.addEventListener('gra:zapis-potwierdzono', przy);
     window.dispatchEvent(new CustomEvent('gra:zapis-potwierdz', { detail: { pojazdy: w.pojazdy, monety: w.monety, ostrzezenia: w.ostrzezenia } }));
 });
-window.dispatchEvent(new CustomEvent('gra:pojazd-status', { detail: { folder: aktualnyPojazd.folder, ok: true, nazwa: aktualnyPojazd.nazwa, blad: '' } }));   // menu zaznacza pojazd startowy
+window.dispatchEvent(new CustomEvent('gra:pojazd-status', { detail: { folder: aktualnyPojazd.folder, instancja: aktualnyPojazd.instancja, ok: true, nazwa: aktualnyPojazd.nazwa, blad: '' } }));   // menu zaznacza pojazd startowy
 
 // Nowa gra z menu: teren jest już wczytany przy wyborze, tu tylko upewniamy się, że to ten wybrany
 window.addEventListener('gra:nowa', async () => {
@@ -1401,12 +1437,12 @@ const przyczepa = {
     kola: [], kk: null, sila: { fx: 0, fy: 0 }, buforDane: {}
 };
 async function wczytajDanePrzyczepy(id) {
-    if (przyczepa.buforDane[id]) return przyczepa.buforDane[id];
+    if (daneModeli.przyczepy[id]) return daneModeli.przyczepy[id];   // bufor wspólny z taborem (wczytajDaneTaboru działa przed inicjalizacją obiektu `przyczepa`)
     const odp = await fetch(`przyczepy/${id}/przyczepa.json`);
     if (!odp.ok) throw new Error('brak pliku przyczepy ' + id);
     const w = sprawdzPrzyczepe(await odp.json());
     if (!w.dane) throw new Error(w.bledy.join('; '));
-    return (przyczepa.buforDane[id] = w.dane);
+    return (daneModeli.przyczepy[id] = w.dane);
 }
 // Ustawia przyczepę za autem (punkty zaczepu się pokrywają), koło na pozycji spoczynkowej. Wołane przy włączeniu i w restartGry.
 function ustawPrzyczepeZaAutem() {

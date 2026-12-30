@@ -714,6 +714,8 @@ Stan gracza (monety, odblokowane pojazdy, magazyn, zamontowane części, zużyci
 
 **Wersje zapisu:** `WERSJA_ZAPISU` w `stanGracza.js`. Przy zmianie struktury zapisu podnieś ją i dopisz funkcję w `MIGRACJE[poprzedniaWersja]`, która przerabia zapis na nową wersję (funkcja dostaje kopię zapisu i zwraca zapis; wersję podnosi sama migracja). Zapis nowszy niż gra jest odrzucany, a zapis, którego nie da się wczytać, jest przed nadpisaniem kopiowany do `autko.stanGracza.kopia`.
 
+**Egzemplarze, przyczepy i giełda (zapis v5, 1.5d):** klucz wpisu w `stan.pojazdy` to id *egzemplarza*; `modelId` wskazuje folder modelu (`modelPojazdu(stan, id)`). Rdzeń liczy zgodność części i części fabryczne wg modelu, a stan (części, paliwo, sprzęgnięcie) wg egzemplarza. Przyczepa to wpis z `rodzaj: 'przyczepa'`, własnymi `sloty` i `sprzezonaZ`. Zadania UI: `kup-z-gieldy`, `sprzegnij`, `odepnij`, `sprzedaj`, `ustaw-pozycje-garazu`. Migawka: `pojazdy` (tylko pojazdy), `przyczepy`, `tabor`, `pozycjaGarazu`, `gielda.oferty`. Ceny: `ekonomia.json` (`cenyPojazdow`, `cenyPrzyczep`, `sprzedaz.udzial`).
+
 Aktualna wersja zapisu: **4** (1.4a: sloty łańcuchów).
 
 **Testy:** `node tests/zapis.test.mjs` z katalogu głównego gry.

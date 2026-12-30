@@ -89,12 +89,12 @@ test('migracja v3 → v4: stary zapis dostaje sloty łańcuchów, reszta bez zmi
     delete stary.pojazdy.samurai.zamontowane.lancuchPrzod; delete stary.pojazdy.samurai.zamontowane.lancuchTyl;
     for (const [id, i] of Object.entries(stary.instancje)) if (/lancuch/.test(i.typId)) delete stary.instancje[id];
     stary.nastepneId = Object.keys(stary.instancje).length + 1;
-    const m = SG.migruj(stary); assert.ok(m.ok, m.blad); assert.equal(m.stan.wersja, 4);
+    const m = SG.migruj(stary); assert.ok(m.ok, m.blad); assert.equal(m.stan.wersja, SG.WERSJA_ZAPISU);
     assert.equal(Object.keys(m.stan.pojazdy.samurai.zamontowane).length, bylo);
     const id = m.stan.pojazdy.samurai.zamontowane.lancuchTyl; assert.equal(m.stan.instancje[id].typId, 'fabryczna:samurai:lancuchTyl'); assert.equal(m.stan.instancje[id].zamontowanaW, 'samurai');
     assert.equal(m.stan.pojazdy.samurai.zamontowane.silnik, stary.pojazdy.samurai.zamontowane.silnik);
     const mag = { tekst: null, getItem() { return this.tekst; }, setItem(k, v) { this.tekst = v; } };
-    assert.ok(SG.zapisz(m.stan, mag)); const w = SG.wczytaj(mag); assert.ok(w && w.wersja === 4);
+    assert.ok(SG.zapisz(m.stan, mag)); const w = SG.wczytaj(mag); assert.ok(w && w.wersja === SG.WERSJA_ZAPISU);
 });
 test('zerwijLancuch (1.4c): część znika bez zwrotu do magazynu, oś dostaje nowe „bez łańcucha”, druga oś nietknięta', () => {
     const s = s0(); assert.ok(mont(s, kupId(s, 'op155'), 'przod').ok); assert.ok(mont(s, kupId(s, 'op155'), 'tyl').ok);

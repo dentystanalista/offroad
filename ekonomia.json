@@ -22,6 +22,17 @@
     "UrsusC330": 8000,
     "samurai": 12000
   },
+  "cenyPrzyczep": {
+    "uwaga": "Cena przyczepy na giełdzie (monety). Przyczepa bez wpisu nie jest do kupienia. Klucz = nazwa folderu przyczepy (przyczepy/<id>/).",
+    "przyczepa_lekka_400": 1200,
+    "przyczepa_lekka_750": 2200,
+    "przyczepa_transportowa_1500": 4500,
+    "przyczepa_rolnicza_napedzana_3500": 6500
+  },
+  "sprzedaz": {
+    "uwaga": "Sprzedaż pojazdu lub przyczepy: udział ceny zakupu (0..1), który wraca do gracza. Model bez ceny zakupu (np. startowy Fiat 126p) nie może być sprzedany.",
+    "udzial": 0.5
+  },
   "ukonczenieTrasy": {
     "uwaga": "Bonus za PIERWSZE ukończenie trasy z metą (opisTerenu.dlugoscM): bonus + bonusZaKm * długość w km. Kolejne ukończenia dają tylko zwykłe premie za dystans. Wartości robocze.",
     "bonus": 200,
