@@ -25,6 +25,15 @@ Domyślnie wyłączona, więc fizyka auta bez zmian (test A/B na żywo względem
 - Przy starcie i po restarcie przyczepa jest ustawiana za autem i razem z nim spada na teren.
 - Nowy test `tests/fizyka/przyczepa-zaczep.test.mjs`: dla 3 pojazdów × dopuszczonych przyczep (na prawdziwych plikach pojazdów) zaczepy nie rozjeżdżają się (< 8 px), przyczepa jedzie za autem, nie wywraca się, brak NaN.
 
+## 1.5c-3 – zaczep: pełna macierz mas (naprawa rozbiegania z przyczepą rolniczą), powiększona przyczepa 1500
+
+A/B na żywo względem repo: 45/45 identycznych bit w bit (auto bez przyczepy bez zmian).
+
+- **Błąd:** Ursus z przyczepą rolniczą (6,8 jedn. masy, I = 20 240, dyszel 127 px) włączoną w locie po upadku rozbiegał się w klatkach 65–70 (siła zaczepu rzędu 10^7). Przyczyna: wzmocnienia zaczepu liczone z mas efektywnych tylko po przekątnej (osobno oś x i y), bez wyrazów pozadiagonalnych (siła w osi x obraca ciało i zmienia prędkość punktu w osi y). Przy ciężkiej przyczepie z długim dyszlem tryby drgań wychodziły szybsze niż ω = 8 i tracono stabilność przy 24 podkrokach.
+- **Naprawa:** `wzmocnieniaZaczepu` liczy teraz pełną zredukowaną macierz mas 2×2 w punkcie zaczepu (M_red = (M⁻¹ pojazdu + M⁻¹ przyczepy)⁻¹, K = ω²·M_red, C = 2ζω·M_red), co podkrok (ramiona zależą od kątów). Wszystkie tryby mają dokładnie ω = 8 i ζ = 0,8. `silaZaczepu` używa macierzy.
+- **Testy:** test algebry (M_red⁻¹·K = ω²·I) i regresja: Ursus, każda z 4 przyczep włączona w klatce 0 i 60 (w locie), 900 klatek bez rozbiegania. Dodatkowo skan ręczny: 3 pojazdy × dopuszczone przyczepy × 4 momenty włączenia × teren płaski i górski: bez rozbieżności.
+- **Przyczepa transportowa 1500 powiększona ×1,18** (grafika, środek masy, zaczep, obrys, środek ładunku; oś i opona bez zmian).
+
 ## 1.5c-2 – poprawki po pierwszej jeździe z przyczepą (dane i ogranicznik zaczepu)
 
 A/B na żywo względem repo: 45/45 identycznych bit w bit (auto bez przyczepy bez zmian).

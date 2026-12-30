@@ -203,22 +203,26 @@ export const wysokoscZaczepuPx = (punktY, promienKolaPx) => promienKolaPx - punk
 
 // ===== Fizyka przyczepy (1.5c, prototyp) – część czysta, bez zależności od main.js =====
 // Zaczep = sprężyna z tłumieniem między punktem zaczepu pojazdu i przyczepy (długość spoczynkowa 0). Dostrojona przez masy efektywne w punkcie zaczepu:
-// k = μ·ω², c = 2·ζ·μ·ω, gdzie μ = masa zredukowana obu ciał wzdłuż danej osi, ω [rad/klatkę], ζ bezwymiarowe. Wymaga 24 podkroków na klatkę (stabilny do ω = 16, rozbiega się od 24).
+// K = ω²·M_red, C = 2·ζ·ω·M_red (M_red = zredukowana macierz mas obu ciał w punkcie zaczepu), ω [rad/klatkę], ζ bezwymiarowe. Wymaga 24 podkroków na klatkę (stabilny do ω = 16, rozbiega się od 24).
 export const ZACZEP_OMEGA = 8;
 export const ZACZEP_ZETA = 0.8;
-// masa efektywna ciała (masa m, moment I) przy sile przyłożonej w punkcie o ramieniu `ramie` (prostopadłym do kierunku siły)
-export const masaEfektywna = (m, I, ramie) => 1 / (1 / m + ramie * ramie / I);
-// Wzmocnienia zaczepu: ramiona (rx, ry) punktu zaczepu względem środka masy każdego ciała. Zwraca { kx, cx, ky, cy }.
+// Odwrotność macierzy mas ciała (m, I) w punkcie o ramieniu (rx, ry) od środka masy (osie świata): [[1/m + ry²/I, −rx·ry/I], [−rx·ry/I, 1/m + rx²/I]].
+// Pełna macierz (z wyrazami pozadiagonalnymi), bo siła w jednej osi obraca ciało i zmienia prędkość punktu w drugiej osi; same przekątne dawały zaczep niestabilny dla ciężkich przyczep z długim dyszlem.
+export const odwrotnoscMasyPunktu = (m, I, rx, ry) => ({ a: 1 / m + ry * ry / I, b: -rx * ry / I, d: 1 / m + rx * rx / I });
+// Wzmocnienia zaczepu z pełnych macierzy: M_red = (M⁻¹_pojazd + M⁻¹_przyczepa)⁻¹, K = ω²·M_red, C = 2ζω·M_red, więc WSZYSTKIE tryby drgań zaczepu mają dokładnie ω i ζ.
+// pojazd, przyczepa = { m, I, rx, ry } (ramiona w osiach świata). Zwraca { kxx, kxy, kyy, cxx, cxy, cyy }. Wołane co podkrok (ramiona zależą od kątów).
 export function wzmocnieniaZaczepu(pojazd, przyczepa, omega = ZACZEP_OMEGA, zeta = ZACZEP_ZETA) {
-    const red = (a, b) => a * b / (a + b);
-    const mux = red(masaEfektywna(pojazd.m, pojazd.I, pojazd.ry), masaEfektywna(przyczepa.m, przyczepa.I, przyczepa.ry));   // siła w osi x: ramię = ry
-    const muy = red(masaEfektywna(pojazd.m, pojazd.I, pojazd.rx), masaEfektywna(przyczepa.m, przyczepa.I, przyczepa.rx));   // siła w osi y: ramię = rx
-    return { kx: mux * omega * omega, cx: 2 * zeta * mux * omega, ky: muy * omega * omega, cy: 2 * zeta * muy * omega };
+    const p = odwrotnoscMasyPunktu(pojazd.m, pojazd.I, pojazd.rx, pojazd.ry), t = odwrotnoscMasyPunktu(przyczepa.m, przyczepa.I, przyczepa.rx, przyczepa.ry);
+    const a = p.a + t.a, b = p.b + t.b, d = p.d + t.d, det = a * d - b * b;
+    const mxx = d / det, mxy = -b / det, myy = a / det;
+    const k = omega * omega, c = 2 * zeta * omega;
+    return { kxx: k * mxx, kxy: k * mxy, kyy: k * myy, cxx: c * mxx, cxy: c * mxy, cyy: c * myy };
 }
 // Siła zaczepu działająca NA PRZYCZEPĘ (na pojazd działa przeciwna). pc, pt = { x, y, vx, vy } punktów zaczepu w świecie. Wynik zapisywany do out = { fx, fy }.
 export function silaZaczepu(pc, pt, w, out) {
-    out.fx = -w.kx * (pt.x - pc.x) - w.cx * (pt.vx - pc.vx);
-    out.fy = -w.ky * (pt.y - pc.y) - w.cy * (pt.vy - pc.vy);
+    const dx = pt.x - pc.x, dy = pt.y - pc.y, dvx = pt.vx - pc.vx, dvy = pt.vy - pc.vy;
+    out.fx = -(w.kxx * dx + w.kxy * dy) - (w.cxx * dvx + w.cxy * dvy);
+    out.fy = -(w.kxy * dx + w.kyy * dy) - (w.cxy * dvx + w.cyy * dvy);
     return out;
 }
 // Parametry koła przyczepy z parametrów bazowych koła pojazdu (pBaza), geometrii opony (kola.js: geometria) i zawieszenia przyczepy.

@@ -1397,7 +1397,7 @@ function calkujCialo(c, Fx, Fy, M, masa, momentBezwladnosci, dt) {
 const PRZYCZEPA_ID = ['przyczepa_lekka_400', 'przyczepa_lekka_750', 'przyczepa_transportowa_1500', 'przyczepa_rolnicza_napedzana_3500'];
 const przyczepa = {
     aktywna: false, indeks: -1, dane: null, img: new Image(), komunikat: '',
-    cialo: { x: 0, y: 0, kat: 0, vx: 0, vy: 0, omega: 0 }, masa: 1, I: 1, smx: 0, smy: 0, hx: 0, hy: 0, wzm: null,
+    cialo: { x: 0, y: 0, kat: 0, vx: 0, vy: 0, omega: 0 }, masa: 1, I: 1, smx: 0, smy: 0, hx: 0, hy: 0,
     kola: [], kk: null, sila: { fx: 0, fy: 0 }, buforDane: {}
 };
 async function wczytajDanePrzyczepy(id) {
@@ -1419,8 +1419,6 @@ function ustawPrzyczepeZaAutem() {
     const geom = geometria(os.rozmiarOpony), spadek = os.y - T.smy;   // pionowa odległość mocowania zawieszenia (środek masy) -> oś
     const masaOsi = T.masa * (1 - d.zaczep.obciazeniePionoweProc / 100);
     const p = parametryKolaPrzyczepy(kola[0].pBaza, geom, d.zawieszenie, masaOsi, s.grawitacja, spadek, s.masa / 2);
-    T.wzm = wzmocnieniaZaczepu({ m: s.masa, I: s.momentBezwladnosci, rx: ho.zaczep.punkt.x - s.srodekCiezkosciX, ry: ho.zaczep.punkt.y },
-        { m: T.masa, I: T.I, rx: T.hx - T.smx, ry: T.hy - T.smy });
     // położenie: punkt zaczepu przyczepy w punkcie zaczepu auta (kąt 0)
     const hcx = auto.x + (ho.zaczep.punkt.x - s.srodekCiezkosciX), hcy = auto.y + ho.zaczep.punkt.y;
     const c = T.cialo; c.x = hcx - (T.hx - T.smx); c.y = hcy - (T.hy - T.smy); c.kat = 0; c.vx = auto.vx; c.vy = auto.vy; c.omega = 0;
@@ -1459,7 +1457,7 @@ function krokPrzyczepy(dt) {
     const rtx = rtx0 * cos - rty0 * sin, rty = rtx0 * sin + rty0 * cos;
     const pc = { x: auto.x + rcx, y: auto.y + rcy, vx: auto.vx - auto.omega * rcy, vy: auto.vy + auto.omega * rcx };
     const pt = { x: c.x + rtx, y: c.y + rty, vx: c.vx - c.omega * rty, vy: c.vy + c.omega * rtx };
-    const f = silaZaczepu(pc, pt, T.wzm, T.sila);
+    const f = silaZaczepu(pc, pt, wzmocnieniaZaczepu({ m: s.masa, I: s.momentBezwladnosci, rx: rcx, ry: rcy }, { m: T.masa, I: T.I, rx: rtx, ry: rty }), T.sila);
     kk.Fx += f.fx; kk.Fy += f.fy; kk.M += rtx * f.fy - rty * f.fx;
     przyczepaReakcja.Fx = -f.fx; przyczepaReakcja.Fy = -f.fy; przyczepaReakcja.M = -(rcx * f.fy - rcy * f.fx);
     // ogranicznik kąta zaczepu: dyszel opiera się o pojazd (poza limitem moment sprężysto-tłumiący na kącie względnym)
