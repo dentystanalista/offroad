@@ -779,10 +779,10 @@ function podgladRozkladuMasy(typ, aktywny, opcje, ctx) {
     if (!ctx || !ctx.stan || typ.slot !== 'silnik' || !typ.silnik || !opcje || !opcje.silnik) return null;
     const c = opcje.silnik(aktywny);
     if (!c || !c.komora || !c.rozkladMasy || !c.rozkladMasy.wlaczone) return null;
-    let fab = null;
-    for (const t of ctx.katalog.typy.values()) if (t.slot === 'silnik' && t.silnik && t.fabrycznaDla && t.fabrycznaDla.pojazd === aktywny) { fab = t; break; }
+    let fab = null; const modAkt = modelPojazdu(ctx.stan, aktywny);   // część fabryczna wg modelu, nie egzemplarza
+    for (const t of ctx.katalog.typy.values()) if (t.slot === 'silnik' && t.silnik && t.fabrycznaDla && t.fabrycznaDla.pojazd === modAkt) { fab = t; break; }
     if (!fab) return null;
-    const akt = (t) => (!t || !t.silnik || t.fabryczna || (t.fabrycznaDla && t.fabrycznaDla.pojazd === aktywny)) ? null
+    const akt = (t) => (!t || !t.silnik || t.fabryczna || (t.fabrycznaDla && t.fabrycznaDla.pojazd === modAkt)) ? null
         : { masa: t.silnik.masaKg / c.kgNaJednostke, x: (c.komora.polozenieXMm + t.silnik.srodekMasyXMm) / c.mmNaPx };
     const wejscie = { R: c.R, M: c.M, I: c.I, tylProc: c.rozkladMasy.tylProc, fab: { masa: fab.silnik.masaKg / c.kgNaJednostke, x: (c.komora.polozenieXMm + fab.silnik.srodekMasyXMm) / c.mmNaPx } };
     const przed = policzSrodekCiezkosci({ ...wejscie, akt: akt(typZamontowany(ctx.stan, ctx.katalog, aktywny, 'silnik')) });

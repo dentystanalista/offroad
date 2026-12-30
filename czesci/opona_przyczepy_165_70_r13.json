@@ -1,0 +1,27 @@
+{
+  "id": "opona_przyczepy_165_70_r13",
+  "kod": "TIR-PRZ-165-70-R13",
+  "slot": "opona",
+  "nazwa": "Opona 165/70 R13 (przyczepa)",
+  "klasa": "seria",
+  "cena": 90,
+  "zlom": 9,
+  "pasuje": [
+    "przyczepa_lekka_400",
+    "przyczepa_lekka_750",
+    "przyczepa_transportowa_1500"
+  ],
+  "opis": "Nieco większa opona do przyczep na felgach 13″.",
+  "rozmiar": {
+    "szerokoscMm": 165,
+    "profilProc": 70,
+    "felgaCale": 13
+  },
+  "masa": 6.5,
+  "bieznik": {
+    "styl": "seria"
+  },
+  "efekty": {
+    "wytrzymalosc": 1
+  }
+}

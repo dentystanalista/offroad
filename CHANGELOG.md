@@ -15,6 +15,18 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5e – gra holuje przyczepę z garażu; koło przyczepy z zamontowanych części
+
+Jazda samym pojazdem bez zmian (test A/B na żywo względem repo: 45/45 identycznych bit w bit).
+- **Sprzęgnięcie ze stanu gracza:** przy starcie próby (`restartGry` → `synchronizujPrzyczepe`) gra holuje przyczepę podpiętą (`sprzezonaZ`) do aktywnego egzemplarza pojazdu; brak danych albo zgodności = jazda bez przyczepy. **Shift+F6** zostaje trybem testowym (ignoruje garaż, etykieta „test”); po ostatniej przyczepie cyklu wraca przyczepa z garażu.
+- **Koło przyczepy z części** (`ustawPrzyczepeZaAutem`): opona zamontowana z rozmiarem nadaje promień, szerokość i grubość (oraz parametry z rodziny, jeśli część je ma), części dają mnożniki jak na osi pojazdu (przyczepność, opór toczenia, ciśnienie); resor i amortyzator mnożą sztywność i tłumienie (`parametryKolaPrzyczepy(..., montaz)`; długość sprężyny liczona już ze zmienioną sztywnością, więc przyczepa dalej stoi we właściwym miejscu). Bazą przyczepności jest fabryczna tylna oś pojazdu (bez jego zamontowanych opon) – wcześniej brane były parametry aktualnych kół pojazdu. Opona seryjna = geometria z rozmiaru w pliku przyczepy.
+- **Wygląd koła:** własne koło złożone: felga z `osie[0].felga` (nowe opcjonalne pole), domyślnie `felga_stalowa.png`, dla klasy rolniczej `felga_rolnicza_czerwona.png`, gdy plik istnieje (inaczej stalowa); felga i bieżnik zamontowanych części mają pierwszeństwo.
+- **Zabudowa kół przyczepy:** nowe opcjonalne pole `zabudowaKol` w `przyczepa.json` (format jak w pojazd.json). Gdy go nie ma: seryjny rozmiar, najmniejsza felga = seryjna, nadkole = seryjna średnica +8% i szerokość +30 mm (`domyslnaZabudowaKolPrzyczepy`). Garaż sprawdza zgodność opon i felg przyczepy (`kontekstKol` obsługuje przyczepy).
+- **Nowe części:** `resor_przyczepy_hd`, `amortyzator_przyczepy_gazowy`, `opona_przyczepy_165_70_r13` (dla przyczep lekkich i transportowej; przykłady do strojenia).
+- Poprawka: podgląd rozkładu masy po wymianie silnika porównuje część fabryczną z modelem pojazdu (nie z kluczem egzemplarza).
+- Testy: `tests/fizyka/przyczepa-garaz.test.mjs` (7).
+- Na razie brak zużycia części przyczepy i hamulców przyczepy. Dalej: 1.5f (ekrany Tabor, Giełda, Garaż, Sklep).
+
 ## 1.5d – tabor: egzemplarze, przyczepy w stanie gracza, sprzęganie, giełda i sprzedaż (rdzeń, bez nowego UI)
 
 Fizyka bez zmian (test A/B na żywo względem repo: 45/45 identycznych bit w bit). Zapis **v5** (migracja v4 → v5 automatyczna):

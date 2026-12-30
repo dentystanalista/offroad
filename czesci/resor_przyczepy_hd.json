@@ -1,0 +1,21 @@
+{
+  "id": "resor_przyczepy_hd",
+  "kod": "SPR-PRZ-HD",
+  "slot": "sprezynaTyl",
+  "nazwa": "Resor przyczepy wzmocniony",
+  "klasa": "hd",
+  "cena": 180,
+  "zlom": 25,
+  "pasuje": [
+    "przyczepa_lekka_400",
+    "przyczepa_lekka_750",
+    "przyczepa_transportowa_1500"
+  ],
+  "opis": "Sztywniejszy resor do przyczep jednoosiowych: mniej się kołysze z ładunkiem, ale gorzej tłumi drobne nierówności.",
+  "efekty": {
+    "wytrzymalosc": 1.2,
+    "parametry": {
+      "sztywnoscSprezyny": 1.2
+    }
+  }
+}

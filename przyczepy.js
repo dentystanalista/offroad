@@ -13,7 +13,7 @@
 //   srodekMasy {x, y} (pustej przyczepy), zaczep {typ, punkt, maxObciazeniePionoweKg, obciazeniePionoweProc}, osie [{x, y, rozmiarOpony, kolaPodwojne, opona}],
 //   zawieszenie {typ: "resorowana"|"sztywna", czestoscWlasnaHz? (tylko resorowana)}, hamulce {obecne, skutecznosc}, naped {typ, napedzaneOsie},
 //   obrys [{x, y}], przestrzenLadunkowa {...}, zaczepTyl (null), cena, zlom.
-import { sprawdzRozmiar, geometria } from './kola.js';
+import { sprawdzRozmiar, geometria, sprawdzZabudoweKol } from './kola.js';
 
 export const TYPY_ZACZEPU = Object.freeze(['kulowy', 'rolniczy']);
 export const KLASY_PRZYCZEP = Object.freeze(['lekka', 'transportowa', 'rolnicza']);
@@ -67,7 +67,7 @@ export function sprawdzHolowanie(h) {
 export function sprawdzPrzyczepe(p) {
     const bledy = [];
     if (!obiekt(p)) return { bledy: ['przyczepa: wymagany obiekt'], dane: null };
-    nieznane(p, ['id', 'nazwa', 'opis', 'klasa', 'masaWlasnaKg', 'dmcKg', 'grafika', 'srodekMasy', 'zaczep', 'osie', 'zawieszenie', 'hamulce', 'naped', 'obrys', 'przestrzenLadunkowa', 'zaczepTyl', 'cena', 'zlom'], 'przyczepa', bledy);
+    nieznane(p, ['id', 'nazwa', 'opis', 'klasa', 'masaWlasnaKg', 'dmcKg', 'grafika', 'srodekMasy', 'zaczep', 'osie', 'zawieszenie', 'hamulce', 'naped', 'obrys', 'przestrzenLadunkowa', 'zaczepTyl', 'cena', 'zlom', 'zabudowaKol'], 'przyczepa', bledy);
     if (!tekst(p.id) || !/^[A-Za-z0-9_\-]+$/.test(p.id)) bledy.push('id: niepusty tekst (litery, cyfry, _ i -; równy nazwie folderu)');
     if (!tekst(p.nazwa)) bledy.push('nazwa: niepusty tekst');
     if (p.opis !== undefined && typeof p.opis !== 'string') bledy.push('opis: tekst');
@@ -103,13 +103,14 @@ export function sprawdzPrzyczepe(p) {
     else p.osie.forEach((o, i) => {
         const n = `osie[${i}]`;
         if (!obiekt(o)) { bledy.push(`${n}: obiekt`); return; }
-        nieznane(o, ['x', 'y', 'rozmiarOpony', 'kolaPodwojne', 'opona'], n, bledy);
+        nieznane(o, ['x', 'y', 'rozmiarOpony', 'kolaPodwojne', 'opona', 'felga'], n, bledy);
+        if (o.felga !== undefined && !tekst(o.felga)) bledy.push(`${n}.felga: ścieżka do obrazka felgi (np. "czesci/grafiki/felga_stalowa.png") albo pominięte`);
         if (!liczba(o.x) || !liczba(o.y)) bledy.push(`${n}: x i y (px od środka geometrycznego) to liczby`);
         if (typeof o.kolaPodwojne !== 'boolean') bledy.push(`${n}.kolaPodwojne: true albo false`);
         if (o.opona !== 'seryjna') bledy.push(`${n}.opona: na razie tylko "seryjna" (opona o parametrach z rozmiaru)`);
         let geo = null;
         try { sprawdzRozmiar(o.rozmiarOpony, `${n}.rozmiarOpony`); if (!Number.isInteger(o.rozmiarOpony.felgaCale)) throw new Error(`${n}.rozmiarOpony.felgaCale: pełne cale (np. 15, nie 15,3)`); geo = geometria(o.rozmiarOpony); } catch (e) { bledy.push(e.message); }
-        if (geo && liczba(o.x) && liczba(o.y)) osie.push({ x: o.x, y: o.y, rozmiarOpony: { ...o.rozmiarOpony }, kolaPodwojne: o.kolaPodwojne, opona: o.opona, srednicaMm: geo.srednicaMm, promienPx: geo.promienKola });
+        if (geo && liczba(o.x) && liczba(o.y)) osie.push({ x: o.x, y: o.y, rozmiarOpony: { ...o.rozmiarOpony }, kolaPodwojne: o.kolaPodwojne, opona: o.opona, felga: tekst(o.felga) ? o.felga : null, srednicaMm: geo.srednicaMm, promienPx: geo.promienKola });
     });
     // zawieszenie
     let zawieszenie = null;
@@ -167,13 +168,25 @@ export function sprawdzPrzyczepe(p) {
         const nacisk = p.dmcKg * zaczep.obciazeniePionoweProc / 100;
         if (nacisk > zaczep.maxObciazeniePionoweKg + 1e-9) bledy.push(`zaczep: nacisk pionowy przy DMC (${nacisk} kg) przekracza maxObciazeniePionoweKg (${zaczep.maxObciazeniePionoweKg} kg)`);
     }
+    // zabudowa kół (limity nadkola dla opon i felg zamontowanych jako części): z pliku albo wygenerowana z seryjnego rozmiaru
+    let zabudowaKol = null;
+    if (osie.length) {
+        try { zabudowaKol = p.zabudowaKol !== undefined ? sprawdzZabudoweKol(p.zabudowaKol) : domyslnaZabudowaKolPrzyczepy(osie[0]); }
+        catch (e) { bledy.push('zabudowaKol: ' + e.message); }
+    }
     if (bledy.length) return { bledy, dane: null };
     return { bledy, dane: {
-        id: p.id, nazwa: p.nazwa, opis: p.opis || '', klasa: p.klasa, masaWlasnaKg: p.masaWlasnaKg, dmcKg: p.dmcKg, grafika, srodekMasy, zaczep, osie, zawieszenie, hamulce, naped, obrys, przestrzenLadunkowa: przestrzen,
+        zabudowaKol, id: p.id, nazwa: p.nazwa, opis: p.opis || '', klasa: p.klasa, masaWlasnaKg: p.masaWlasnaKg, dmcKg: p.dmcKg, grafika, srodekMasy, zaczep, osie, zawieszenie, hamulce, naped, obrys, przestrzenLadunkowa: przestrzen,
         cena: p.cena, zlom: p.zlom, naciskPionowyKg: p.dmcKg * zaczep.obciazeniePionoweProc / 100, ladownoscKg: p.dmcKg - p.masaWlasnaKg
     } };
 }
 
+// Domyślna zabudowa kół przyczepy jednoosiowej, gdy plik jej nie podaje: seryjny rozmiar na obu „osiach” (przyczepa ma jedną, tylną), najmniejsza felga = seryjna,
+// nadkole = seryjna średnica +8% i seryjna szerokość +30 mm (do strojenia w pliku: sekcja "zabudowaKol" jak w pojazd.json).
+export function domyslnaZabudowaKolPrzyczepy(os) {
+    const r = os.rozmiarOpony, g = geometria(r);
+    return sprawdzZabudoweKol({ seryjne: { przod: r, tyl: r }, felgaMinCale: r.felgaCale, nadkole: { maxSrednicaMm: Math.ceil(g.srednicaMm * 1.08), maxSzerokoscMm: r.szerokoscMm + 30 } });
+}
 // ===== Zgodność pojazd ↔ przyczepa =====
 // holowanie = dane z sprawdzHolowanie, przyczepa = dane z sprawdzPrzyczepe.
 // opcje: { masaPrzyczepyKg = DMC (przyczepa załadowana do DMC), masaPojazduKg (opcjonalnie: do ostrzeżenia o masie zestawu) }.
@@ -228,14 +241,14 @@ export function silaZaczepu(pc, pt, w, out) {
 // Parametry koła przyczepy z parametrów bazowych koła pojazdu (pBaza), geometrii opony (kola.js: geometria) i zawieszenia przyczepy.
 // masaKolaJ = masa przypadająca na to koło [jedn. masy gry], g = grawitacja, spadekMocowania = pionowa odległość od mocowania zawieszenia (środek masy) do osi [px].
 // Zwraca zamrożony obiekt p dla krokKola. Długość sprężyny dobrana tak, by przy statycznym obciążeniu oś była dokładnie w miejscu z danych (grafika zgodna).
-export function parametryKolaPrzyczepy(pBaza, geom, zawieszenie, masaKolaJ, g, spadekMocowania, masaOsiBazowejJ = masaKolaJ) {
+export function parametryKolaPrzyczepy(pBaza, geom, zawieszenie, masaKolaJ, g, spadekMocowania, masaOsiBazowejJ = masaKolaJ, montaz = {}) {   // montaz: { sprezyna, tlumik } = mnożniki zamontowanych części (1.5e)
     const f = masaKolaJ / masaOsiBazowejJ;   // odbojnik, felga i tłumienie opony skalują się z masą na oś (parametry bazowe są dobrane do osi pojazdu)
     const kOpony = pBaza.cisnienieOpony * geom.szerokoscOpony * pBaza.wspSztywnosciOpony;
     const F = masaKolaJ * g;
     let k, skok, zeta;
-    if (zawieszenie.typ === 'sztywna') { k = F / 0.3; skok = SZTYWNA_JAK_C330.skokSprezyny; zeta = 0.28; }
-    else { const w = 2 * Math.PI * zawieszenie.czestoscWlasnaHz / 60; k = masaKolaJ * w * w; skok = Math.max(3, 2 * F / k); zeta = TLUMIENIE_RESORU_DOMYSLNE; }
-    const c = 2 * zeta * Math.sqrt(k * masaKolaJ);
+    if (zawieszenie.typ === 'sztywna') { k = F / 0.3 * (montaz.sprezyna || 1); skok = SZTYWNA_JAK_C330.skokSprezyny; zeta = 0.28; }
+    else { const w = 2 * Math.PI * zawieszenie.czestoscWlasnaHz / 60; k = masaKolaJ * w * w * (montaz.sprezyna || 1); skok = Math.max(3, 2 * F / k); zeta = TLUMIENIE_RESORU_DOMYSLNE; }
+    const c = 2 * zeta * Math.sqrt(k * masaKolaJ) * (montaz.tlumik || 1);
     const sc = F / k, delta = F / kOpony;
     return Object.freeze({ ...pBaza,
         promienKola: geom.promienKola, promienOdniesienia: geom.promienKola, szerokoscOpony: geom.szerokoscOpony, grubloscOpony: geom.grubloscOpony,

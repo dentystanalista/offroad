@@ -1,0 +1,21 @@
+{
+  "id": "amortyzator_przyczepy_gazowy",
+  "kod": "AMO-PRZ-GAZ",
+  "slot": "amortyzatorTyl",
+  "nazwa": "Amortyzator przyczepy gazowy",
+  "klasa": "hd",
+  "cena": 150,
+  "zlom": 20,
+  "pasuje": [
+    "przyczepa_lekka_400",
+    "przyczepa_lekka_750",
+    "przyczepa_transportowa_1500"
+  ],
+  "opis": "Mocniej tłumi odbicia przyczepy; przyczepa szybciej się uspokaja po skoku.",
+  "efekty": {
+    "wytrzymalosc": 1.25,
+    "parametry": {
+      "tlumienieAmortyzatora": 1.35
+    }
+  }
+}

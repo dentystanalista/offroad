@@ -407,6 +407,11 @@ function ladujPaliwo(rodzajZCzesci) {
 }
 // Dla stanGracza.js (zgodność opon z pojazdem): dane zabudowy kół aktywnego pojazdu i średnica felgi na osiach (do czasu części-felg = felgi seryjne).
 function kontekstKol(pojazdId) {
+    const wp = stan.pojazdy[pojazdId];
+    if (wp && wp.rodzaj === 'przyczepa') {   // przyczepa: limity z jej danych (zabudowaKol z pliku albo wygenerowane z seryjnego rozmiaru); felga seryjna = felga seryjnej opony
+        const d = daneModeli.przyczepy[wp.modelId]; if (!d || !d.zabudowaKol) return null;
+        const f = d.osie[0].rozmiarOpony.felgaCale; return { zabudowaKol: d.zabudowaKol, felgaCale: { przod: f, tyl: f } };
+    }
     if (pojazdId !== aktualnyPojazd.instancja || !zabudowaKolAkt) return null;
     const s = zabudowaKolAkt.seryjne;
     return { zabudowaKol: zabudowaKolAkt, felgaCale: s ? { przod: s.przod.felgaCale, tyl: s.tyl.felgaCale } : null };
@@ -803,7 +808,9 @@ window.addEventListener('gra:wybierz-pojazd', async (e) => {
 // przed: zużycie z modelu do stanu (garaż pokazuje aktualne zdrowie części); po: przeliczenie modelu po montażu lub zmianie pojazdu.
 // TABOR (1.5d): dane modeli potrzebne stanowi gracza (zgodność zaczepów, sloty przyczep, nazwy do giełdy). Ładowanie tolerancyjne: model, którego pliku nie ma
 // albo jest błędny, jest pomijany (w konsoli ostrzeżenie), gra rusza bez niego (przyczepy bez danych nie da się kupić ani podpiąć).
-const daneModeli = { przyczepy: {}, holowanie: {} };
+const daneModeli = { przyczepy: {}, holowanie: {}, felgi: {} };   // felgi[idPrzyczepy] = obrazek felgi, który istnieje (osie[0].felga, domyślnie stalowa; rolnicza: czerwona, gdy plik jest)
+const FELGA_DOMYSLNA = 'czesci/grafiki/felga_stalowa.png', FELGA_ROLNICZA = 'czesci/grafiki/felga_rolnicza_czerwona.png';
+async function plikIstnieje(url) { try { return (await fetch(url, { method: 'HEAD' })).ok; } catch { return false; } }
 async function wczytajDaneTaboru() {
     let idPrzyczep = [];
     try { const r = await fetch(new URL('./przyczepy/katalog.json', import.meta.url)); if (r.ok) { const k = await r.json(); if (Array.isArray(k.przyczepy)) idPrzyczep = k.przyczepy.filter((x) => typeof x === 'string' && /^[\w-]+$/.test(x)); } }
@@ -816,7 +823,11 @@ async function wczytajDaneTaboru() {
             const h = sprawdzHolowanie(j.holowanie); if (h.bledy.length) console.warn(`Holowanie ${m}:`, h.bledy.join('; ')); else daneModeli.holowanie[m] = h.dane;
         }),
         ...idPrzyczep.map(async (id) => {
-            try { const d = await wczytajDanePrzyczepy(id); daneModeli.przyczepy[id] = d; nazwyPojazdow[id] = d.nazwa; }
+            try {
+                const d = await wczytajDanePrzyczepy(id); daneModeli.przyczepy[id] = d; nazwyPojazdow[id] = d.nazwa;
+                const chciana = d.osie[0].felga || (d.klasa === 'rolnicza' ? FELGA_ROLNICZA : FELGA_DOMYSLNA);
+                daneModeli.felgi[id] = (await plikIstnieje(chciana)) ? chciana : FELGA_DOMYSLNA;
+            }
             catch (err) { console.warn('Przyczepa pominięta:', id, err.message); }
         })
     ]);
@@ -915,7 +926,7 @@ function restartGry() {
         k.x = auto.x + (k.strona * statystykiAuta.rozstawKol - statystykiAuta.srodekCiezkosciX);
         k.y = auto.y + k.p.dlugoscSprezyny;
     });
-    if (przyczepa.aktywna) ustawPrzyczepeZaAutem();
+    synchronizujPrzyczepe();   // 1.5e: przyczepa podpięta w garażu do tego pojazdu (albo ręczna z Shift+F6)
     tablicaMonet = [];
     ostatniWygenerowanyX = 0;
     monetyPrzejazdu = 0;
@@ -1432,7 +1443,7 @@ function calkujCialo(c, Fx, Fy, M, masa, momentBezwladnosci, dt) {
 // Wyłączona (domyślnie) nie zmienia nic w fizyce auta.
 const PRZYCZEPA_ID = ['przyczepa_lekka_400', 'przyczepa_lekka_750', 'przyczepa_transportowa_1500', 'przyczepa_rolnicza_napedzana_3500'];
 const przyczepa = {
-    aktywna: false, indeks: -1, dane: null, img: new Image(), komunikat: '',
+    aktywna: false, reczna: false, instancja: null, wyglad: null, indeks: -1, dane: null, img: new Image(), komunikat: '',   // reczna = tryb testowy Shift+F6 (ignoruje garaż); instancja = klucz przyczepy w stanie gracza
     cialo: { x: 0, y: 0, kat: 0, vx: 0, vy: 0, omega: 0 }, masa: 1, I: 1, smx: 0, smy: 0, hx: 0, hy: 0,
     kola: [], kk: null, sila: { fx: 0, fy: 0 }, buforDane: {}
 };
@@ -1452,9 +1463,22 @@ function ustawPrzyczepeZaAutem() {
     T.smx = d.srodekMasy.x; T.smy = d.srodekMasy.y; T.hx = d.zaczep.punkt.x; T.hy = d.zaczep.punkt.y;
     const xs = d.obrys.map((q) => q.x), ys = d.obrys.map((q) => q.y), dl = Math.max(...xs) - Math.min(...xs), wy = Math.max(...ys) - Math.min(...ys);
     T.I = T.masa * (dl * dl + wy * wy) / 12;
-    const geom = geometria(os.rozmiarOpony), spadek = os.y - T.smy;   // pionowa odległość mocowania zawieszenia (środek masy) -> oś
+    const spadek = os.y - T.smy;   // pionowa odległość mocowania zawieszenia (środek masy) -> oś
     const masaOsi = T.masa * (1 - d.zaczep.obciazeniePionoweProc / 100);
-    const p = parametryKolaPrzyczepy(kola[0].pBaza, geom, d.zawieszenie, masaOsi, s.grawitacja, spadek, s.masa / 2);
+    // koło z ZAMONTOWANYCH CZĘŚCI przyczepy (1.5e): opona z rozmiarem nadaje geometrię i parametry bezwzględne, części dają mnożniki (jak na osi pojazdu);
+    // seryjna opona (bez parametrów w części) = geometria z rozmiaru w pliku przyczepy. Podstawa przyczepności/oporu = fabryczna tylna oś pojazdu (bez jego zamontowanych opon).
+    const ef = T.instancja ? SG.efekty(stan, katalogCzesci, T.instancja) : null;
+    const prc = (slot, nazwa) => { const v = ef && ef.parametry[slot] && ef.parametry[slot][nazwa]; return Number.isFinite(v) && v > 0 ? v : 1; };
+    const abs = ef && ef.opony.oponaTyl;
+    let pB = { ...zbudujParametryOsi('tyl', true) };
+    pB.przyczepnosc *= prc('oponaTyl', 'przyczepnosc'); pB.przyczepnoscSlizgowa *= prc('oponaTyl', 'przyczepnoscSlizgowa'); pB.cisnienieOpony *= prc('oponaTyl', 'cisnienieOpony'); pB.oporToczeniaOpony *= prc('oponaTyl', 'oporToczeniaOpony');
+    if (abs) for (const k of PARAMETRY_OPONY) if (abs[k] !== undefined) pB[k] = abs[k];
+    const geom = abs ? { promienKola: abs.promienKola, szerokoscOpony: abs.szerokoscOpony, grubloscOpony: abs.grubloscOpony } : geometria(os.rozmiarOpony);
+    let p = parametryKolaPrzyczepy(Object.freeze(pB), geom, d.zawieszenie, masaOsi, s.grawitacja, spadek, s.masa / 2, { sprezyna: prc('sprezynaTyl', 'sztywnoscSprezyny'), tlumik: prc('amortyzatorTyl', 'tlumienieAmortyzatora') });
+    if (abs && abs.momentBezwladnosciKola !== undefined) p = Object.freeze({ ...p, momentBezwladnosciKola: abs.momentBezwladnosciKola });
+    // wygląd koła: felga z pliku przyczepy (albo z zamontowanej części), opona z bieżnikiem zamontowanej opony
+    const wk = ef && ef.kola.tyl, felgaPlik = (wk && wk.felgaGrafika) || daneModeli.felgi[d.id] || FELGA_DOMYSLNA;
+    T.wyglad = { bieznik: (wk && wk.bieznik) || { styl: 'seria', grafika: null }, felga: { grafika: felgaPlik }, felgaCale: (wk && wk.felgaCale) || os.rozmiarOpony.felgaCale };
     // położenie: punkt zaczepu przyczepy w punkcie zaczepu auta (kąt 0)
     const hcx = auto.x + (ho.zaczep.punkt.x - s.srodekCiezkosciX), hcy = auto.y + ho.zaczep.punkt.y;
     const c = T.cialo; c.x = hcx - (T.hx - T.smx); c.y = hcy - (T.hy - T.smy); c.kat = 0; c.vx = auto.vx; c.vy = auto.vy; c.omega = 0;
@@ -1470,12 +1494,23 @@ async function przelaczPrzyczepe() {
         try {
             const d = await wczytajDanePrzyczepy(PRZYCZEPA_ID[T.indeks]);
             const z = czyMoznaHolowac(opisPojazduAkt.holowanie, d);
-            if (z.ok) { T.dane = d; T.aktywna = true; T.komunikat = d.nazwa; ustawPrzyczepeZaAutem(); return; }
+            if (z.ok) { T.dane = d; T.aktywna = true; T.reczna = true; T.instancja = null; T.komunikat = d.nazwa; ustawPrzyczepeZaAutem(); return; }
             console.warn('Przyczepa ' + d.id + ' nie pasuje: ' + z.powody.join('; '));
         } catch (e) { console.warn('Przyczepa: ' + e.message); }
         T.indeks++;
     }
-    T.aktywna = false; T.indeks = -1; T.dane = null; T.komunikat = '';
+    T.aktywna = false; T.indeks = -1; T.dane = null; T.komunikat = ''; T.reczna = false; T.instancja = null;
+    synchronizujPrzyczepe(); if (T.aktywna) T.komunikat += ' (z garażu)';   // koniec cyklu testowego: wraca przyczepa podpięta w garażu (jeśli jest)
+}
+// Przyczepa z GARAŻU (1.5e): jeśli do aktywnego pojazdu jest podpięta przyczepa (stan gracza), gra ją holuje. Tryb ręczny (Shift+F6) ma pierwszeństwo.
+// Dane przyczep i zaczepów są wczytane przy starcie (wczytajDaneTaboru), więc to wywołanie jest synchroniczne; brak danych/zgodności = jazda bez przyczepy.
+function synchronizujPrzyczepe() {
+    const T = przyczepa;
+    if (T.reczna) { if (T.aktywna) ustawPrzyczepeZaAutem(); return; }
+    const id = SG.przyczepaPojazdu(stan, aktualnyPojazd.instancja), wp = id && stan.pojazdy[id], d = wp && daneModeli.przyczepy[wp.modelId];
+    const zgodna = d && opisPojazduAkt.holowanie && czyMoznaHolowac(opisPojazduAkt.holowanie, d).ok;
+    if (!zgodna) { T.aktywna = false; T.dane = null; T.instancja = null; T.komunikat = ''; return; }
+    T.dane = d; T.instancja = id; T.aktywna = true; T.komunikat = d.nazwa; ustawPrzyczepeZaAutem();
 }
 // Krok przyczepy w podkroku dt: siły na przyczepę (koło, ciężar, opór, zaczep), całkowanie, reakcja zaczepu dopisana do sił auta (Fx, Fy, M).
 const przyczepaReakcja = { Fx: 0, Fy: 0, M: 0 };
@@ -1509,11 +1544,11 @@ function rysujPrzyczepe() {
     if (T.img.complete && T.img.naturalWidth) ctx.drawImage(T.img, -T.smx - g.szerokosc / 2 + g.przesuniecieX, -T.smy - g.wysokosc + g.przesuniecieY, g.szerokosc, g.wysokosc);
     else { ctx.fillStyle = '#8395a7'; ctx.fillRect(-T.smx - g.szerokosc / 2, -T.smy - g.wysokosc, g.szerokosc, g.wysokosc); }
     ctx.restore();
-    for (const k of T.kola) rysujKolo(ctx, AUTO_EKRAN_X + (k.x - auto.x), k.y, k.obrot, k, k.p.promienKola, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, null);
+    for (const k of T.kola) rysujKolo(ctx, AUTO_EKRAN_X + (k.x - auto.x), k.y, k.obrot, k, k.p.promienKola, POWIEKSZENIE_UGIECIA_OPONY, pokazStyk, imgKolo, T.wyglad);
 }
 function rysujEtykietePrzyczepy() {
-    if (!przyczepa.aktywna) return;
-    ctx.save(); ctx.font = '12px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('PRZYCZEPA (prototyp, Shift+F6): ' + przyczepa.komunikat, 10, canvas.height - 10); ctx.restore();
+    if (!przyczepa.aktywna || !przyczepa.reczna) return;   // etykieta tylko w trybie testowym
+    ctx.save(); ctx.font = '12px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('PRZYCZEPA (test, Shift+F6, bez garażu): ' + przyczepa.komunikat, 10, canvas.height - 10); ctx.restore();
 }
 
 function krokFizyki(dt) {
