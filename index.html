@@ -339,6 +339,7 @@
             <div id="pojazdy-saldo" class="pojazdy-saldo"></div>
             <div id="komunikat-pojazdu"></div>
             <div class="tabor-dol">
+                <button id="btn-tabor-garaz" type="button">Garaż</button>
                 <button id="btn-tabor-gielda" type="button">Giełda</button>
                 <button id="btn-wrot-z-pojazdow" type="button">Wstecz</button>
             </div>
@@ -375,157 +376,88 @@
 
     <!-- GARAŻ -->
 
-    <div id="menu-garazu" class="nakladka ukryte">
-
-        <div class="szyld-ekranu">
-
-            <span class="szyld-nadtytul">STANOWISKO OBSŁUGI</span>
-
-            <span class="szyld-tytul">Garaż</span>
-
-            <span class="szyld-podtytul">Przegląd stanu i przygotowanie pojazdu</span>
-
-        </div>
-
-
-
-        <div class="panel-garazu">
-
-            <div class="garaz-siatka">
-
-                <div class="garaz-kolumna">
-
-                    <div class="garaz-sekcja-tytul">Statystyki zużycia</div>
-
-                    <div id="garaz-lista-zuzycia" class="garaz-lista-zuzycia">
-
-                        <div class="garaz-opis-czesci">Ładowanie…</div>
-
-                    </div>
-
+    <div id="menu-garazu" class="nakladka ukryte garaz-uklad-a">
+        <div class="panel-garazu garaz-a">
+            <div class="garaz-a-lewa">
+                <div class="garaz-sekcja-tytul">Statystyki zużycia</div>
+                <div id="garaz-lista-zuzycia" class="garaz-lista-zuzycia">
+                    <div class="garaz-opis-czesci">Ładowanie…</div>
                 </div>
-
-
-
-                <div class="garaz-kolumna">
-
-                    <div class="garaz-sekcja-tytul">Pojazd</div>
-
-                    <div id="garaz-podglad-auta" class="garaz-podglad-auta">
-
-                        <div class="garaz-placeholder-etykieta">Ładowanie…</div>
-
-                        <div id="garaz-aktywny-pojazd-nazwa" class="garaz-nazwa-aktywnego-auta"></div>
-
-                    </div>
-
-                    <div class="garaz-zmien-pojazd">
-
-                        <button id="btn-garaz-poprzedni-pojazd" type="button" aria-label="Poprzednia pozycja">&lt;</button>
-
-                        <div class="garaz-zmien-etykieta">Zmień pozycję</div>
-
-                        <button id="btn-garaz-nastepny-pojazd" type="button" aria-label="Następna pozycja">&gt;</button>
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="garaz-kolumna">
-
-                    <div class="garaz-sekcja-tytul">Dostępne części</div>
-
-                    <div id="garaz-filtr-grup" class="garaz-filtr-grup"></div>
-
-                    <div id="garaz-siatka-czesci" class="garaz-siatka-czesci">
-
-                        <div class="garaz-opis-czesci">Ładowanie…</div>
-
-                    </div>
-
-                    <div id="garaz-wybor-osi" class="garaz-wybor-osi ukryte">
-
-                        <span class="garaz-wybor-osi-etykieta">Oś montażu:</span>
-
-                        <div class="garaz-wybor-osi-przyciski">
-
-                            <button id="btn-garaz-os-przod" type="button" class="garaz-btn-os" data-os="przod">Przód</button>
-
-                            <button id="btn-garaz-os-tyl" type="button" class="garaz-btn-os" data-os="tyl">Tył</button>
-
-                        </div>
-
-                    </div>
-
-                    <div id="garaz-komplet-kolo" class="garaz-komplet-kolo ukryte">
-
-                        <div id="garaz-komplet-tekst" class="garaz-komplet-tekst"></div>
-
-                        <div id="garaz-lista-partnerow" class="garaz-lista-partnerow"></div>
-
-                    </div>
-
-                    <div class="garaz-akcje-czesci">
-
-                        <button id="btn-garaz-zamontuj" type="button" disabled>Zamontuj</button>
-
-                        <button id="btn-garaz-wyrzuc" type="button" disabled>Złomuj</button>
-
-                    </div>
-
-                    <div id="garaz-potwierdzenie-zlom" class="garaz-potwierdzenie ukryte">
-
-                        <span id="garaz-potwierdzenie-tekst">Zezłomować?</span>
-
-                        <div class="garaz-potwierdzenie-przyciski">
-
-                            <button id="btn-garaz-zlom-tak" type="button">Tak</button>
-
-                            <button id="btn-garaz-zlom-nie" type="button">Nie</button>
-
-                        </div>
-
-                    </div>
-
-                    <div id="garaz-naprawa" class="garaz-naprawa ukryte">
-
-                        <span id="garaz-naprawa-tekst">Silnik zatarty!</span>
-
-                        <button id="btn-garaz-napraw" type="button">Druciarska naprawa</button>
-
-                    </div>
-
-                    <div id="garaz-komunikat" class="garaz-komunikat"></div>
-
-                    <div id="garaz-opis-czesci" class="garaz-opis-czesci">
-
-                        Ładowanie…
-
-                    </div>
-
-                </div>
-
             </div>
-
-
-
-            <div class="garaz-stopka">
-
-                <button id="btn-garaz-sklep" type="button">Sklep</button>
-
-                <button id="btn-garaz-stacja" type="button">Stacja paliw</button>
-
-                <button id="btn-garaz-powrot" type="button">Powrót</button>
-
+            <div class="garaz-a-prawa">
+                <div class="garaz-a-naglowek">
+                    <div class="garaz-a-tytul">
+                        <span class="szyld-nadtytul">STANOWISKO OBSŁUGI</span>
+                        <span class="szyld-tytul">Garaż</span>
+                    </div>
+                    <div class="garaz-a-badge-wiersz">
+                        <span class="garaz-badge"><span class="garaz-badge-et">Budżet</span><span id="garaz-badge-budzet" class="garaz-badge-wart">—</span></span>
+                        <span class="garaz-badge"><span class="garaz-badge-et">Stanowisko</span><span id="garaz-badge-stanowisko" class="garaz-badge-wart">—</span></span>
+                    </div>
+                </div>
+                <div class="garaz-a-roboczy">
+                    <div class="garaz-a-srodek">
+                        <div id="garaz-podglad-auta" class="garaz-podglad-auta">
+                            <div class="garaz-placeholder-etykieta">Ładowanie…</div>
+                            <div id="garaz-aktywny-pojazd-nazwa" class="garaz-nazwa-aktywnego-auta"></div>
+                        </div>
+                        <div class="garaz-zmien-pojazd">
+                            <button id="btn-garaz-poprzedni-pojazd" type="button" aria-label="Poprzednia pozycja">&lt;</button>
+                            <div class="garaz-zmien-etykieta">Zmień pozycję</div>
+                            <button id="btn-garaz-nastepny-pojazd" type="button" aria-label="Następna pozycja">&gt;</button>
+                        </div>
+                        <div id="garaz-parametry" class="garaz-parametry"></div>
+                        <div class="garaz-sekcja-tytul">Inspekcja części</div>
+                        <div id="garaz-porownanie" class="garaz-porownanie"></div>
+                        <div id="garaz-opis-czesci" class="garaz-opis-czesci">
+                            Ładowanie…
+                        </div>
+                    </div>
+                    <div class="garaz-a-czesci">
+                        <div class="garaz-sekcja-tytul">Dostępne części</div>
+                        <div id="garaz-filtr-grup" class="garaz-filtr-grup"></div>
+                        <button id="btn-garaz-tylko-slot" type="button" class="garaz-przelacznik" disabled>Tylko do wybranego slotu (kliknij slot po lewej)</button>
+                        <div id="garaz-siatka-czesci" class="garaz-siatka-czesci">
+                            <div class="garaz-opis-czesci">Ładowanie…</div>
+                        </div>
+                        <div id="garaz-wybor-osi" class="garaz-wybor-osi ukryte">
+                            <span class="garaz-wybor-osi-etykieta">Oś montażu:</span>
+                            <div class="garaz-wybor-osi-przyciski">
+                                <button id="btn-garaz-os-przod" type="button" class="garaz-btn-os" data-os="przod">Przód</button>
+                                <button id="btn-garaz-os-tyl" type="button" class="garaz-btn-os" data-os="tyl">Tył</button>
+                            </div>
+                        </div>
+                        <div id="garaz-komplet-kolo" class="garaz-komplet-kolo ukryte">
+                            <div id="garaz-komplet-tekst" class="garaz-komplet-tekst"></div>
+                            <div id="garaz-lista-partnerow" class="garaz-lista-partnerow"></div>
+                        </div>
+                        <div class="garaz-akcje-czesci">
+                            <button id="btn-garaz-zamontuj" type="button" disabled>Zamontuj</button>
+                            <button id="btn-garaz-wyrzuc" type="button" class="garaz-btn-drugorzedny" disabled>Złomuj</button>
+                        </div>
+                        <div id="garaz-potwierdzenie-zlom" class="garaz-potwierdzenie ukryte">
+                            <span id="garaz-potwierdzenie-tekst">Zezłomować?</span>
+                            <div class="garaz-potwierdzenie-przyciski">
+                                <button id="btn-garaz-zlom-tak" type="button">Tak</button>
+                                <button id="btn-garaz-zlom-nie" type="button">Nie</button>
+                            </div>
+                        </div>
+                        <div id="garaz-naprawa" class="garaz-naprawa ukryte">
+                            <span id="garaz-naprawa-tekst">Silnik zatarty!</span>
+                            <button id="btn-garaz-napraw" type="button">Druciarska naprawa</button>
+                        </div>
+                        <div id="garaz-komunikat" class="garaz-komunikat"></div>
+                    </div>
+                </div>
+                <div class="garaz-stopka garaz-stopka-4">
+                    <button id="btn-garaz-sklep" type="button">Sklep</button>
+                    <button id="btn-garaz-stacja" type="button">Stacja paliw</button>
+                    <button id="btn-garaz-tabor" type="button">Tabor</button>
+                    <button id="btn-garaz-powrot" type="button">Powrót</button>
+                </div>
             </div>
-
         </div>
-
     </div>
-
-
 
     <!-- STACJA PALIW -->
 
@@ -619,85 +551,53 @@
 
     <!-- SKLEP Z CZĘŚCIAMI -->
 
-    <div id="menu-sklepu" class="nakladka ukryte">
-
-        <div class="szyld-ekranu">
-
+    <div id="menu-sklepu" class="nakladka ukryte sklep-uklad">
+        <div class="szyld-ekranu szyld-zwarty">
             <span class="szyld-nadtytul">ZAPLECZE TECHNICZNE // CZĘŚCI ZAMIENNE</span>
-
             <span class="szyld-tytul">Sklep</span>
-
         </div>
-
-
-
         <div class="panel-sklepu">
-
             <div class="sklep-gorny-pasek">
-
                 <div id="sklep-kategorie" class="sklep-kategorie"></div>
-
                 <div class="sklep-saldo-box">
-
                     <span>Budżet:</span>
-
                     <span id="sklep-saldo-kwota" class="sklep-saldo-kwota">—</span>
-
                 </div>
-
             </div>
-
-
-
+            <div class="sklep-filtry-2">
+                <div id="sklep-filtr-klasy" class="sklep-filtr-klasy"></div>
+                <button id="btn-sklep-tylko-pasujace" type="button" class="garaz-przelacznik aktywna">Tylko do wybranego auta</button>
+                <select id="sklep-sortuj" aria-label="Sortowanie">
+                    <option value="nazwa">Nazwa</option>
+                    <option value="cena-asc">Cena ↑</option>
+                    <option value="cena-desc">Cena ↓</option>
+                    <option value="klasa">Klasa</option>
+                </select>
+                <input id="sklep-szukaj" type="search" placeholder="Szukaj: nazwa lub kod" autocomplete="off">
+            </div>
             <div class="sklep-siatka-glowna">
-
                 <div id="sklep-katalog" class="sklep-katalog">
-
                     <div class="sklep-szczegoly-opis">Ładowanie…</div>
-
                 </div>
-
-
-
                 <div class="sklep-panel-szczegolow">
-
                     <div id="sklep-szczegoly-podglad" class="sklep-szczegoly-podglad">
-
                         <span id="sklep-szczegoly-kod">CZĘŚĆ</span>
-
                         <span id="sklep-szczegoly-podglad-et" style="font-size: 10px; opacity: 0.7;">Grafika części</span>
-
                     </div>
-
                     <div id="sklep-szczegoly-nazwa" class="sklep-szczegoly-nazwa">Ładowanie…</div>
-
                     <div id="sklep-szczegoly-opis" class="sklep-szczegoly-opis"></div>
-
                     <div id="sklep-szczegoly-parametry" class="sklep-szczegoly-parametry"></div>
-
                     <div id="sklep-komunikat" class="sklep-komunikat"></div>
-
                     <button id="btn-sklep-kup" type="button" disabled>Kup</button>
-
                 </div>
-
             </div>
-
-
-
-            <div class="sklep-stopka">
-
+            <div class="sklep-stopka sklep-stopka-3">
                 <button id="btn-sklep-garaz" type="button">Przejdź do garażu</button>
-
+                <button id="btn-sklep-tabor" type="button">Tabor</button>
                 <button id="btn-wrot-ze-sklepu" type="button">Powrót do menu</button>
-
             </div>
-
         </div>
-
     </div>
-
-
 
     <!-- INSTRUKCJA I WYKAZ KLAWISZY -->
 
@@ -1018,6 +918,7 @@
     document.getElementById('btn-wybor-auta').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('pojazdow'); });
     document.getElementById('btn-gielda').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('gielda'); });
     document.getElementById('btn-tabor-gielda').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('gielda'); });
+    document.getElementById('btn-tabor-garaz').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('garazu'); });
 
     document.getElementById('btn-wrot-z-pojazdow').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('glowne'); });
 

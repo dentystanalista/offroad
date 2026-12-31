@@ -2,6 +2,11 @@ let migawka = null;
 let aktywnaGrupa = 'wszystkie';
 let wybranyId = null;
 let ostatniWynik = null;
+let aktywnaKlasa = 'wszystkie';   // 1.5h: filtry poziomu 2
+let tylkoPasujace = true;
+let sortowanie = 'nazwa';
+let szukaj = '';
+const KOLEJNOSC_KLAS = { seria: 0, sport: 1, hd: 2 };
 
 const ETYKIETY_KLASY = {
     seria: 'Seria',
@@ -152,6 +157,22 @@ function renderujKategorie() {
     }
 }
 
+function renderujFiltrKlasy() {
+    const el = document.getElementById('sklep-filtr-klasy');
+    if (!el) return;
+    el.innerHTML = '';
+    const klasy = [...new Set((Array.isArray(migawka?.sklep) ? migawka.sklep : []).map((c) => c.klasa || 'seria'))]
+        .sort((a, b) => (KOLEJNOSC_KLAS[a] ?? 9) - (KOLEJNOSC_KLAS[b] ?? 9));
+    for (const k of ['wszystkie', ...klasy]) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-sklep-kat btn-sklep-klasa' + (aktywnaKlasa === k ? ' aktywna' : '');
+        btn.textContent = k === 'wszystkie' ? 'Każda klasa' : (ETYKIETY_KLASY[k] || k);
+        btn.addEventListener('click', (e) => { e.currentTarget.blur(); aktywnaKlasa = k; renderuj(); });
+        el.appendChild(btn);
+    }
+}
+
 function renderujKatalog(aktywnyPojazd) {
     const katalogEl = document.getElementById('sklep-katalog');
     if (!katalogEl) return;
@@ -162,15 +183,24 @@ function renderujKatalog(aktywnyPojazd) {
         return;
     }
 
-    const katalog = (Array.isArray(migawka.sklep) ? migawka.sklep : []).filter((c) => c.pasujeDoAktywnego !== false);
-    const filtrowane = aktywnaGrupa === 'wszystkie'
-        ? katalog
-        : katalog.filter((c) => c.grupa === aktywnaGrupa);
+    const wszystkie = Array.isArray(migawka.sklep) ? migawka.sklep : [];
+    const fraza = szukaj.trim().toLowerCase();
+    const filtrowane = wszystkie
+        .filter((c) => !tylkoPasujace || c.pasujeDoAktywnego !== false)
+        .filter((c) => aktywnaGrupa === 'wszystkie' || c.grupa === aktywnaGrupa)
+        .filter((c) => aktywnaKlasa === 'wszystkie' || (c.klasa || 'seria') === aktywnaKlasa)
+        .filter((c) => !fraza || (c.nazwa || '').toLowerCase().includes(fraza) || (c.kod || '').toLowerCase().includes(fraza));
+    const cmpNazwa = (a, b) => (a.nazwa || a.id).localeCompare(b.nazwa || b.id, 'pl');
+    filtrowane.sort(sortowanie === 'cena-asc' ? (a, b) => (a.cena - b.cena) || cmpNazwa(a, b)
+        : sortowanie === 'cena-desc' ? (a, b) => (b.cena - a.cena) || cmpNazwa(a, b)
+        : sortowanie === 'klasa' ? (a, b) => ((KOLEJNOSC_KLAS[a.klasa] ?? 9) - (KOLEJNOSC_KLAS[b.klasa] ?? 9)) || cmpNazwa(a, b)
+        : cmpNazwa);
 
     if (filtrowane.length === 0) {
-        katalogEl.innerHTML = '<div class="sklep-szczegoly-opis">Brak części w tej kategorii dla tego pojazdu.</div>';
+        katalogEl.innerHTML = '<div class="sklep-szczegoly-opis">Brak części dla wybranych filtrów.</div>';
         return;
     }
+    const wMagazynie = (id) => (Array.isArray(migawka.magazyn) ? migawka.magazyn : []).filter((m) => m.id === id).length;
 
     if (!filtrowane.some((c) => c.id === wybranyId)) {
         wybranyId = filtrowane[0].id;
@@ -234,6 +264,13 @@ function renderujKatalog(aktywnyPojazd) {
         klasaBadge.className = 'sklep-klasa-badge ' + (czesc.klasa || 'seria');
         klasaBadge.textContent = ETYKIETY_KLASY[czesc.klasa] || czesc.klasa || 'Seria';
         lewaDol.appendChild(klasaBadge);
+        const ileMam = wMagazynie(czesc.id);
+        if (ileMam > 0) {
+            const mam = document.createElement('span');
+            mam.className = 'sklep-magazyn-licznik';
+            mam.textContent = `×${ileMam} w magazynie`;
+            lewaDol.appendChild(mam);
+        }
 
         if (rozmiarTekst) {
             const rozBadge = document.createElement('span');
@@ -297,10 +334,11 @@ function renderujSzczegoly(aktywnyPojazd) {
         paramEl.innerHTML = '';
         const jestLancuch = czesc.rodzaj === 'lancuch' && czesc.lancuch;
         const wiersze = [
-            ['Podzespół:', czesc.slotEtykieta || czesc.slot || '—'],
-            ['Klasa:', ETYKIETY_KLASY[czesc.klasa] || czesc.klasa || 'Seria'],
-            ['Cena:', formatujKwote(czesc.cena)]
+            ['Podzespół:', czesc.slotEtykieta || czesc.slot || '—']
         ];
+        const ileMam = (Array.isArray(migawka.magazyn) ? migawka.magazyn : []).filter((m) => m.id === czesc.id).length;
+        if (ileMam > 0) wiersze.push(['W magazynie:', `${ileMam} szt.`]);
+        wiersze.push([czesc.pasujeDoAktywnego === false ? 'Zgodność:' : 'Zgodność:', czesc.pasujeDoAktywnego === false ? 'nie pasuje do wybranej pozycji' : 'pasuje do wybranej pozycji']);
         const rozmiarTekst = formatujRozmiar(czesc.rozmiar, czesc.rodzaj, czesc.lancuch);
         if (czesc.rozmiar !== null && czesc.rozmiar !== undefined && rozmiarTekst && !jestLancuch) {
             wiersze.splice(1, 0, ['Rozmiar:', rozmiarTekst]);
@@ -401,6 +439,7 @@ function renderuj() {
     renderujKategorie();
     const katEl = document.getElementById('sklep-kategorie');   // 1.5g: dla kogo sklep liczy zgodność części
     if (katEl && aktywnyPojazd) { const et = document.createElement('span'); et.className = 'sklep-stanowisko'; et.textContent = 'Części do: ' + aktywnyPojazd.nazwa; katEl.prepend(et); }
+    renderujFiltrKlasy();
     renderujKatalog(aktywnyPojazd);
     renderujSzczegoly(aktywnyPojazd);
 }
@@ -428,6 +467,25 @@ export function inicjalizujSklep() {
             }));
         });
     }
+
+    const taborBtn = document.getElementById('btn-sklep-tabor');
+    if (taborBtn) {
+        taborBtn.addEventListener('click', (e) => {
+            e.currentTarget.blur();
+            if (typeof window.pokazEkran === 'function') window.pokazEkran('pojazdow');
+        });
+    }
+    const tylkoBtn = document.getElementById('btn-sklep-tylko-pasujace');
+    if (tylkoBtn) {
+        tylkoBtn.addEventListener('click', (e) => {
+            e.currentTarget.blur();
+            tylkoPasujace = !tylkoPasujace;
+            tylkoBtn.classList.toggle('aktywna', tylkoPasujace);
+            renderuj();
+        });
+    }
+    document.getElementById('sklep-sortuj')?.addEventListener('change', (e) => { sortowanie = e.target.value; renderuj(); });
+    document.getElementById('sklep-szukaj')?.addEventListener('input', (e) => { szukaj = e.target.value; renderujKatalog(pobierzAktywnyPojazd(migawka)); renderujSzczegoly(pobierzAktywnyPojazd(migawka)); });
 
     const garazBtn = document.getElementById('btn-sklep-garaz');
     if (garazBtn) {

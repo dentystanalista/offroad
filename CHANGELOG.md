@@ -15,6 +15,13 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5h – nowy wygląd Garażu i Sklepu (UI), przyciski Tabor
+
+- **Garaż (Wariant A):** statystyki zużycia na całą wysokość po lewej (klikalne sloty: klik zaznacza slot i filtruje części po prawej, przełącznik „Tylko do wybranego slotu” wyłącza filtr; slot ze zużyciem ≤10% ma czerwone obramowanie). Zwężony nagłówek z odznakami „Budżet” i „Stanowisko”. Środek: mniejszy obrazek, nawigacja „Zmień pozycję”, „Egzemplarz #n” i najważniejsze parametry, pod spodem „Inspekcja części” (porównanie „Obecnie zamontowane” z „Wybrana część” i opis). Prawa strona: kategorie w jednym rzędzie, części w dwóch kolumnach z pełnymi nazwami, „Zamontuj” jako akcja główna, „Złomuj” stonowane (z potwierdzeniem jak dotąd).
+- **Sklep:** dwa poziomy filtrów (kategoria; klasa, „Tylko do wybranego auta”, sortowanie Nazwa/Cena↑/Cena↓/Klasa, wyszukiwanie po nazwie lub kodzie), kompaktowa lista w dwóch kolumnach z licznikiem „×n w magazynie”, panel szczegółów bez powielania klasy i ceny (cena jest na przycisku „Kup”), zwarty nagłówek.
+- **Przyciski:** Sklep ma „Tabor”, Garaż ma „Tabor” w dolnym pasku, Tabor ma „Garaż”.
+- Rdzeń i fizyka bez zmian (A/B 45/45). Bez „Kup i zamontuj” (osobny krok, wymaga łączenia dwóch zadań).
+
 ## 1.5g – Garaż i Sklep z przyczepą jako stanowiskiem
 
 - **Stanowisko garażu:** w Garażu i Sklepie pracujesz nad pojazdem do jazdy albo nad przyczepą (niezależnie od tego, czym jedziesz). Rdzeń: `pozycjaGarazuId()` zwraca przyczepę z `pozycjaGarazu` albo pojazd do jazdy; migawka ma nowe pole `stanowisko {id, modelId, rodzaj, numer, nazwa}`; `magazyn` i `sklep` (zgodność części) liczą się względem stanowiska, `paliwo` i `naprawaSilnika` zostają przy pojeździe do jazdy (stacja paliw).

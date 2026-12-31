@@ -3902,3 +3902,197 @@ button:disabled {
 /* ===== GARAŻ i SKLEP: stanowisko (1.5g) ===== */
 .garaz-powiazanie { margin-top: 6px; padding: 4px 10px; font-size: 11px; text-transform: none; letter-spacing: normal; }
 .sklep-stanowisko { align-self: center; margin-right: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--amber-bright); }
+
+
+/* ===== 1.5h: GARAŻ (Wariant A) i SKLEP – nowy układ ===== */
+
+.garaz-uklad-a { padding: clamp(12px, 2.2%, 22px) clamp(14px, 2.6%, 26px); }
+
+.garaz-a {
+    display: grid;
+    grid-template-columns: minmax(210px, 26%) minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+.garaz-a-lewa { display: flex; flex-direction: column; gap: 7px; min-width: 0; min-height: 0; }
+
+.garaz-a-prawa { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+
+.garaz-a-naglowek {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 6px 14px;
+    background: rgba(11, 15, 21, 0.82);
+    border: 1px solid var(--border-steel);
+    border-top: 3px solid var(--amber);
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.garaz-a-tytul { display: flex; align-items: baseline; gap: 12px; }
+
+.garaz-a-tytul .szyld-tytul { font-size: 20px; }
+
+.garaz-a-badge-wiersz { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }
+
+.garaz-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--border-steel);
+    border-radius: 4px;
+    background: rgba(11, 15, 21, 0.9);
+    font-size: 11px;
+    min-width: 0;
+}
+
+.garaz-badge-et { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
+
+.garaz-badge-wart { font-weight: 700; color: var(--amber-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+
+.garaz-a-roboczy {
+    display: grid;
+    grid-template-columns: minmax(230px, 40%) minmax(0, 1fr);
+    gap: 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.garaz-a-srodek, .garaz-a-czesci { display: flex; flex-direction: column; gap: 7px; min-width: 0; min-height: 0; }
+
+.garaz-a-srodek { overflow-y: auto; padding-right: 3px; }
+
+.garaz-a-srodek .garaz-podglad-auta { flex: 0 0 auto; min-height: 0; height: clamp(96px, 20vh, 150px); padding: 6px; gap: 4px; }
+
+.garaz-a-srodek .garaz-podglad-auta img { max-height: 62%; }
+
+.garaz-a-srodek .garaz-nazwa-aktywnego-auta { font-size: 13px; }
+
+.garaz-parametry { display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+
+.garaz-a-srodek .garaz-opis-czesci { flex: 1 1 auto; min-height: 70px; }
+
+.garaz-porownanie { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0; }
+
+.garaz-porownanie:empty { display: none; }
+
+.garaz-por-kol { padding: 6px 8px; border: 1px solid rgba(75, 85, 99, 0.55); border-radius: 5px; background: rgba(11, 15, 21, 0.72); min-width: 0; }
+
+.garaz-por-kol.wybrana { border-color: var(--amber-bright); }
+
+.garaz-por-et { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+
+.garaz-por-nazwa { font-size: 12px; font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
+
+.garaz-por-wart { font-family: var(--font-display); font-size: 13px; color: var(--amber-bright); min-height: 16px; }
+
+.garaz-por-roznica { grid-column: 1 / -1; font-size: 11px; color: var(--text-muted); text-align: center; }
+
+.garaz-por-roznica.plus { color: #2ed573; }
+
+.garaz-por-roznica.minus { color: #ff6b81; }
+
+.garaz-a-czesci .garaz-filtr-grup { flex-wrap: nowrap; gap: 3px; }
+
+.garaz-a-czesci .garaz-btn-filtr { flex: 1 1 0; min-width: 0; min-height: 32px; padding: 4px 3px; font-size: 9.5px; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.garaz-przelacznik { min-height: 30px; padding: 4px 10px; font-size: 10.5px; letter-spacing: 0.03em; text-transform: none; box-shadow: none; flex-shrink: 0; }
+
+.garaz-przelacznik.aktywna { border-color: var(--amber-bright); color: var(--amber-bright); }
+
+.garaz-przelacznik:disabled { opacity: 0.6; }
+
+.garaz-a-czesci .garaz-siatka-czesci { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; min-height: 0; }
+
+.garaz-a-czesci .garaz-kafelek-czesci {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    min-height: 44px;
+    padding: 6px 8px;
+    text-align: left;
+}
+
+.garaz-a-czesci .garaz-kafelek-nazwa { font-size: 11px; line-height: 1.2; text-align: left; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+.garaz-a-czesci .garaz-ikona-czesci-box { width: 34px; }
+
+.garaz-a-czesci .garaz-kafelek-zdrowie, .garaz-a-czesci .garaz-rozmiar-etykieta { font-size: 10.5px; white-space: nowrap; }
+
+.garaz-a-czesci .garaz-akcje-czesci { grid-template-columns: 1.6fr 1fr; }
+
+.garaz-btn-drugorzedny { opacity: 0.8; font-size: 11px; }
+
+.garaz-a .garaz-stopka-4 { grid-template-columns: repeat(4, 1fr); }
+
+.garaz-wiersz-czesci { cursor: pointer; }
+
+.garaz-wiersz-czesci:hover { border-color: rgba(251, 191, 36, 0.6); }
+
+.garaz-wiersz-czesci.wybrany-slot { border-color: var(--amber-bright); background: rgba(251, 191, 36, 0.10); }
+
+.garaz-wiersz-czesci.krytyczne { border-color: #ef4444; box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.45); }
+
+/* SKLEP */
+
+.sklep-uklad { padding: clamp(12px, 2.2%, 22px) clamp(14px, 2.6%, 26px); }
+
+.szyld-zwarty { flex-direction: row; justify-content: center; align-items: baseline; gap: 14px; padding: 5px 20px 6px; }
+
+.szyld-zwarty .szyld-tytul { font-size: 20px; }
+
+.sklep-kategorie { flex-wrap: nowrap; align-items: center; }
+
+.sklep-kategorie .btn-sklep-kat { min-height: 32px; padding: 4px 10px; font-size: 10.5px; white-space: nowrap; }
+
+.sklep-filtry-2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.sklep-filtr-klasy { display: flex; gap: 4px; flex-wrap: wrap; }
+
+.btn-sklep-klasa { min-height: 28px !important; padding: 3px 9px !important; font-size: 10px !important; }
+
+.sklep-filtry-2 select, .sklep-filtry-2 input {
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 11.5px;
+    color: var(--text-main);
+    background: rgba(11, 15, 21, 0.9);
+    border: 1px solid var(--border-steel);
+    border-radius: 4px;
+    font-family: var(--font-body);
+}
+
+.sklep-filtry-2 input { flex: 1 1 140px; min-width: 120px; }
+
+.sklep-uklad .sklep-siatka-glowna { grid-template-columns: minmax(0, 1fr) minmax(250px, 32%); }
+
+.sklep-uklad .sklep-katalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px; }
+
+.sklep-uklad .sklep-katalog > .sklep-szczegoly-opis { grid-column: 1 / -1; }
+
+.sklep-uklad .sklep-karta-czesci { padding: 5px 9px; gap: 3px; }
+
+.sklep-uklad .sklep-karta-nazwa { font-size: 11.5px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }
+
+.sklep-uklad .sklep-karta-podzespol { font-size: 10px; }
+
+.sklep-uklad .sklep-ikona-box { width: 30px; height: 26px; }
+
+.sklep-magazyn-licznik { font-size: 9.5px; color: var(--text-muted); white-space: nowrap; }
+
+.sklep-uklad .sklep-stopka-3 { grid-template-columns: repeat(3, 1fr); }
+
+.tabor-dol { flex-wrap: wrap; }
+
+/* 1.5h poprawki układu */
+.sklep-uklad .sklep-karta-czesci { height: auto; min-height: 58px; overflow: visible; align-self: start; }
+.sklep-uklad .sklep-gorny-pasek { flex-wrap: nowrap; }
+.sklep-uklad .sklep-stanowisko { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; font-size: 10px; margin-right: 4px; }
+.sklep-uklad .sklep-kategorie { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.sklep-uklad .sklep-saldo-box { flex-shrink: 0; }
