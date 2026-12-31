@@ -62,6 +62,7 @@ function kartaPozycji(p) {
         if (poj) akcje.appendChild(przycisk('Odepnij', () => zadanie({ typ: 'odepnij', przyczepaId: p.id })));
         akcje.appendChild(przycisk(rozwiniete === p.id ? 'Zwiń' : (poj ? 'Przepnij do…' : 'Podepnij do…'), () => { rozwiniete = rozwiniete === p.id ? null : p.id; renderuj(); }));
     }
+    akcje.appendChild(przycisk('Do garażu', () => { zadanie({ typ: 'ustaw-pozycje-garazu', id: p.id }); window.pokazEkran('garazu'); }));
     tresc.appendChild(akcje);
     if (rozwiniete === p.id) tresc.appendChild(panelPodpiecia(p));
     return korzen;

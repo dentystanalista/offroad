@@ -418,12 +418,15 @@ export function ustawAktywnyPojazd(stan, pojazdId) {
     if (rodzajPozycji(stan, pojazdId) !== 'pojazd') return blad('Przyczepą nie da się jeździć. Podepnij ją do pojazdu.');
     stan.aktywnyPojazd = pojazdId; return { ok: true };
 }
-// Pozycja w garażu (pojazd albo przyczepa) to osobny wskaźnik niż pojazd do jazdy; null = ten sam co aktywny.
+// Stanowisko garażu (1.5g): pozycja, nad którą pracujesz w garażu i sklepie. To albo przyczepa (wtedy niezależna od pojazdu do jazdy),
+// albo pojazd do jazdy. Pojazd, który nie jest do jazdy, nie może być stanowiskiem: dane kół, silnika i paliwa ma tylko wczytany pojazd.
+// Wybór innego pojazdu w garażu ustawia go więc jako pojazd do jazdy (pozycjaGarazu = null, a rdzeń gry wczytuje model).
 export function ustawPozycjeGarazu(stan, id) {
     if (!stan.pojazdy[id]) return blad('Nie ma takiej pozycji w taborze.');
-    stan.pozycjaGarazu = id; return { ok: true };
+    if (rodzajPozycji(stan, id) === 'pojazd') { stan.aktywnyPojazd = id; stan.pozycjaGarazu = null; return { ok: true, id, rodzaj: 'pojazd' }; }
+    stan.pozycjaGarazu = id; return { ok: true, id, rodzaj: 'przyczepa' };
 }
-export const pozycjaGarazuId = (stan) => (stan.pozycjaGarazu && stan.pojazdy[stan.pozycjaGarazu]) ? stan.pozycjaGarazu : stan.aktywnyPojazd;
+export const pozycjaGarazuId = (stan) => (stan.pozycjaGarazu && stan.pojazdy[stan.pozycjaGarazu] && stan.pojazdy[stan.pozycjaGarazu].rodzaj === 'przyczepa') ? stan.pozycjaGarazu : stan.aktywnyPojazd;
 
 // ------------------------------------------------------------------ przyczepy: sprzęganie
 // przyczepa.sprzezonaZ = id pojazdu (egzemplarza) albo null. Na razie jedna przyczepa na pojazd i jeden pojazd na przyczepę.
@@ -802,7 +805,10 @@ function tabelaNawierzchniLancucha(l) {
 function widokTypu(typ, aktywny, opcje, ctx) {
     const s = slotInfo(typ.slot) || slotInfo(RODZAJE_KOL[typ.rodzaj] ? RODZAJE_KOL[typ.rodzaj].przod : typ.slot);
     const modAkt = aktywny && ctx && ctx.stan ? modelPojazdu(ctx.stan, aktywny) : aktywny;
-    const zgodny = !!aktywny && zgodnaZPojazdem(typ, modAkt);
+    // przyczepa ma tylko część slotów (koła, ewentualnie resor i amortyzator): część „dla wszystkich” bez takiego slotu (silnik, skrzynia…) do niej nie pasuje
+    const wpisSt = aktywny && ctx && ctx.stan ? ctx.stan.pojazdy[aktywny] : null;
+    const slotyPrzyczepySt = wpisSt && wpisSt.rodzaj === 'przyczepa' ? new Set(slotyWpisu(wpisSt).map((x) => x.klucz)) : null;
+    const zgodny = !!aktywny && zgodnaZPojazdem(typ, modAkt) && (!slotyPrzyczepySt || typ.sloty.some((k) => slotyPrzyczepySt.has(k)));
     const osie = osieCzesci(typ);
     // pasujeNaOsi = da się założyć od razu (przy aktualnie założonym drugim elemencie koła); powodyNaOsi = dlaczego nie.
     // pasujeDoPojazduNaOsi = mieści się w limitach pojazdu (nadkole, najmniejsza felga), niezależnie od tego, co jest teraz założone;
@@ -868,7 +874,7 @@ function widokInstancji(inst, typ, aktywny, opcje, ctx) {
 }
 // opcje.nazwy: obiekt { idPojazdu: 'Nazwa' } albo funkcja (id) => nazwa (rdzeń zna nazwy z JSON-ów pojazdów); brak = nazwa równa id.
 export function migawka(stan, katalog, opcje = {}) {
-    const akt = stan.aktywnyPojazd;
+    const akt = stan.aktywnyPojazd, stanowisko = pozycjaGarazuId(stan);   // akt = pojazd do jazdy (paliwo, naprawa silnika); stanowisko = pozycja w garażu (magazyn, sklep)
     const nazwaPojazdu = (id) => { const n = typeof opcje.nazwy === 'function' ? opcje.nazwy(id) : (opcje.nazwy || {})[id]; return typeof n === 'string' && n ? n : id; };
     const widokWpisu = (id) => {
         const w = stan.pojazdy[id], przyczepa = w.rodzaj === 'przyczepa';
@@ -893,7 +899,7 @@ export function migawka(stan, katalog, opcje = {}) {
     };
     const widokPojazdu = widokWpisu;
     const magazyn = Object.values(stan.instancje).filter((i) => !i.zamontowanaW).map((i) => ({ i, typ: pobierzTyp(katalog, i.typId) })).filter((x) => x.typ)
-        .map(({ i, typ }) => widokInstancji(i, typ, akt, opcje, { stan, katalog }));
+        .map(({ i, typ }) => widokInstancji(i, typ, stanowisko, opcje, { stan, katalog }));
     const ctxPal = akt && opcje.paliwoPojazdu ? opcje.paliwoPojazdu(akt) : null;
     const tabelaPal = opcje.paliwa || PALIWA_DOMYSLNE;
     let paliwo = null;
@@ -918,15 +924,16 @@ export function migawka(stan, katalog, opcje = {}) {
         wersja: stan.wersja, monety: stan.monety, aktywnyPojazd: akt, sloty: SLOTY.map((s) => ({ ...s })), grupy: GRUPY.map((g) => ({ ...g })),
         pojazdy: Object.keys(stan.pojazdy).filter((k) => stan.pojazdy[k].rodzaj !== 'przyczepa').map(widokPojazdu),   // tylko pojazdy (jak dotąd); przyczepy w `przyczepy`
         przyczepy: Object.keys(stan.pojazdy).filter((k) => stan.pojazdy[k].rodzaj === 'przyczepa').map(widokWpisu),
-        pozycjaGarazu: pozycjaGarazuId(stan),
+        pozycjaGarazu: stanowisko,
+        stanowisko: stanowisko ? { id: stanowisko, modelId: modelPojazdu(stan, stanowisko), rodzaj: rodzajPozycji(stan, stanowisko), numer: stan.pojazdy[stanowisko].numer || 1, nazwa: nazwaPojazdu(modelPojazdu(stan, stanowisko)) } : null,
         tabor: Object.keys(stan.pojazdy).map((k) => { const w = stan.pojazdy[k], przy = w.rodzaj === 'przyczepa';
-            return { id: k, modelId: modelPojazdu(stan, k), rodzaj: przy ? 'przyczepa' : 'pojazd', numer: w.numer || 1, nazwa: nazwaPojazdu(modelPojazdu(stan, k)), aktywny: k === akt, wGarazu: k === pozycjaGarazuId(stan),
+            return { id: k, modelId: modelPojazdu(stan, k), rodzaj: przy ? 'przyczepa' : 'pojazd', numer: w.numer || 1, nazwa: nazwaPojazdu(modelPojazdu(stan, k)), aktywny: k === akt, wGarazu: k === stanowisko,
                 sprzezonaZ: przy ? (w.sprzezonaZ || null) : undefined, przyczepaId: przy ? undefined : przyczepaPojazdu(stan, k), cenaSprzedazy: cenaSprzedazy(stan, k, opcje), powodBlokadySprzedazy: powodBlokadySprzedazy(stan, k, opcje) }; }),
         gielda: { oferty: [
             ...Object.keys(opcje.cenyPojazdow || {}).map((m) => ({ ofertaId: 'pojazd:' + m, rodzaj: 'pojazd', modelId: m, nazwa: nazwaPojazdu(m), cena: opcje.cenyPojazdow[m], posiadane: Object.values(stan.pojazdy).filter((x) => x.rodzaj !== 'przyczepa' && x.modelId === m).length })),
             ...Object.keys(opcje.cenyPrzyczep || {}).map((m) => ({ ofertaId: 'przyczepa:' + m, rodzaj: 'przyczepa', modelId: m, nazwa: nazwaPojazdu(m), cena: opcje.cenyPrzyczep[m], posiadane: Object.values(stan.pojazdy).filter((x) => x.rodzaj === 'przyczepa' && x.modelId === m).length }))] },
         magazyn,
-        sklep: [...katalog.typy.values()].filter((t) => t.wSklepie).map((t) => widokTypu(t, akt, opcje, { stan, katalog })),
+        sklep: [...katalog.typy.values()].filter((t) => t.wSklepie).map((t) => widokTypu(t, stanowisko, opcje, { stan, katalog })),
         bledyKatalogu: [...katalog.bledy]
     };
 }
@@ -944,7 +951,7 @@ export function obsluzZadanie(stan, katalog, zad, opcje = {}) {
     switch (zad.typ) {
         case 'kup': w = kup(stan, katalog, zad.czescId); break;
         case 'zamontuj': {
-            const pid = zad.pojazdId || stan.aktywnyPojazd;
+            const pid = zad.pojazdId || pozycjaGarazuId(stan);
             const przedPal = opcje.paliwoPojazdu ? opcje.paliwoPojazdu(pid) : null;
             w = zamontuj(stan, katalog, pid, zad.instancjaId, { ...opcje, os: zad.os });
             // wymiana silnika na inny rodzaj paliwa: bak jest spuszczany (paliwo przepada)
@@ -956,7 +963,7 @@ export function obsluzZadanie(stan, katalog, zad, opcje = {}) {
             }
             break;
         }
-        case 'zamontuj-kolo': w = zamontujKolo(stan, katalog, zad.pojazdId || stan.aktywnyPojazd, zad.felgaInstancjaId, zad.oponaInstancjaId, zad.os, opcje); break;
+        case 'zamontuj-kolo': w = zamontujKolo(stan, katalog, zad.pojazdId || pozycjaGarazuId(stan), zad.felgaInstancjaId, zad.oponaInstancjaId, zad.os, opcje); break;
         case 'tankuj': w = tankuj(stan, stan.aktywnyPojazd, opcje.paliwoPojazdu ? opcje.paliwoPojazdu(stan.aktywnyPojazd) : null, opcje.paliwa || PALIWA_DOMYSLNE, zad); break;
         case 'zlomuj': w = zlomuj(stan, katalog, zad.instancjaId); break;
         case 'napraw-silnik': w = rodzajPozycji(stan, zad.pojazdId || stan.aktywnyPojazd) === 'przyczepa' ? blad('Przyczepa nie ma silnika.') : naprawSilnik(stan, zad.pojazdId || stan.aktywnyPojazd, opcje.naprawaSilnika ? opcje.naprawaSilnika() : NAPRAWA_SILNIKA_DOMYSLNA); break;

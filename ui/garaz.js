@@ -1,3 +1,5 @@
+import { opisModelu } from './modele.js';
+
 let migawka = null;
 let wybranyInstancjaId = null;
 let wybranaOs = null;
@@ -12,9 +14,13 @@ function kolorZdrowia(procent) {
     return '#ef4444';
 }
 
-function pobierzAktywnyPojazd(stan) {
-    if (!stan || !Array.isArray(stan.pojazdy) || stan.pojazdy.length === 0) return null;
-    return stan.pojazdy.find((p) => p.id === stan.aktywnyPojazd || p.aktywny) || stan.pojazdy[0];
+function pobierzAktywnyPojazd(stan) {   // 1.5g: „aktywny” = stanowisko garażu (pojazd do jazdy albo przyczepa)
+    if (!stan) return null;
+    const wszystkie = [...(Array.isArray(stan.pojazdy) ? stan.pojazdy : []), ...(Array.isArray(stan.przyczepy) ? stan.przyczepy : [])];
+    if (wszystkie.length === 0) return null;
+    const id = stan.stanowisko ? stan.stanowisko.id : stan.aktywnyPojazd;
+    const p = wszystkie.find((x) => x.id === id) || wszystkie.find((x) => x.id === stan.aktywnyPojazd || x.aktywny) || wszystkie[0];
+    return p ? { ...p, nazwa: (p.nazwa || p.id) + (p.numer ? ' #' + p.numer : '') } : null;
 }
 
 function formatujRozmiar(rozmiar, rodzaj, lancuch) {
@@ -227,7 +233,11 @@ function renderujPojazd(aktywnyPojazd) {
     img.onerror = () => {
         img.remove();
     };
-    img.src = `pojazdy/${encodeURIComponent(aktywnyPojazd.modelId || aktywnyPojazd.id)}/auto.png`;   // modelId = folder pojazdu (id = egzemplarz)
+    if (aktywnyPojazd.rodzaj === 'przyczepa') {   // przyczepa: obrazek z opisu modelu (plik z przyczepa.json)
+        opisModelu('przyczepa', aktywnyPojazd.modelId).then((o) => { if (o && o.miniatura) img.src = o.miniatura; else img.remove(); });
+    } else {
+        img.src = `pojazdy/${encodeURIComponent(aktywnyPojazd.modelId || aktywnyPojazd.id)}/auto.png`;   // modelId = folder pojazdu (id = egzemplarz)
+    }
     podgladEl.appendChild(img);
 
     const etykieta = document.createElement('div');
@@ -236,8 +246,17 @@ function renderujPojazd(aktywnyPojazd) {
     etykieta.textContent = nazwaPojazdu;
     podgladEl.appendChild(etykieta);
 
-    const pojazdy = Array.isArray(migawka.pojazdy) ? migawka.pojazdy : [];
-    const wielePojazdow = pojazdy.length > 1;
+    // powiązanie pojazd ↔ przyczepa: skrót do drugiej pozycji (1.5g)
+    const powiazanyId = aktywnyPojazd.rodzaj === 'przyczepa' ? aktywnyPojazd.sprzezonaZ : aktywnyPojazd.przyczepaId;
+    const powiazany = powiazanyId ? (migawka.tabor || []).find((x) => x.id === powiazanyId) : null;
+    if (powiazany) {
+        const skrot = document.createElement('button');
+        skrot.type = 'button'; skrot.className = 'garaz-powiazanie';
+        skrot.textContent = (aktywnyPojazd.rodzaj === 'przyczepa' ? 'Podpięta do: ' : 'Przyczepa: ') + powiazany.nazwa + (powiazany.numer ? ' #' + powiazany.numer : '') + ' →';
+        skrot.addEventListener('click', (e) => { e.currentTarget.blur(); wyslijPozycje(powiazany.id); });
+        podgladEl.appendChild(skrot);
+    }
+    const wielePojazdow = (Array.isArray(migawka.tabor) ? migawka.tabor.length : 0) > 1;
     if (prevBtn) prevBtn.disabled = !wielePojazdow;
     if (nextBtn) nextBtn.disabled = !wielePojazdow;
 }
@@ -640,7 +659,8 @@ function renderujNaprawe() {
     const btn = document.getElementById('btn-garaz-napraw');
     if (!box) return;
     const n = migawka?.naprawaSilnika || null;
-    if (!n || !n.zatarty) {
+    const naPrzyczepie = migawka?.stanowisko?.rodzaj === 'przyczepa';   // przyczepa nie ma silnika; naprawa dotyczy pojazdu do jazdy
+    if (!n || !n.zatarty || naPrzyczepie) {
         box.classList.add('ukryte');
         return;
     }
@@ -658,6 +678,15 @@ function renderujNaprawe() {
             ? 'Naprawa niemożliwa'
             : (n.darmowa ? 'Druciarska naprawa (za darmo)' : `Druciarska naprawa (${koszt.toLocaleString('pl-PL')} zł)`);
     }
+}
+
+function wyslijPozycje(id) {   // stanowisko garażu: przyczepa zostaje przyczepą; pojazd zostaje też pojazdem do jazdy (rdzeń to robi)
+    oczekujePotwierdzeniaZlom = false;
+    wybranaOs = null;
+    wybranyPartnerId = null;
+    wybranyInstancjaId = null;
+    komunikatGarazu = null;
+    window.dispatchEvent(new CustomEvent('gra:zadanie', { detail: { typ: 'ustaw-pozycje-garazu', id } }));
 }
 
 function renderuj() {
@@ -837,21 +866,13 @@ export function inicjalizujGaraz() {
         });
     }
 
-    function zmienPojazd(kierunek) {
-        const pojazdy = Array.isArray(migawka?.pojazdy) ? migawka.pojazdy : [];
-        if (pojazdy.length <= 1) return;
-        const idx = pojazdy.findIndex((p) => p.id === migawka.aktywnyPojazd || p.aktywny);
+    function zmienPojazd(kierunek) {   // przechodzi przez cały tabor: najpierw pojazdy, potem przyczepy
+        const tabor = Array.isArray(migawka?.tabor) ? [...migawka.tabor].sort((a, b) => (a.rodzaj === b.rodzaj ? 0 : a.rodzaj === 'pojazd' ? -1 : 1)) : [];
+        if (tabor.length <= 1) return;
+        const idx = tabor.findIndex((p) => p.wGarazu);
         const startIdx = idx >= 0 ? idx : 0;
-        const nastIdx = (startIdx + kierunek + pojazdy.length) % pojazdy.length;
-        const cel = pojazdy[nastIdx];
-        if (!cel) return;
-        oczekujePotwierdzeniaZlom = false;
-        wybranaOs = null;
-        wybranyPartnerId = null;
-        komunikatGarazu = null;
-        window.dispatchEvent(new CustomEvent('gra:zadanie', {
-            detail: { typ: 'ustaw-pojazd', pojazdId: cel.id }
-        }));
+        const cel = tabor[(startIdx + kierunek + tabor.length) % tabor.length];
+        if (cel) wyslijPozycje(cel.id);
     }
 
     document.getElementById('btn-garaz-poprzedni-pojazd')?.addEventListener('click', (e) => {

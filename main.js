@@ -853,7 +853,7 @@ SG.podlaczDoOkna(stan, katalogCzesci, window, {
     po: (w) => {
         if (w.typ === 'zamontuj' || w.typ === 'zamontuj-kolo' || w.typ === 'napraw-silnik') zastosujCzesciPojazdu();
         else if (w.typ === 'tankuj') { const ef = SG.efekty(stan, katalogCzesci, aktualnyPojazd.instancja); ladujPaliwo(ef && ef.paliwo.rodzaj); }
-        else if (w.typ === 'ustaw-pojazd' && stan.aktywnyPojazd !== aktualnyPojazd.instancja) {
+        else if ((w.typ === 'ustaw-pojazd' || w.typ === 'ustaw-pozycje-garazu') && stan.aktywnyPojazd !== aktualnyPojazd.instancja) {
             // stan.aktywnyPojazd jest już nowy (UI od razu go pokaże); model przełącza się po wczytaniu pliku pojazdu
             wybierzPojazd(stan.aktywnyPojazd).then((ok) => {
                 if (!ok) SG.ustawAktywnyPojazd(stan, aktualnyPojazd.instancja);   // nie wczytał się: zostaje poprzedni

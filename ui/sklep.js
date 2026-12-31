@@ -39,9 +39,13 @@ function formatujMnoznik(val) {
     return '×' + n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function pobierzAktywnyPojazd(stan) {
-    if (!stan || !Array.isArray(stan.pojazdy) || stan.pojazdy.length === 0) return null;
-    return stan.pojazdy.find((p) => p.id === stan.aktywnyPojazd || p.aktywny) || stan.pojazdy[0];
+function pobierzAktywnyPojazd(stan) {   // 1.5g: „aktywny” = stanowisko garażu (pojazd do jazdy albo przyczepa)
+    if (!stan) return null;
+    const wszystkie = [...(Array.isArray(stan.pojazdy) ? stan.pojazdy : []), ...(Array.isArray(stan.przyczepy) ? stan.przyczepy : [])];
+    if (wszystkie.length === 0) return null;
+    const id = stan.stanowisko ? stan.stanowisko.id : stan.aktywnyPojazd;
+    const p = wszystkie.find((x) => x.id === id) || wszystkie.find((x) => x.id === stan.aktywnyPojazd || x.aktywny) || wszystkie[0];
+    return p ? { ...p, nazwa: (p.nazwa || p.id) + (p.numer ? ' #' + p.numer : '') } : null;
 }
 
 function renderujGrafikeCzesci(kontener, czesc) {
@@ -395,6 +399,8 @@ function renderuj() {
 
     const aktywnyPojazd = pobierzAktywnyPojazd(migawka);
     renderujKategorie();
+    const katEl = document.getElementById('sklep-kategorie');   // 1.5g: dla kogo sklep liczy zgodność części
+    if (katEl && aktywnyPojazd) { const et = document.createElement('span'); et.className = 'sklep-stanowisko'; et.textContent = 'Części do: ' + aktywnyPojazd.nazwa; katEl.prepend(et); }
     renderujKatalog(aktywnyPojazd);
     renderujSzczegoly(aktywnyPojazd);
 }

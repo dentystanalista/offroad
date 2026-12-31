@@ -3898,3 +3898,7 @@ button:disabled {
 }
 
 #menu-gielda .panel-kart { display: flex; flex-direction: column; gap: 8px; }
+
+/* ===== GARAŻ i SKLEP: stanowisko (1.5g) ===== */
+.garaz-powiazanie { margin-top: 6px; padding: 4px 10px; font-size: 11px; text-transform: none; letter-spacing: normal; }
+.sklep-stanowisko { align-self: center; margin-right: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--amber-bright); }

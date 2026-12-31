@@ -15,6 +15,17 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5g – Garaż i Sklep z przyczepą jako stanowiskiem
+
+- **Stanowisko garażu:** w Garażu i Sklepie pracujesz nad pojazdem do jazdy albo nad przyczepą (niezależnie od tego, czym jedziesz). Rdzeń: `pozycjaGarazuId()` zwraca przyczepę z `pozycjaGarazu` albo pojazd do jazdy; migawka ma nowe pole `stanowisko {id, modelId, rodzaj, numer, nazwa}`; `magazyn` i `sklep` (zgodność części) liczą się względem stanowiska, `paliwo` i `naprawaSilnika` zostają przy pojeździe do jazdy (stacja paliw).
+- **Zadania:** `zamontuj` i `zamontuj-kolo` bez `pojazdId` trafiają na stanowisko. `ustaw-pozycje-garazu` na pojeździe ustawia go także do jazdy i zeruje pozycję przyczepy (dane kół, silnika i paliwa ma tylko wczytany pojazd); gra wczytuje wtedy jego model.
+- **Sklep dla przyczepy:** tylko części do slotów przyczepy (koła, resor, amortyzator); silniki, skrzynie, hamulce i łańcuchy „dla wszystkich” nie są już do niej oferowane.
+- **Garaż:** „Zmień pozycję” przechodzi przez cały tabor (pojazdy, potem przyczepy); obrazek i nazwa z numerem egzemplarza; skrót „Przyczepa: X →” / „Podpięta do: Y →” przełącza stanowisko; naprawa silnika ukryta dla przyczepy.
+- **Sklep:** etykieta „Części do: …”. Lista już wcześniej pokazywała tylko części pasujące do wybranego pojazdu, więc osobny filtr jest zbędny.
+- **Tabor:** przycisk „Do garażu” na każdej karcie.
+- Fizyka bez zmian (A/B 45/45). Nowy test `tests/garaz-1.5g.test.mjs` (7).
+- Do zrobienia później: osobne przeprojektowanie wyglądu Garażu i Sklepu wg specyfikacji, zużycie i hamulce przyczep.
+
 ## 1.5f – ekrany Tabor i Giełda (UI)
 
 - **Tabor** (przycisk „Tabor” w menu głównym, dawny „Wybór auta”): lista wszystkich pojazdów i przyczep gracza z miniaturą, danymi modelu i numerem egzemplarza (np. „Fiat 126p #1”). Akcje: „Wybierz do jazdy”, „Podepnij przyczepę…” (lista przyczep ze sprawdzeniem zgodności i powodem odmowy), „Odepnij przyczepę”; na karcie przyczepy „Podepnij do…/Przepnij do…” i „Odepnij”. Znaczniki „Do jazdy”, „Przyczepa: X”, „Podpięta do: X”.
