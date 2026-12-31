@@ -3786,3 +3786,115 @@ button:disabled {
 .lancuch-tabela th { white-space: normal; overflow-wrap: anywhere; letter-spacing: 0.02em; padding: 4px 5px; }
 .lancuch-tabela td { padding: 3.5px 5px; }
 .garaz-opis-czesci { min-height: 56px; }   /* panel opisu może się bardziej skurczyć, żeby kolumna garażu nie wystawała na dolne przyciski (opis i tak się przewija) */
+
+
+/* ===== TABOR i GIEŁDA (1.5f) ===== */
+
+.tabor-sekcja {
+    margin: 10px 2px 2px;
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber-bright);
+}
+
+.tabor-pusto {
+    padding: 14px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tabor-karta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border-steel);
+    background: var(--panel-bg);
+    font-family: var(--font-body);
+}
+
+.tabor-karta.wybrany {
+    border-color: var(--amber-bright);
+}
+
+.tabor-karta > .karta-miniatura { align-self: flex-start; }
+
+.tabor-karta .karta-tresc { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+
+.tabor-akcje {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.tabor-btn {
+    padding: 5px 12px;
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.tabor-btn.glowny { border-color: var(--amber-bright); color: var(--amber-bright); }
+
+.tabor-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.tabor-znacznik {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 3px;
+    border: 1px solid var(--border-steel);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tabor-znacznik.akcent { border-color: var(--amber-bright); color: var(--amber-bright); }
+
+.tabor-podpiecie {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 5px;
+    border: 1px dashed var(--border-steel);
+}
+
+.tabor-opcja { display: flex; flex-direction: column; gap: 2px; }
+
+.tabor-opcja.niedostepna .tabor-btn { opacity: 0.5; }
+
+.tabor-opcja-opis { font-size: 11px; color: var(--text-muted); }
+
+.tabor-opcja.niedostepna .tabor-opcja-opis { color: #ff6b81; }
+
+.tabor-cena { margin-left: auto; font-weight: 700; color: var(--amber-bright); }
+
+.tabor-cena.brak { color: #ff6b81; }
+
+.tabor-dol, .tabor-gorny-pasek, .tabor-zakladki {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.tabor-gorny-pasek { justify-content: space-between; }
+
+.tabor-dol { justify-content: center; margin-top: 4px; }
+
+.tabor-zakladki button.aktywna { border-color: var(--amber-bright); color: var(--amber-bright); }
+
+#komunikat-pojazdu:not(.blad):not(:empty) {
+    color: #2ed573;
+    background: rgba(46, 213, 115, 0.1);
+    border-color: rgba(46, 213, 115, 0.45);
+}
+
+#menu-gielda .panel-kart { display: flex; flex-direction: column; gap: 8px; }

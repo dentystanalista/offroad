@@ -54,7 +54,9 @@
 
             <button id="btn-sklep" type="button">Sklep</button>
 
-            <button id="btn-wybor-auta" type="button">Wybór auta</button>
+            <button id="btn-wybor-auta" type="button">Tabor</button>
+
+            <button id="btn-gielda" type="button">Giełda</button>
 
             <button id="btn-garaz" type="button">Garaż</button>
 
@@ -327,131 +329,48 @@
     <!-- WYBÓR AUTA -->
 
     <div id="menu-pojazdow" class="nakladka ukryte">
-
         <div class="szyld-ekranu">
-
-            <span class="szyld-nadtytul">GARAŻ</span>
-
-            <span class="szyld-tytul">Wybór auta</span>
-
-            <span class="szyld-podtytul">Wybierz maszynę z placu</span>
-
+            <span class="szyld-nadtytul">PLAC</span>
+            <span class="szyld-tytul">Tabor</span>
+            <span class="szyld-podtytul">Twoje pojazdy i przyczepy</span>
         </div>
-
-
-
         <div class="panel-kart">
-
-            <div class="lista-kart-przewijana">
-
-                <div class="kontener-terenu">
-
-                    <button class="btn-pojazd" type="button" data-pojazd="Fiat126p">
-
-                        <div class="karta-miniatura">
-
-                            <span class="karta-miniatura-fallback">AUTO</span>
-
-                        </div>
-
-                        <div class="karta-tresc">
-
-                            <div class="karta-tytul-wiersz">
-
-                                <span class="karta-nazwa">Fiat 126p</span>
-
-                            </div>
-
-                            <div class="karta-opis">Wczytywanie danych pojazdu...</div>
-
-                            <div class="karta-parametry"></div>
-
-                        </div>
-
-                        <span class="karta-status">Wybierz</span>
-
-                    </button>
-
-                </div>
-
-
-
-                <div class="kontener-terenu">
-
-                    <button class="btn-pojazd" type="button" data-pojazd="UrsusC330">
-
-                        <div class="karta-miniatura">
-
-                            <span class="karta-miniatura-fallback">AUTO</span>
-
-                        </div>
-
-                        <div class="karta-tresc">
-
-                            <div class="karta-tytul-wiersz">
-
-                                <span class="karta-nazwa">URSUS C-330</span>
-
-                            </div>
-
-                            <div class="karta-opis">Wczytywanie danych pojazdu...</div>
-
-                            <div class="karta-parametry"></div>
-
-                        </div>
-
-                        <span class="karta-status">Wybierz</span>
-
-                    </button>
-
-                </div>
-
-
-
-                <div class="kontener-terenu">
-
-                    <button class="btn-pojazd" type="button" data-pojazd="samurai">
-
-                        <div class="karta-miniatura">
-
-                            <span class="karta-miniatura-fallback">AUTO</span>
-
-                        </div>
-
-                        <div class="karta-tresc">
-
-                            <div class="karta-tytul-wiersz">
-
-                                <span class="karta-nazwa">SUZUKI SAMURAI</span>
-
-                            </div>
-
-                            <div class="karta-opis">Wczytywanie danych pojazdu...</div>
-
-                            <div class="karta-parametry"></div>
-
-                        </div>
-
-                        <span class="karta-status">Wybierz</span>
-
-                    </button>
-
-                </div>
-
-            </div>
-
-
-
+            <div id="tabor-lista" class="lista-kart-przewijana"></div>
             <div id="pojazdy-saldo" class="pojazdy-saldo"></div>
-
             <div id="komunikat-pojazdu"></div>
-
-            <button id="btn-wrot-z-pojazdow" type="button">Wstecz</button>
-
+            <div class="tabor-dol">
+                <button id="btn-tabor-gielda" type="button">Giełda</button>
+                <button id="btn-wrot-z-pojazdow" type="button">Wstecz</button>
+            </div>
         </div>
-
     </div>
 
+    <!-- GIEŁDA -->
+    <div id="menu-gielda" class="nakladka ukryte">
+        <div class="szyld-ekranu">
+            <span class="szyld-nadtytul">RYNEK</span>
+            <span class="szyld-tytul">Giełda</span>
+            <span class="szyld-podtytul">Kupuj i sprzedawaj pojazdy oraz przyczepy</span>
+        </div>
+        <div class="panel-kart">
+            <div class="tabor-gorny-pasek">
+                <div class="tabor-zakladki">
+                    <button id="btn-gielda-kup" type="button" class="aktywna">Kup</button>
+                    <button id="btn-gielda-sprzedaj" type="button">Sprzedaj</button>
+                </div>
+                <div class="sklep-saldo-box">
+                    <span>Budżet:</span>
+                    <span id="gielda-saldo" class="sklep-saldo-kwota">—</span>
+                </div>
+            </div>
+            <div id="gielda-lista" class="lista-kart-przewijana"></div>
+            <div id="komunikat-gieldy" class="garaz-komunikat"></div>
+            <div class="tabor-dol">
+                <button id="btn-gielda-tabor" type="button">Tabor</button>
+                <button id="btn-gielda-powrot" type="button">Powrót</button>
+            </div>
+        </div>
+    </div>
 
 
     <!-- GARAŻ -->
@@ -1075,6 +994,8 @@
     import { inicjalizujGaraz } from './ui/garaz.js';
 
     import { inicjalizujStacje } from './ui/stacja.js';
+    import { inicjalizujTabor } from './ui/tabor.js';
+    import { inicjalizujGielde } from './ui/gielda.js';
 
     import { inicjalizujZapis } from './ui/zapis.js';
 
@@ -1095,6 +1016,8 @@
     document.getElementById('btn-wybor-terenu').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('terenow'); });
 
     document.getElementById('btn-wybor-auta').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('pojazdow'); });
+    document.getElementById('btn-gielda').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('gielda'); });
+    document.getElementById('btn-tabor-gielda').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('gielda'); });
 
     document.getElementById('btn-wrot-z-pojazdow').addEventListener('click', (e) => { e.currentTarget.blur(); pokazEkran('glowne'); });
 
@@ -1177,142 +1100,6 @@
         img.onerror = () => {};
 
         img.src = sciezkaObrazka;
-
-    }
-
-
-
-    async function uzupelnijKartyPojazdow() {
-
-        const karty = document.querySelectorAll('.btn-pojazd');
-
-        for (const karta of karty) {
-
-            const folder = karta.dataset.pojazd;
-
-            if (!folder) continue;
-
-
-
-            const nazwaEl = karta.querySelector('.karta-nazwa');
-
-            const opisEl = karta.querySelector('.karta-opis');
-
-            const paramEl = karta.querySelector('.karta-parametry');
-
-            const miniEl = karta.querySelector('.karta-miniatura');
-
-
-
-            try {
-
-                const res = await fetch(`pojazdy/${encodeURIComponent(folder)}/pojazd.json`);
-
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-                const dane = await res.json();
-
-
-
-                if (dane.nazwa && nazwaEl) nazwaEl.textContent = dane.nazwa;
-
-                if (opisEl) opisEl.textContent = dane.opis || '';
-
-
-
-                const plikGrafiki = dane.grafika && (dane.grafika.podglad || dane.grafika.nadwozie);
-
-                if (plikGrafiki) {
-
-                    ustawMiniaturke(miniEl, `pojazdy/${folder}/${plikGrafiki}`, dane.nazwa || folder);
-
-                }
-
-
-
-                if (paramEl) {
-
-                    paramEl.innerHTML = '';
-
-                    if (dane.pojazd && typeof dane.pojazd.masa === 'number') {
-
-                        const masaKg = Math.round(dane.pojazd.masa * 171);
-
-                        dodajTag(paramEl, `${masaKg} kg`);
-
-                    }
-
-                    if (dane.naped) {
-
-                        const tyl = Number(dane.naped.rozdzialNapeduTyl) || 0;
-
-                        const przod = Number(dane.naped.rozdzialNapeduPrzod) || 0;
-
-                        let etykietaNapedu = '4×4';
-
-                        if (tyl > 0 && przod === 0) etykietaNapedu = 'Napęd: tył';
-
-                        else if (przod > 0 && tyl === 0) etykietaNapedu = 'Napęd: przód';
-
-                        dodajTag(paramEl, etykietaNapedu);
-
-                    }
-
-                    const biegi = (dane.skrzynia && Array.isArray(dane.skrzynia.przelozeniaBiegow))
-
-                        ? dane.skrzynia.przelozeniaBiegow.length
-
-                        : 1;
-
-                    dodajTag(paramEl, `${biegi} ${biegi === 1 ? 'bieg' : (biegi < 5 ? 'biegi' : 'biegów')}`);
-
-                    if (dane.skrzynia && dane.skrzynia.reduktor) {
-
-                        dodajTag(paramEl, 'Reduktor', true);
-
-                    }
-
-                    if (dane.momentSilnika && Array.isArray(dane.momentSilnika.punkty)) {
-
-                        let maxNm = 0;
-
-                        for (const p of dane.momentSilnika.punkty) {
-
-                            if (Array.isArray(p) && p[1] > maxNm) maxNm = p[1];
-
-                        }
-
-                        if (maxNm > 0) {
-
-                            const rpmInfo = dane.momentSilnika.obrotyMaxRpm ? ` @ ${dane.momentSilnika.obrotyMaxRpm} obr.` : '';
-
-                            dodajTag(paramEl, `${Math.round(maxNm)} Nm${rpmInfo}`);
-
-                        }
-
-                        if (dane.silnik && typeof dane.silnik.maxPredkoscObwoduKola === 'number') {
-
-                            const vmax = Math.round(dane.silnik.maxPredkoscObwoduKola * 4.32);
-
-                            dodajTag(paramEl, `Vmax ok. ${vmax} km/h`);
-
-                        }
-
-                    }
-
-                }
-
-            } catch (_) {
-
-                if (opisEl && opisEl.textContent === 'Wczytywanie danych pojazdu...') {
-
-                    opisEl.textContent = '';
-
-                }
-
-            }
-
-        }
 
     }
 
@@ -1584,173 +1371,12 @@
 
 
 
-    const komunikatPojazdu = document.getElementById('komunikat-pojazdu');
-
-    const przyciskiPojazdow = document.querySelectorAll('.btn-pojazd');
-
-    let salon = [];
-
-    let saldo = 0;
-
-    let potwierdzenieZakupu = null;
-
-    const kwotaZl = (n) => Math.round(Number(n) || 0).toLocaleString('pl-PL') + ' zł';
-
-    const nazwaPojazdu = (f) => { const b = [...przyciskiPojazdow].find((x) => x.dataset.pojazd === f); const n = b && b.querySelector('.karta-nazwa'); return n ? n.textContent : f; };
-
-    const wpisSalonu = (folder) => salon.find((p) => p.id === folder && !p.kupiony) || null;
-
-    function odswiezKartyPojazdow() {
-
-        const saldoEl = document.getElementById('pojazdy-saldo');
-
-        if (saldoEl) saldoEl.textContent = 'Saldo: ' + kwotaZl(saldo);
-
-        przyciskiPojazdow.forEach((b) => {
-
-            const st = b.querySelector('.karta-status');
-
-            const w = wpisSalonu(b.dataset.pojazd);
-
-            if (w) {
-
-                const uzbrojony = potwierdzenieZakupu && potwierdzenieZakupu.folder === w.id && Date.now() - potwierdzenieZakupu.czas < 4000;
-
-                b.classList.add('zablokowany');
-
-                b.classList.remove('wybrany');
-
-                b.classList.toggle('niestac', saldo < w.cena);
-
-                if (st) st.textContent = uzbrojony ? 'Potwierdź zakup' : 'KUP · ' + kwotaZl(w.cena);
-
-            } else if (b.classList.contains('zablokowany')) {
-
-                b.classList.remove('zablokowany', 'niestac');
-
-                if (st && !b.classList.contains('wybrany')) st.textContent = 'Wybierz';
-
-            }
-
-        });
-
-    }
-
-    window.addEventListener('gra:stan-gracza', (e) => {
-
-        salon = (e.detail && Array.isArray(e.detail.salon)) ? e.detail.salon : [];
-
-        saldo = (e.detail && Number(e.detail.monety)) || 0;
-
-        odswiezKartyPojazdow();
-
-    });
-
-    window.addEventListener('gra:zadanie-wynik', (e) => {
-
-        const w = e.detail;
-
-        if (!w || w.typ !== 'kup-pojazd') return;
-
-        potwierdzenieZakupu = null;
-
-        komunikatPojazdu.classList.toggle('blad', !w.ok);
-
-        komunikatPojazdu.textContent = w.ok ? `Kupiono: ${nazwaPojazdu(w.pojazdId)} (−${kwotaZl(w.cena)}). Możesz go teraz wybrać.` : (w.blad || 'Nie udało się kupić pojazdu.');
-
-        odswiezKartyPojazdow();
-
-    });
-
-    przyciskiPojazdow.forEach((btn) => {
-
-        btn.addEventListener('click', () => {
-
-            btn.blur();
-
-            komunikatPojazdu.textContent = '';
-
-            komunikatPojazdu.classList.remove('blad');
-
-            const w = wpisSalonu(btn.dataset.pojazd);
-
-            if (w) {
-
-                if (saldo < w.cena) {
-
-                    komunikatPojazdu.classList.add('blad');
-
-                    komunikatPojazdu.textContent = `${nazwaPojazdu(w.id)}: cena ${kwotaZl(w.cena)}, brakuje ${kwotaZl(w.cena - saldo)}.`;
-
-                    return;
-
-                }
-
-                const uzbrojony = potwierdzenieZakupu && potwierdzenieZakupu.folder === w.id && Date.now() - potwierdzenieZakupu.czas < 4000;
-
-                if (!uzbrojony) {
-
-                    potwierdzenieZakupu = { folder: w.id, czas: Date.now() };
-
-                    odswiezKartyPojazdow();
-
-                    setTimeout(odswiezKartyPojazdow, 4100);
-
-                    komunikatPojazdu.textContent = `Kliknij jeszcze raz, aby kupić ${nazwaPojazdu(w.id)} za ${kwotaZl(w.cena)}.`;
-
-                    return;
-
-                }
-
-                window.dispatchEvent(new CustomEvent('gra:zadanie', { detail: { typ: 'kup-pojazd', pojazdId: w.id } }));
-
-                return;
-
-            }
-
-            window.dispatchEvent(new CustomEvent('gra:wybierz-pojazd', { detail: { folder: btn.dataset.pojazd } }));
-
-        });
-
-    });
-
-
-
-    window.addEventListener('gra:pojazd-status', (e) => {
-
-        const { folder, ok, blad } = e.detail;
-
-        const btn = [...przyciskiPojazdow].find((b) => b.dataset.pojazd === folder);
-
-        if (ok) {
-
-            odswiezStatusyKart(przyciskiPojazdow, btn);
-
-            odswiezKartyPojazdow();
-
-            komunikatPojazdu.textContent = '';
-
-            const menuPojazdow = document.getElementById('menu-pojazdow');
-
-            if (menuPojazdow && !menuPojazdow.classList.contains('ukryte')) pokazEkran('glowne');
-
-        } else {
-
-            if (btn) btn.classList.add('blad');
-
-            komunikatPojazdu.textContent = 'Nie udało się wczytać pojazdu ' + folder + ': ' + blad;
-
-        }
-
-    });
-
-
-
     window.pokazMenuGlowne = () => pokazEkran('glowne');
 
 
 
-    uzupelnijKartyPojazdow();
+    inicjalizujTabor();
+    inicjalizujGielde();
 
     uzupelnijKartyTerenow();
 

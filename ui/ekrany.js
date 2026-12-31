@@ -2,6 +2,7 @@ const EKRANY = {
     glowne: () => document.getElementById('menu-glowne'),
     terenow: () => document.getElementById('menu-terenow'),
     pojazdow: () => document.getElementById('menu-pojazdow'),
+    gielda: () => document.getElementById('menu-gielda'),
     sklepu: () => document.getElementById('menu-sklepu'),
     garazu: () => document.getElementById('menu-garazu'),
 	stacji: () => document.getElementById('menu-stacji'),
@@ -15,7 +16,7 @@ export function pokazEkran(nazwa) {
         el.classList.toggle('ukryte', klucz !== nazwa);
     }
 
-    if (nazwa === 'sklepu' || nazwa === 'garazu' || nazwa === 'stacji' || nazwa === 'terenow') {
+    if (nazwa === 'sklepu' || nazwa === 'garazu' || nazwa === 'stacji' || nazwa === 'terenow' || nazwa === 'pojazdow' || nazwa === 'gielda') {
         window.dispatchEvent(new CustomEvent('gra:pytanie-stan'));
     }
 }

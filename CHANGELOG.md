@@ -15,6 +15,15 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5f – ekrany Tabor i Giełda (UI)
+
+- **Tabor** (przycisk „Tabor” w menu głównym, dawny „Wybór auta”): lista wszystkich pojazdów i przyczep gracza z miniaturą, danymi modelu i numerem egzemplarza (np. „Fiat 126p #1”). Akcje: „Wybierz do jazdy”, „Podepnij przyczepę…” (lista przyczep ze sprawdzeniem zgodności i powodem odmowy), „Odepnij przyczepę”; na karcie przyczepy „Podepnij do…/Przepnij do…” i „Odepnij”. Znaczniki „Do jazdy”, „Przyczepa: X”, „Podpięta do: X”.
+- **Giełda** (nowy przycisk w menu głównym i w Tabor): zakładka „Kup” (oferty pojazdów i przyczep, także kolejny egzemplarz tego samego modelu, zakup drugim kliknięciem w ciągu 4 s) i „Sprzedaj” (50% ceny zakupu; przy zablokowanej sprzedaży widać powód, np. pojazd do jazdy albo ostatni pojazd).
+- Usunięto stare, statyczne karty pojazdów z `index.html` i kod salonu (`uzupelnijKartyPojazdow`); nowe moduły: `ui/tabor.js`, `ui/gielda.js`, `ui/modele.js`. Karty terenów bez zmian.
+- `ui/ekrany.js`: ekran `gielda`; Tabor i Giełda pytają rdzeń o stan przy otwarciu.
+- Fizyka, zapis i rdzeń bez zmian (A/B 45/45 bit w bit). Lista dozwolonych pól DOM/JS w `tests/dane/ui-pola-dom.json` rozszerzona.
+- Do 1.5g: Garaż (przyczepa jako osobny element garażu, „Do garażu” w Taborze) i przeprojektowany Sklep.
+
 ## 1.5e – gra holuje przyczepę z garażu; koło przyczepy z zamontowanych części
 
 Jazda samym pojazdem bez zmian (test A/B na żywo względem repo: 45/45 identycznych bit w bit).
