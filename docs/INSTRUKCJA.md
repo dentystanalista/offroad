@@ -39,6 +39,7 @@ Próba (jedna jazda) kończy się, gdy:
 | **E / Q** | bieg wyżej / niżej (w ręcznej; w automacie tylko wejście z luzu na 1. bieg) |
 | **X** | luz |
 | **Z** | reduktor wł./wył. (tylko pojazdy z reduktorem i tylko przy małej prędkości, domyślnie do 3 km/h) |
+| **N** | napęd przyczepy wł./wył. (tylko przyczepy z napędem z ciągnika, np. rolnicza 3500 za Ursusem; domyślnie włączony) |
 | **9 / 8** | ogranicznik obrotów silnika na 90% / 80% |
 | **0** (lub ponownie 9 / 8) | ogranicznik wyłączony |
 | **M** | wycisz / włącz dźwięk |

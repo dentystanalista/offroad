@@ -650,6 +650,11 @@ function obsluzKlawiszPrzekladni(klawisz) {
         if (!zmienBieg(przekladnia, skrzynia, klawisz === 'e' ? 1 : -1) && przekladnia.automat) pokazKomunikat(przekladnia, 'Automat: T przełącza na skrzynię ręczną');
         return true;
     }
+    if (klawisz === 'n') {   // N: napęd przyczepy wł./wył. (1.5j)
+        if (przyczepa.aktywna && przyczepa.napedMozliwy) { przyczepa.napedWlaczony = !przyczepa.napedWlaczony; pokazKomunikat(przekladnia, 'Napęd przyczepy: ' + (przyczepa.napedWlaczony ? 'włączony' : 'wyłączony')); }
+        else pokazKomunikat(przekladnia, 'Ta przyczepa nie ma napędu');
+        return true;
+    }
     if (klawisz === 'x') { przelaczLuz(przekladnia, skrzynia); return true; }
     if (klawisz === 'z') { przelaczReduktor(przekladnia, skrzynia, Math.abs(auto.vx) * KMH_NA_PX_KLATKE); return true; }
     if (klawisz === 't') { przelaczAutomat(przekladnia); return true; }
@@ -1441,8 +1446,11 @@ function calkujCialo(c, Fx, Fy, M, masa, momentBezwladnosci, dt) {
 // Osobne ciało z jednym kołem liczonym przez krokKola (własny kontekst), połączone z autem sprężyną-tłumikiem w punktach zaczepu (przyczepy.js).
 // Punkty zaczepu są liczone od środka GEOMETRYCZNEGO (stałego); środek masy pojazdu (srodekCiezkosciX) i przyczepy (srodekMasy) odejmujemy tutaj.
 // Wyłączona (domyślnie) nie zmienia nic w fizyce auta.
+// Część siły napędowej napędzanej osi ciągnika, którą przejmuje napędzana przyczepa (reszta zostaje na kołach ciągnika). Stała na razie wspólna; później może trafić do danych holowania.
+const UDZIAL_NAPEDU_PRZYCZEPY = 0.4;
 const PRZYCZEPA_ID = ['przyczepa_lekka_400', 'przyczepa_lekka_750', 'przyczepa_transportowa_1500', 'przyczepa_rolnicza_napedzana_3500'];
 const przyczepa = {
+    napedMozliwy: false, napedWlaczony: true, silaNapedu: 0, maxObwod: 0,   // napęd z ciągnika (1.5j): możliwy = dane przyczepy, włączony = klawisz N
     aktywna: false, reczna: false, instancja: null, wyglad: null, indeks: -1, dane: null, img: new Image(), komunikat: '',   // reczna = tryb testowy Shift+F6 (ignoruje garaż); instancja = klucz przyczepy w stanie gracza
     cialo: { x: 0, y: 0, kat: 0, vx: 0, vy: 0, omega: 0 }, masa: 1, I: 1, smx: 0, smy: 0, hx: 0, hy: 0,
     kola: [], kk: null, sila: { fx: 0, fy: 0 }, buforDane: {}
@@ -1479,6 +1487,8 @@ function ustawPrzyczepeZaAutem() {
     // hamulce przyczepy (1.5j): dane hamulce {obecne, skutecznosc}; skutecznosc = maksymalne opóźnienie w g przy pełnym hamowaniu (ograniczone przyczepnością); brak hamulców = koło toczy się swobodnie
     const hamPrz = !!(d.hamulce && d.hamulce.obecne && d.hamulce.skutecznosc > 0);
     if (hamPrz) p = Object.freeze({ ...p, udzialHamowania: 1 });
+    T.napedMozliwy = !!(d.naped && d.naped.typ === 'przekazywany_z_ciagnika');   // napęd przekazywany z ciągnika (1.5j): jedno koło-oś modelu przyczepy, napędzane osie [0]
+    if (T.napedMozliwy) p = Object.freeze({ ...p, udzialNapedu: 1 });
     // wygląd koła: felga z pliku przyczepy (albo z zamontowanej części), opona z bieżnikiem zamontowanej opony
     const wk = ef && ef.kola.tyl, felgaPlik = (wk && wk.felgaGrafika) || daneModeli.felgi[d.id] || FELGA_DOMYSLNA;
     T.wyglad = { bieznik: (wk && wk.bieznik) || { styl: 'seria', grafika: null }, felga: { grafika: felgaPlik }, felgaCale: (wk && wk.felgaCale) || os.rozmiarOpony.felgaCale };
@@ -1521,6 +1531,7 @@ function krokPrzyczepy(dt) {
     const T = przyczepa, c = T.cialo, kk = T.kk, s = statystykiAuta, ho = opisPojazduAkt.holowanie;
     const cos = Math.cos(c.kat), sin = Math.sin(c.kat);
     kk.cos = cos; kk.sin = sin; kk.cosOgr = Math.max(cos, 0.7); kk.wplywStoku = s.wplywStoku;
+    kk.sila = T.silaNapedu; kk.maxObwod = T.maxObwod;   // napęd z ciągnika (1.5j): 0 gdy wyłączony / brak napędu
     kk.hamulec = hamulecWcisniety && kk.silaHamowania > 0;   // hamulec przyczepy działa razem z hamulcem pojazdu (1.5j)
     kk.Fx = -s.opory * c.vx * T.masa; kk.Fy = T.masa * s.grawitacja; kk.M = 0; kk.kolaNaZiemi = 0;
     for (const k of T.kola) krokKola(k, kk, dt);
@@ -1628,7 +1639,10 @@ function krokFizyki(dt) {
 
     const kk = ctxKolFizyki;
     kk.masa = s.masa; kk.rozstawKol = s.rozstawKol; kk.srodekCM = s.srodekCiezkosciX; kk.wplywStoku = s.wplywStoku;
-    kk.sila = sila; kk.maxObwod = maxObwod; kk.hamulec = hamulecWcisniety; kk.silaHamowania = s.silaHamowania;
+    // napęd przyczepy (1.5j): przyczepa przejmuje część siły napędowej ciągnika (bez przyczepy lub przy wyłączonym napędzie udział = 0, fizyka bez zmian)
+    const udzialPrz = przyczepa.aktywna && przyczepa.napedMozliwy && przyczepa.napedWlaczony ? UDZIAL_NAPEDU_PRZYCZEPY : 0;
+    przyczepa.silaNapedu = sila * udzialPrz; przyczepa.maxObwod = maxObwod;
+    kk.sila = sila * (1 - udzialPrz); kk.maxObwod = maxObwod; kk.hamulec = hamulecWcisniety; kk.silaHamowania = s.silaHamowania;
     kk.cos = cos; kk.sin = sin; kk.cosOgr = cosOgr;
     kk.oponaNaw = oponaNaw; kk.lancuchNaw = lancuchNaw; kk.lancuchDane = lancuchDane; kk.lancuchSprawnosc = lancuchSprawnosc; kk.obc = obc; kk.rejestruj = true;
     kk.Fx = Fx; kk.Fy = Fy; kk.M = M; kk.kolaNaZiemi = 0;

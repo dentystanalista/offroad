@@ -15,12 +15,17 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
-## 1.5j – hamulce przyczep (napęd przyczepy: następny krok)
+## 1.5j – hamulce i napęd przyczep
 
 - Przyczepa z `hamulce.obecne: true` hamuje razem z pojazdem (spacja / strzałka w dół). Siła hamowania = `skutecznosc` × masa przyczepy × grawitacja (`skutecznosc` = maksymalne opóźnienie w g, realnie ogranicza je przyczepność koła). Koło hamuje tym samym modelem co koła auta (`hamujKolo`), więc może się zablokować i ślizgać.
 - Przyczepa bez hamulców (lekka 400, lekka 750, rolnicza 3500) toczy się swobodnie jak dotąd – bez zmian w fizyce. Bez przyczepy fizyka bez zmian (A/B 45/45 bit w bit).
 - Nowy test `tests/fizyka/przyczepa-hamulce.test.mjs`: Ursus + transportowa 1500 z hamulcami i bez (krótsza droga hamowania) oraz lekka 750 (brak siły hamowania).
 - Ograniczenie: klocki przyczepy się nie zużywają (zużycie przyczep to osobny etap).
+- **Napęd przyczepy** (`naped.typ: "przekazywany_z_ciagnika"`, u nas rolnicza 3500 za Ursusem): przyczepa przejmuje 40% siły napędowej ciągnika (stała `UDZIAL_NAPEDU_PRZYCZEPY` w `main.js`), pozostałe 60% zostaje na kołach ciągnika. Siła przechodzi przez to samo przełożenie, limit prędkości obwodowej i model przyczepności co w aucie; przy hamulcu i na luzie napęd jest odcięty razem z napędem ciągnika.
+- **Klawisz N** włącza/wyłącza napęd przyczepy (domyślnie włączony; komunikat na ekranie). Przyczepa bez napędu: komunikat „Ta przyczepa nie ma napędu”.
+- Bez przyczepy lub z wyłączonym napędem udział = 0 i fizyka ciągnika jest identyczna jak wcześniej (A/B 45/45 bit w bit).
+- Nowy test `tests/fizyka/przyczepa-naped.test.mjs` (napęd wł./wył., przyczepa bez napędu).
+- Ograniczenie: obroty silnika wynikają nadal z kół ciągnika (koło przyczepy nie wpływa na nie wprost); przyczepa nie ma zużycia.
 
 ## 1.5i – limity kół w plikach pojazdów (wg tabeli ChatGPT)
 
