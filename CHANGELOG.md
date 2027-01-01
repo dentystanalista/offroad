@@ -15,6 +15,13 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5j – hamulce przyczep (napęd przyczepy: następny krok)
+
+- Przyczepa z `hamulce.obecne: true` hamuje razem z pojazdem (spacja / strzałka w dół). Siła hamowania = `skutecznosc` × masa przyczepy × grawitacja (`skutecznosc` = maksymalne opóźnienie w g, realnie ogranicza je przyczepność koła). Koło hamuje tym samym modelem co koła auta (`hamujKolo`), więc może się zablokować i ślizgać.
+- Przyczepa bez hamulców (lekka 400, lekka 750, rolnicza 3500) toczy się swobodnie jak dotąd – bez zmian w fizyce. Bez przyczepy fizyka bez zmian (A/B 45/45 bit w bit).
+- Nowy test `tests/fizyka/przyczepa-hamulce.test.mjs`: Ursus + transportowa 1500 z hamulcami i bez (krótsza droga hamowania) oraz lekka 750 (brak siły hamowania).
+- Ograniczenie: klocki przyczepy się nie zużywają (zużycie przyczep to osobny etap).
+
 ## 1.5i – limity kół w plikach pojazdów (wg tabeli ChatGPT)
 
 - `pojazdy/Fiat126p/pojazd.json`: `zabudowaKol.nadkole` 703/215 → **530 mm / 145 mm** (poprzednie wartości wyglądały na skopiowane z Samuraia).

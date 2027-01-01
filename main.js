@@ -1476,6 +1476,9 @@ function ustawPrzyczepeZaAutem() {
     const geom = abs ? { promienKola: abs.promienKola, szerokoscOpony: abs.szerokoscOpony, grubloscOpony: abs.grubloscOpony } : geometria(os.rozmiarOpony);
     let p = parametryKolaPrzyczepy(Object.freeze(pB), geom, d.zawieszenie, masaOsi, s.grawitacja, spadek, s.masa / 2, { sprezyna: prc('sprezynaTyl', 'sztywnoscSprezyny'), tlumik: prc('amortyzatorTyl', 'tlumienieAmortyzatora') });
     if (abs && abs.momentBezwladnosciKola !== undefined) p = Object.freeze({ ...p, momentBezwladnosciKola: abs.momentBezwladnosciKola });
+    // hamulce przyczepy (1.5j): dane hamulce {obecne, skutecznosc}; skutecznosc = maksymalne opóźnienie w g przy pełnym hamowaniu (ograniczone przyczepnością); brak hamulców = koło toczy się swobodnie
+    const hamPrz = !!(d.hamulce && d.hamulce.obecne && d.hamulce.skutecznosc > 0);
+    if (hamPrz) p = Object.freeze({ ...p, udzialHamowania: 1 });
     // wygląd koła: felga z pliku przyczepy (albo z zamontowanej części), opona z bieżnikiem zamontowanej opony
     const wk = ef && ef.kola.tyl, felgaPlik = (wk && wk.felgaGrafika) || daneModeli.felgi[d.id] || FELGA_DOMYSLNA;
     T.wyglad = { bieznik: (wk && wk.bieznik) || { styl: 'seria', grafika: null }, felga: { grafika: felgaPlik }, felgaCale: (wk && wk.felgaCale) || os.rozmiarOpony.felgaCale };
@@ -1483,7 +1486,7 @@ function ustawPrzyczepeZaAutem() {
     const hcx = auto.x + (ho.zaczep.punkt.x - s.srodekCiezkosciX), hcy = auto.y + ho.zaczep.punkt.y;
     const c = T.cialo; c.x = hcx - (T.hx - T.smx); c.y = hcy - (T.hy - T.smy); c.kat = 0; c.vx = auto.vx; c.vy = auto.vy; c.omega = 0;
     T.kola = [{ strona: -1, ixOsi: 0, offsetX: os.x, x: c.x + os.x - T.smx, y: c.y + p.dlugoscSprezyny, d: p.dlugoscSprezyny, sciskanie: 0, naZiemi: false, omega: 0, obrot: 0, slizga: false, X: 0, delta: 0, p, pBaza: p, kPrev: [] }];
-    T.kk = { cialo: c, kola: T.kola, masa: T.masa, rozstawKol: 0, srodekCM: T.smx, wplywStoku: s.wplywStoku, sila: 0, maxObwod: s.maxPredkoscObwoduKola, hamulec: false, silaHamowania: 0, cos: 1, sin: 0, cosOgr: 1,
+    T.kk = { cialo: c, kola: T.kola, masa: T.masa, rozstawKol: 0, srodekCM: T.smx, wplywStoku: s.wplywStoku, sila: 0, maxObwod: s.maxPredkoscObwoduKola, hamulec: false, silaHamowania: hamPrz ? d.hamulce.skutecznosc * T.masa * s.grawitacja : 0, cos: 1, sin: 0, cosOgr: 1,
         oponaNaw: [{}], lancuchNaw: [null], lancuchDane: [null], lancuchSprawnosc: [1], obc: null, rejestruj: false, Fx: 0, Fy: 0, M: 0, kolaNaZiemi: 0 };
     T.img.src = `przyczepy/${d.id}/${d.grafika.nadwozie}`;
 }
@@ -1518,6 +1521,7 @@ function krokPrzyczepy(dt) {
     const T = przyczepa, c = T.cialo, kk = T.kk, s = statystykiAuta, ho = opisPojazduAkt.holowanie;
     const cos = Math.cos(c.kat), sin = Math.sin(c.kat);
     kk.cos = cos; kk.sin = sin; kk.cosOgr = Math.max(cos, 0.7); kk.wplywStoku = s.wplywStoku;
+    kk.hamulec = hamulecWcisniety && kk.silaHamowania > 0;   // hamulec przyczepy działa razem z hamulcem pojazdu (1.5j)
     kk.Fx = -s.opory * c.vx * T.masa; kk.Fy = T.masa * s.grawitacja; kk.M = 0; kk.kolaNaZiemi = 0;
     for (const k of T.kola) krokKola(k, kk, dt);
     // zaczep: punkty w świecie (ramię od środka masy obrócone o kąt ciała), prędkości punktów = v + ω × r
