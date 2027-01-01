@@ -15,6 +15,14 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5i – limity kół w plikach pojazdów (wg tabeli ChatGPT)
+
+- `pojazdy/Fiat126p/pojazd.json`: `zabudowaKol.nadkole` 703/215 → **530 mm / 145 mm** (poprzednie wartości wyglądały na skopiowane z Samuraia).
+- `pojazdy/samurai/pojazd.json`: nowa sekcja `zabudowaKol`: nadkole **700 mm / 215 mm**, felga min. 15″, seryjne 205/70 R15, stopień liftu 5 cm: 733/235 (z wcześniejszej paczki danych 1.2d).
+- `pojazdy/UrsusC330/pojazd.json`: nowa sekcja `zabudowaKol`: tył **1300 mm / 330 mm**, przód 760 mm (bez limitu szerokości, jak w paczce 1.2d), felga min. 16″ z przodu i 28″ z tyłu, seryjne 152/108 R16 i 315/87 R28.
+- Skutek w grze: opony większe od limitu bazowego (np. Fiat 155/70 R12 i szersze, Samurai 215/75 R15 i większe) są dostępne dopiero z zestawem podnoszącym 5 cm; do tej pory Samurai i Ursus nie miały żadnych limitów. Ursus 13.6-28 (345 mm) nie mieści się w limicie 330 mm i nie da się jej założyć.
+- Fizyka bez zmian (A/B 45/45). Nowy test `tests/limity-kol-1.5i.test.mjs` (5) pilnuje wartości z tabeli i tego, że opony fabryczne oraz cały katalog Fiata i Samuraja dają się założyć najpóźniej z liftem 5 cm.
+
 ## 1.5h – nowy wygląd Garażu i Sklepu (UI), przyciski Tabor
 
 - **Garaż (Wariant A):** statystyki zużycia na całą wysokość po lewej (klikalne sloty: klik zaznacza slot i filtruje części po prawej, przełącznik „Tylko do wybranego slotu” wyłącza filtr; slot ze zużyciem ≤10% ma czerwone obramowanie). Zwężony nagłówek z odznakami „Budżet” i „Stanowisko”. Środek: mniejszy obrazek, nawigacja „Zmień pozycję”, „Egzemplarz #n” i najważniejsze parametry, pod spodem „Inspekcja części” (porównanie „Obecnie zamontowane” z „Wybrana część” i opis). Prawa strona: kategorie w jednym rzędzie, części w dwóch kolumnach z pełnymi nazwami, „Zamontuj” jako akcja główna, „Złomuj” stonowane (z potwierdzeniem jak dotąd).
