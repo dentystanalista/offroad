@@ -12,6 +12,7 @@
     "przyczepa_transportowa_1500"
   ],
   "opis": "Sztywniejszy resor do przyczep jednoosiowych: mniej się kołysze z ładunkiem, ale gorzej tłumi drobne nierówności.",
+  "grafika": "czesci/grafiki/resor_przyczepy_hd.png",
   "efekty": {
     "wytrzymalosc": 1.2,
     "parametry": {

@@ -31,7 +31,7 @@ Linia nad tabelą pokazuje masę, położenie środka ciężkości w mm od środ
 
 ## 2. Pliki w katalogu `devTools/`
 
-- `GPX_Lab_1.0.html`: generator terenów z danych GPX. Otwiera się w przeglądarce (plik lokalny). Jego opis jest w osobnym dokumencie tego narzędzia.
+- `GPX_Lab_1.3.2.html`: generator terenów z danych GPX. Otwiera się w przeglądarce (plik lokalny). Jego opis jest w osobnym dokumencie tego narzędzia.
 
 ## Jak dodać nowe narzędzie
 

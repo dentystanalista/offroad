@@ -12,6 +12,7 @@
     "przyczepa_transportowa_1500"
   ],
   "opis": "Mocniej tłumi odbicia przyczepy; przyczepa szybciej się uspokaja po skoku.",
+  "grafika": "czesci/grafiki/amortyzator_przyczepy_gazowy.png",
   "efekty": {
     "wytrzymalosc": 1.25,
     "parametry": {

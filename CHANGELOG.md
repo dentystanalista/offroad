@@ -15,6 +15,15 @@ Zakres: od 0.15.1 (wcześniejsze wersje nie są tu opisane).
 - Pojazdy o liczbie osi różnej od 2 (wymaga listy osi w JSON-ie i przesunięć osi zamiast `strona = ±1`).
 
 
+## 1.5k – porządki w repo i domyślne ikony części
+
+- `index.html`: `style.css?v=1.5k` (cache-buster; przy zmianach CSS podbijać numer).
+- Domyślne ikony części bez pola `grafika` (`grafikaDomyslnaCzesci` w `stanGracza.js`): opony wg stylu bieżnika (`czesci/grafiki/opona_<styl>.png`), łańcuchy (`lancuch.png`), lifty (`lift.png`). Brak pliku = w sklepie nadal kod części. `resor_przyczepy_hd` i `amortyzator_przyczepy_gazowy` dostały własne pola `grafika`.
+- Do skasowania ręcznie: 11 duplikatów silników w `czesci/` (`Silnik *.json`, `Turbodiesel 1.9 TD.json`; identyczne z `silnik_*.json`), `felga_c330_przod.png` (katalog główny), `czesci/grafiki/felga_c330-tyl.png`, stare `devTools/GPX_Lab_1.0/1.1/1.2/1.3.html` (zostaje 1.3.2).
+- Nowy test `tests/dane-spojnosc-1.5k.test.mjs`: nazwa pliku części = id, katalog bez dziur i powtórzeń, istnienie grafik, domyślne ikony, pliki terenów z menu i z `trasy.json`.
+- `docs/MAPA_ROZWOJU.md`: sekcja „Stan po 1.5j”; `docs/INSTRUKCJA_DEVTOOLS.md`: GPX Lab 1.3.2.
+- Bez zmian w fizyce.
+
 ## 1.5j – hamulce i napęd przyczep
 
 - Przyczepa z `hamulce.obecne: true` hamuje razem z pojazdem (spacja / strzałka w dół). Siła hamowania = `skutecznosc` × masa przyczepy × grawitacja (`skutecznosc` = maksymalne opóźnienie w g, realnie ogranicza je przyczepność koła). Koło hamuje tym samym modelem co koła auta (`hamujKolo`), więc może się zablokować i ślizgać.

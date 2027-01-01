@@ -29,6 +29,17 @@ Już jest, więc nie planujemy od nowa:
 
 Czego brakuje (i to jest przedmiotem planu): rozmiar koła i silnik jako samodzielne obiekty z masą i geometrią, napęd liczony z momentu, kontakt podwozia z terenem, migracja zapisu, zestawy wyposażenia, misje.
 
+## 2a. Stan po 1.5j (dopisane)
+
+Od wersji 1.0 doszły (szczegóły w `CHANGELOG.md`):
+
+- egzemplarze pojazdów i przyczep w zapisie (v5), **Tabor** i **Giełda** (zakup, sprzedaż, sprzęganie przyczep), garaż i sklep pracujące na wybranym stanowisku (pojazd lub przyczepa), nowy wygląd Garażu i Sklepu;
+- przyczepy: zaczep, własne koło liczone tym samym modelem co auto, hamulce przyczep i napęd przekazywany z ciągnika (klawisz N);
+- limity kół z plików pojazdów (`zabudowaKol`: nadkole, felga, lift);
+- testy: `tests/*.test.mjs`, `tests/fizyka/*.test.mjs`, porównanie A/B fizyki (`tests/fizyka/ab.mjs`).
+
+Następny etap: misje (sekcja 7), na bazie Taboru, przyczep i ekonomii.
+
 ## 3. Podział ról
 
 | Kto | Zakres |

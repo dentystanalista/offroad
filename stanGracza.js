@@ -68,6 +68,13 @@ const procent = (m) => { const p = Math.round((m - 1) * 100); return (p >= 0 ? '
 // ------------------------------------------------------------------ katalog części
 
 // Sprawdza jeden opis części (zawartość pliku czesci/<id>.json). Zwraca { typ, bledy, ostrzezenia }; typ = null przy błędach.
+// Domyślna ikona części bez własnego pola `grafika` (1.5k): opony wg stylu bieżnika, łańcuchy i lifty jedna ikona na slot. Brak pliku = UI pokazuje kod części.
+export function grafikaDomyslnaCzesci(slot, bieznik) {
+    if (slot === 'opona' && bieznik && bieznik.styl && bieznik.styl !== 'obraz') return `czesci/grafiki/opona_${bieznik.styl}.png`;
+    if (slot === 'lancuch') return 'czesci/grafiki/lancuch.png';
+    if (slot === 'lift') return 'czesci/grafiki/lift.png';
+    return null;
+}
 export function walidujTypCzesci(o) {
     const bledy = [], ostrzezenia = [];
     if (!o || typeof o !== 'object' || Array.isArray(o)) return { typ: null, bledy: ['opis części musi być obiektem'], ostrzezenia };
@@ -195,7 +202,7 @@ export function walidujTypCzesci(o) {
     if (bledy.length) return { typ: null, bledy, ostrzezenia };
     const typ = {
         id: o.id, kod: o.kod || o.id.toUpperCase(), slot: o.slot, nazwa: o.nazwa, klasa, cena: o.cena, zlom, pasuje: [...pasuje],
-        opis: o.opis || '', grafika: o.grafika || null, wSklepie: o.wSklepie !== false,
+        opis: o.opis || '', grafika: o.grafika || grafikaDomyslnaCzesci(o.slot, bieznik), wSklepie: o.wSklepie !== false,
         efekty: { nawierzchnie: czynnikiNaw, wytrzymalosc: ef.wytrzymalosc === undefined ? 1 : ef.wytrzymalosc, parametry: { ...(ef.parametry || {}) }, ulepszenia: { ...(ef.ulepszenia || {}) },
             paliwo: { rodzaj: (ef.paliwo && ef.paliwo.rodzaj) || (silnik && silnik.rodzajPaliwa) || null, mnoznikZuzycia: (ef.paliwo && ef.paliwo.mnoznikZuzycia) || 1 } },
         opona, felga, bieznik, grafikaKola, masa, fabrycznaDla, lift, silnik, lancuch, rodzaj, sloty: ogolny ? OSIE.map((os) => RODZAJE_KOL[o.slot][os]) : [o.slot], osFabryczna: null, fabryczna: false
